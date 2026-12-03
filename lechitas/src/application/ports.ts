@@ -1,22 +1,43 @@
-import type { Bebe, CambiosToma, NuevaToma, Toma } from "@/domain/toma";
+import type { Bebe, Toma } from "@/domain/toma";
 
-export type Cuidador = { userId: string; nombre: string | null };
+export type Miembro = { id: string; nombre: string };
+export type BebeFamilia = Bebe & { miembros: Miembro[] };
+export type DatosToma = { id: string; tomadaEn: Date; ml: number; aprox: boolean };
 
-/** Puerto de persistencia. La UI y los casos de uso solo conocen esta interfaz. */
+/** Puerto de datos de Lechitas. */
 export interface LechitasRepositorio {
-  aceptarInvitaciones(): Promise<void>;
-  misBebes(): Promise<Bebe[]>;
+  bebe(): Promise<BebeFamilia | null>;
   tomas(bebeId: string): Promise<Toma[]>;
-  anotar(t: NuevaToma): Promise<Toma>;
-  editar(id: string, cambios: CambiosToma): Promise<Toma>;
-  borrar(id: string): Promise<void>;
-  restaurar(t: Toma): Promise<Toma>;
+  guardar(bebeId: string, t: DatosToma): Promise<Toma>;
+  borrar(bebeId: string, id: string): Promise<void>;
   cambiarMeta(bebeId: string, metaMl: number): Promise<void>;
-  cuidadores(bebeId: string): Promise<Cuidador[]>;
-  cambiarMiNombre(bebeId: string, nombre: string): Promise<void>;
-  invitaciones(bebeId: string): Promise<string[]>;
-  invitar(bebeId: string, email: string): Promise<void>;
-  quitarInvitacion(bebeId: string, email: string): Promise<void>;
-  /** Avisa cuando otra persona cambia tomas. Devuelve función para cancelar. */
-  escucharCambios(bebeId: string, alCambiar: () => void): () => void;
+  cambiarMiNombre(nombre: string): Promise<void>;
+}
+
+export type Yo = { id: string; usuario: string; nombre: string; sesionId: string; tienePasskey: boolean };
+export type SesionActiva = {
+  id: string;
+  metodo: string;
+  dispositivo: string | null;
+  ip: string | null;
+  creada: string;
+  ultimo_uso: string;
+  actual: boolean;
+};
+export type Passkey = { id: string; nombre: string; creada: string; ultimo_uso: string | null };
+
+/** Puerto de autenticación: usuario + contraseña, passkeys y sesiones. */
+export interface AuthRepositorio {
+  yo(): Promise<Yo | null>;
+  login(usuario: string, password: string): Promise<void>;
+  loginPasskey(): Promise<void>;
+  logout(): Promise<void>;
+  registrarPasskey(): Promise<void>;
+  passkeys(): Promise<Passkey[]>;
+  borrarPasskey(id: string): Promise<void>;
+  sesiones(): Promise<SesionActiva[]>;
+  cerrarSesion(id: string): Promise<void>;
+  cambiarPassword(actual: string, nueva: string): Promise<void>;
+  altaInfo(token: string): Promise<{ nombre: string; bebe: string } | null>;
+  alta(token: string, usuario: string, password: string): Promise<void>;
 }

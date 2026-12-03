@@ -1,162 +1,194 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/infrastructure/supabase-client";
-import { supabaseLechitas as repo } from "@/infrastructure/supabase-lechitas";
-import { agruparPorDia, validarMl, type Bebe, type CambiosToma, type Toma } from "@/domain/toma";
+import { httpAuth as auth, httpLechitas as repo, SesionExpirada } from "@/infrastructure/http-lechitas";
+import { agruparPorDia, validarMl, type CambiosToma, type Toma } from "@/domain/toma";
+import type { BebeFamilia, Yo } from "./ports";
 
 export type EstadoSesion = "cargando" | "fuera" | "dentro";
 
 export function useSesion() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [yo, setYo] = useState<Yo | null>(null);
   const [estado, setEstado] = useState<EstadoSesion>("cargando");
 
+  const refrescar = useCallback(async () => {
+    const y = await auth.yo().catch(() => null);
+    setYo(y);
+    setEstado(y ? "dentro" : "fuera");
+    return y;
+  }, []);
+
   useEffect(() => {
-    const sb = supabase();
-    sb.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setEstado(data.session ? "dentro" : "fuera");
-    });
-    const { data } = sb.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setEstado(s ? "dentro" : "fuera");
-    });
-    return () => data.subscription.unsubscribe();
+    let vivo = true;
+    auth
+      .yo()
+      .catch(() => null)
+      .then((y) => {
+        if (!vivo) return;
+        setYo(y);
+        setEstado(y ? "dentro" : "fuera");
+      });
+    return () => {
+      vivo = false;
+    };
   }, []);
 
-  const enviarLink = useCallback(async (email: string) => {
-    const { error } = await supabase().auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: `${window.location.origin}/`, shouldCreateUser: true },
-    });
-    if (error) {
-      if (/rate limit/i.test(error.message))
-        throw new Error("Se enviaron demasiados correos en la última hora. Espera un rato y vuelve a intentar.");
-      throw new Error(error.message);
-    }
+  const salir = useCallback(async () => {
+    await auth.logout().catch(() => {});
+    setYo(null);
+    setEstado("fuera");
   }, []);
 
-  const salir = useCallback(() => supabase().auth.signOut(), []);
+  const expirada = useCallback(() => {
+    setYo(null);
+    setEstado("fuera");
+  }, []);
 
-  return { session, estado, enviarLink, salir };
+  return { yo, estado, refrescar, salir, expirada };
 }
 
-export function useLechitas(userId: string | undefined) {
-  const [bebes, setBebes] = useState<Bebe[] | null>(null);
+const CADA_MS = 15_000;
+
+export function useLechitas(onExpirada: () => void) {
+  const [bebe, setBebe] = useState<BebeFamilia | null | undefined>(undefined);
   const [tomas, setTomas] = useState<Toma[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sincronizado, setSincronizado] = useState(false);
-  const bebe = bebes?.[0] ?? null;
-  const recargando = useRef(false);
+  const ocupado = useRef(0); // evita que el polling pise cambios en curso
 
-  // Al entrar: acepta invitaciones del correo y carga el bebé.
-  useEffect(() => {
-    if (!userId) return;
-    let vivo = true;
-    (async () => {
-      try {
-        await repo.aceptarInvitaciones();
-        const b = await repo.misBebes();
-        if (vivo) setBebes(b);
-      } catch (e) {
-        if (vivo) setError((e as Error).message);
-      }
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [userId]);
-
-  const recargar = useCallback(async () => {
-    if (!bebe || recargando.current) return;
-    recargando.current = true;
-    try {
-      setTomas(await repo.tomas(bebe.id));
-      setSincronizado(true);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      recargando.current = false;
-    }
-  }, [bebe]);
-
-  useEffect(() => {
-    if (!bebe) return;
-    let vivo = true;
-    repo
-      .tomas(bebe.id)
-      .then((ts) => {
-        if (!vivo) return;
-        setTomas(ts);
-        setSincronizado(true);
-      })
-      .catch((e: Error) => vivo && setError(e.message));
-    const off = repo.escucharCambios(bebe.id, () => recargar());
-    const alVolver = () => document.visibilityState === "visible" && recargar();
-    document.addEventListener("visibilitychange", alVolver);
-    return () => {
-      vivo = false;
-      off();
-      document.removeEventListener("visibilitychange", alVolver);
-    };
-  }, [bebe, recargar]);
-
-  const porDia = useMemo(() => agruparPorDia(tomas, bebe?.zonaHoraria ?? "America/Santiago"), [tomas, bebe]);
-
-  const anotar = useCallback(
-    async (tomadaEn: Date, ml: number, aprox: boolean) => {
-      if (!bebe) return;
-      const invalido = validarMl(ml);
-      if (invalido) throw new Error(invalido);
-      const tmp: Toma = { id: `tmp-${Date.now()}`, bebeId: bebe.id, tomadaEn, ml, aprox, registradoPor: userId ?? null };
-      setTomas((ts) => [...ts, tmp]);
-      try {
-        const real = await repo.anotar({ bebeId: bebe.id, tomadaEn, ml, aprox });
-        setTomas((ts) => ts.map((t) => (t.id === tmp.id ? real : t)));
-      } catch (e) {
-        setTomas((ts) => ts.filter((t) => t.id !== tmp.id));
-        throw e;
-      }
+  const fallo = useCallback(
+    (e: unknown) => {
+      if (e instanceof SesionExpirada) onExpirada();
+      else setError((e as Error).message);
     },
-    [bebe, userId],
+    [onExpirada],
   );
 
-  const editar = useCallback(async (id: string, cambios: CambiosToma) => {
-    if (cambios.ml !== undefined) {
-      const invalido = validarMl(cambios.ml);
-      if (invalido) throw new Error(invalido);
-    }
-    const real = await repo.editar(id, cambios);
-    setTomas((ts) => ts.map((t) => (t.id === id ? real : t)));
-  }, []);
+  useEffect(() => {
+    let vivo = true;
+    repo
+      .bebe()
+      .then((b) => vivo && setBebe(b))
+      .catch((e) => vivo && fallo(e));
+    return () => {
+      vivo = false;
+    };
+  }, [fallo]);
 
-  const borrar = useCallback(async (t: Toma) => {
-    setTomas((ts) => ts.filter((x) => x.id !== t.id));
+  const bebeId = bebe?.id;
+
+  useEffect(() => {
+    if (!bebeId) return;
+    let vivo = true;
+    const cargar = () => {
+      if (ocupado.current > 0 || document.visibilityState !== "visible") return;
+      repo
+        .tomas(bebeId)
+        .then((ts) => {
+          if (!vivo || ocupado.current > 0) return;
+          setTomas(ts);
+          setSincronizado(true);
+          setError(null);
+        })
+        .catch((e) => vivo && fallo(e));
+    };
+    cargar();
+    const id = setInterval(cargar, CADA_MS);
+    document.addEventListener("visibilitychange", cargar);
+    return () => {
+      vivo = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", cargar);
+    };
+  }, [bebeId, fallo]);
+
+  const tz = bebe?.zonaHoraria ?? "America/Santiago";
+  const porDia = useMemo(() => agruparPorDia(tomas, tz), [tomas, tz]);
+
+  const conCambio = useCallback(async <T>(fn: () => Promise<T>) => {
+    ocupado.current++;
     try {
-      await repo.borrar(t.id);
-    } catch (e) {
-      setTomas((ts) => [...ts, t]);
-      throw e;
+      return await fn();
+    } finally {
+      ocupado.current--;
     }
   }, []);
 
-  const restaurar = useCallback(async (t: Toma) => {
-    const real = await repo.restaurar(t);
-    setTomas((ts) => [...ts.filter((x) => x.id !== t.id), real]);
-  }, []);
+  const anotar = useCallback(
+    async (tomadaEn: Date, ml: number, aprox: boolean, yoId: string) => {
+      if (!bebeId) return;
+      const invalido = validarMl(ml);
+      if (invalido) throw new Error(invalido);
+      const nueva: Toma = { id: crypto.randomUUID(), bebeId, tomadaEn, ml, aprox, registradoPor: yoId };
+      setTomas((ts) => [...ts, nueva]);
+      await conCambio(async () => {
+        try {
+          const real = await repo.guardar(bebeId, nueva);
+          setTomas((ts) => ts.map((t) => (t.id === nueva.id ? real : t)));
+        } catch (e) {
+          setTomas((ts) => ts.filter((t) => t.id !== nueva.id));
+          throw e;
+        }
+      });
+    },
+    [bebeId, conCambio],
+  );
+
+  const editar = useCallback(
+    async (id: string, c: CambiosToma) => {
+      if (!bebeId) return;
+      const actual = tomas.find((t) => t.id === id);
+      if (!actual) return;
+      const ml = c.ml ?? actual.ml;
+      const invalido = validarMl(ml);
+      if (invalido) throw new Error(invalido);
+      const real = await conCambio(() =>
+        repo.guardar(bebeId, { id, ml, aprox: c.aprox ?? actual.aprox, tomadaEn: c.tomadaEn ?? actual.tomadaEn }),
+      );
+      setTomas((ts) => ts.map((t) => (t.id === id ? real : t)));
+    },
+    [bebeId, tomas, conCambio],
+  );
+
+  const borrar = useCallback(
+    async (t: Toma) => {
+      if (!bebeId) return;
+      setTomas((ts) => ts.filter((x) => x.id !== t.id));
+      await conCambio(async () => {
+        try {
+          await repo.borrar(bebeId, t.id);
+        } catch (e) {
+          setTomas((ts) => [...ts, t]);
+          throw e;
+        }
+      });
+    },
+    [bebeId, conCambio],
+  );
+
+  const restaurar = useCallback(
+    async (t: Toma) => {
+      if (!bebeId) return;
+      const real = await conCambio(() => repo.guardar(bebeId, t));
+      setTomas((ts) => [...ts.filter((x) => x.id !== t.id), real]);
+    },
+    [bebeId, conCambio],
+  );
 
   const cambiarMeta = useCallback(
     async (metaMl: number) => {
-      if (!bebe) return;
-      await repo.cambiarMeta(bebe.id, metaMl);
-      setBebes((bs) => bs?.map((b) => (b.id === bebe.id ? { ...b, metaMl } : b)) ?? null);
+      if (!bebeId) return;
+      await repo.cambiarMeta(bebeId, metaMl);
+      setBebe((b) => (b ? { ...b, metaMl } : b));
     },
-    [bebe],
+    [bebeId],
   );
 
-  return { bebes, bebe, tomas, porDia, error, sincronizado, anotar, editar, borrar, restaurar, cambiarMeta, recargar };
+  const recargarBebe = useCallback(() => {
+    repo.bebe().then(setBebe).catch(fallo);
+  }, [fallo]);
+
+  return { bebe, tomas, porDia, error, sincronizado, anotar, editar, borrar, restaurar, cambiarMeta, recargarBebe };
 }
 
-export { repo as lechitasRepo };
+export { auth as authRepo, repo as lechitasRepo };

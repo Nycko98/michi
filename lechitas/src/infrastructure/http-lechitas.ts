@@ -1,0 +1,132 @@
+import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
+import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
+import type { Toma } from "@/domain/toma";
+
+export class SesionExpirada extends Error {}
+
+async function api<T>(url: string, init?: RequestInit & { body?: string }): Promise<T> {
+  const r = await fetch(url, {
+    ...init,
+    headers: init?.body ? { "content-type": "application/json" } : undefined,
+    cache: "no-store",
+  });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== "/api/auth/login" && !url.startsWith("/api/auth/passkey"))
+    throw new SesionExpirada(data.error ?? "Sesión expirada");
+  if (!r.ok) throw new Error(data.error ?? "Algo falló. Intenta de nuevo.");
+  return data as T;
+}
+const enviar = (method: string, body?: unknown): RequestInit & { body?: string } => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+type FilaToma = { id: string; tomada_en: string; ml: number; aprox: boolean; registrado_por: string | null };
+const aToma = (bebeId: string, r: FilaToma): Toma => ({
+  id: r.id,
+  bebeId,
+  tomadaEn: new Date(r.tomada_en),
+  ml: r.ml,
+  aprox: r.aprox,
+  registradoPor: r.registrado_por,
+});
+
+type FilaBebe = {
+  id: string;
+  nombre: string;
+  nacimiento: string | null;
+  meta_ml: number;
+  zona_horaria: string;
+  miembros: { id: string; nombre: string }[] | null;
+};
+
+export const httpLechitas: LechitasRepositorio = {
+  async bebe() {
+    const b = await api<FilaBebe | null>("/api/datos/bebe");
+    if (!b) return null;
+    const out: BebeFamilia = {
+      id: b.id,
+      nombre: b.nombre,
+      nacimiento: b.nacimiento,
+      metaMl: b.meta_ml,
+      zonaHoraria: b.zona_horaria,
+      miembros: b.miembros ?? [],
+    };
+    return out;
+  },
+  async tomas(bebeId) {
+    const filas = await api<FilaToma[]>(`/api/datos/tomas?bebe=${bebeId}`);
+    return filas.map((f) => aToma(bebeId, f));
+  },
+  async guardar(bebeId, t) {
+    const f = await api<FilaToma>(
+      "/api/datos/tomas",
+      enviar("POST", { bebeId, id: t.id, tomadaEn: t.tomadaEn.toISOString(), ml: t.ml, aprox: t.aprox }),
+    );
+    return aToma(bebeId, f);
+  },
+  async borrar(bebeId, id) {
+    await api(`/api/datos/tomas?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async cambiarMeta(bebeId, metaMl) {
+    await api("/api/datos/bebe", enviar("PATCH", { bebeId, metaMl }));
+  },
+  async cambiarMiNombre(nombre) {
+    await api("/api/datos/nombre", enviar("POST", { nombre }));
+  },
+};
+
+function errorPasskey(e: unknown): never {
+  if (e instanceof WebAuthnError && e.code === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED")
+    throw new Error("Este dispositivo ya tiene Face ID activado para tu cuenta.");
+  if (e instanceof Error && (e.name === "NotAllowedError" || e.name === "AbortError")) throw new Error("Se canceló.");
+  throw e instanceof Error ? e : new Error("No se pudo usar Face ID.");
+}
+
+export const httpAuth: AuthRepositorio = {
+  async yo() {
+    try {
+      return await api("/api/auth/yo");
+    } catch (e) {
+      if (e instanceof SesionExpirada) return null;
+      throw e;
+    }
+  },
+  async login(usuario, password) {
+    await api("/api/auth/login", enviar("POST", { usuario, password }));
+  },
+  async loginPasskey() {
+    const opciones = await api<Parameters<typeof startAuthentication>[0]["optionsJSON"]>("/api/auth/passkey/login");
+    const resp = await startAuthentication({ optionsJSON: opciones }).catch(errorPasskey);
+    await api("/api/auth/passkey/login", enviar("POST", resp));
+  },
+  async logout() {
+    await api("/api/auth/logout", enviar("POST"));
+  },
+  async registrarPasskey() {
+    const opciones = await api<Parameters<typeof startRegistration>[0]["optionsJSON"]>("/api/auth/passkey/registro");
+    const resp = await startRegistration({ optionsJSON: opciones }).catch(errorPasskey);
+    await api("/api/auth/passkey/registro", enviar("POST", resp));
+  },
+  passkeys: () => api("/api/auth/passkeys"),
+  async borrarPasskey(id) {
+    await api(`/api/auth/passkeys?id=${encodeURIComponent(id)}`, enviar("DELETE"));
+  },
+  sesiones: () => api("/api/auth/sesiones"),
+  async cerrarSesion(id) {
+    await api(`/api/auth/sesiones?id=${id}`, enviar("DELETE"));
+  },
+  async cambiarPassword(actual, nueva) {
+    await api("/api/auth/password", enviar("POST", { actual, nueva }));
+  },
+  async altaInfo(token) {
+    try {
+      return await api(`/api/auth/alta?t=${encodeURIComponent(token)}`);
+    } catch {
+      return null;
+    }
+  },
+  async alta(token, usuario, password) {
+    await api("/api/auth/alta", enviar("POST", { token, usuario, password }));
+  },
+};

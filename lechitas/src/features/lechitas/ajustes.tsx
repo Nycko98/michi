@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { LogOut, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { KeyRound, LogOut, MonitorSmartphone, ScanFace, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { Bebe } from "@/domain/toma";
-import { lechitasRepo as repo } from "@/application/use-lechitas";
+import { authRepo as auth, lechitasRepo as repo } from "@/application/use-lechitas";
+import type { BebeFamilia, Passkey, SesionActiva, Yo } from "@/application/ports";
 
 type Props = {
   abierto: boolean;
   onCerrar: () => void;
-  bebe: Bebe;
-  miNombre: string;
-  email: string;
+  bebe: BebeFamilia;
+  yo: Yo;
   onMeta: (ml: number) => Promise<void>;
-  onNombreCambiado: () => void;
+  onCambios: () => void;
   onSalir: () => void;
 };
 
@@ -29,104 +28,214 @@ export function Ajustes(props: Props) {
   );
 }
 
-function Contenido({ bebe, miNombre, email, onMeta, onNombreCambiado, onSalir }: Props) {
+const fecha = (iso: string) =>
+  new Date(iso).toLocaleString("es-CL", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Santiago",
+  });
+
+function Contenido({ bebe, yo, onMeta, onCambios, onSalir }: Props) {
   const [meta, setMeta] = useState(String(bebe.metaMl));
-  const [nombre, setNombre] = useState(miNombre);
-  const [invitaciones, setInvitaciones] = useState<string[]>([]);
-  const [nuevo, setNuevo] = useState("");
+  const [nombre, setNombre] = useState(yo.nombre);
+  const [passkeys, setPasskeys] = useState<Passkey[]>([]);
+  const [sesiones, setSesiones] = useState<SesionActiva[]>([]);
+  const [pass, setPass] = useState({ actual: "", nueva: "" });
 
-  useEffect(() => {
-    repo
-      .invitaciones(bebe.id)
-      .then(setInvitaciones)
+  const cargar = useCallback(() => {
+    auth
+      .passkeys()
+      .then(setPasskeys)
       .catch(() => {});
-  }, [bebe.id]);
+    auth
+      .sesiones()
+      .then(setSesiones)
+      .catch(() => {});
+  }, []);
+  useEffect(cargar, [cargar]);
 
-  const guardarMeta = async () => {
+  const intentar = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn();
+      toast.success(ok);
+      return true;
+    } catch (e) {
+      const m = (e as Error).message;
+      if (m !== "Se canceló.") toast.error(m);
+      return false;
+    }
+  };
+
+  const guardarMeta = () => {
     const n = Number(meta);
     if (!Number.isInteger(n) || n <= 0 || n > 3000) return toast.error("Meta entre 1 y 3000 ml.");
-    try {
-      await onMeta(n);
-      toast.success(`Meta diaria: ${n} ml`);
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
+    intentar(() => onMeta(n), `Meta diaria: ${n} ml`);
   };
 
   const guardarNombre = async () => {
-    try {
-      await repo.cambiarMiNombre(bebe.id, nombre.trim());
-      onNombreCambiado();
-      toast.success("Nombre guardado");
-    } catch (e) {
-      toast.error((e as Error).message);
+    if (await intentar(() => repo.cambiarMiNombre(nombre.trim()), "Nombre guardado")) onCambios();
+  };
+
+  const activarFace = async () => {
+    if (await intentar(() => auth.registrarPasskey(), "Face ID activado en este dispositivo")) {
+      cargar();
+      onCambios();
     }
   };
 
-  const invitar = async () => {
-    const e = nuevo.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(e)) return toast.error("Correo no válido.");
-    try {
-      await repo.invitar(bebe.id, e);
-      setInvitaciones((xs) => [...xs, e]);
-      setNuevo("");
-      toast.success(`Invitación lista. ${e} entra con su correo.`);
-    } catch (err) {
-      toast.error((err as Error).message);
+  const quitarPasskey = async (p: Passkey) => {
+    if (await intentar(() => auth.borrarPasskey(p.id), "Passkey eliminada")) {
+      cargar();
+      onCambios();
     }
   };
 
-  const quitar = async (e: string) => {
-    await repo.quitarInvitacion(bebe.id, e).catch(() => {});
-    setInvitaciones((xs) => xs.filter((x) => x !== e));
+  const cerrarSesion = async (s: SesionActiva) => {
+    if (s.actual) return onSalir();
+    if (await intentar(() => auth.cerrarSesion(s.id), "Sesión cerrada")) cargar();
+  };
+
+  const cambiarPass = async () => {
+    if (pass.nueva.length < 8) return toast.error("La nueva contraseña debe tener al menos 8 caracteres.");
+    if (await intentar(() => auth.cambiarPassword(pass.actual, pass.nueva), "Contraseña cambiada. Se cerraron tus otras sesiones.")) {
+      setPass({ actual: "", nueva: "" });
+      cargar();
+    }
   };
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>Ajustes</DialogTitle>
-        <DialogDescription>Sesión iniciada como {email}</DialogDescription>
+        <DialogDescription>
+          Usuario: <b>{yo.usuario}</b>
+        </DialogDescription>
       </DialogHeader>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="a-meta">Meta diaria de {bebe.nombre} (ml)</Label>
+      <Seccion titulo="Meta diaria">
         <div className="flex gap-2">
-          <Input id="a-meta" inputMode="numeric" value={meta} onChange={(e) => setMeta(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+          <Input
+            aria-label={`Meta diaria de ${bebe.nombre} en ml`}
+            inputMode="numeric"
+            value={meta}
+            onChange={(e) => setMeta(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          />
           <Button onClick={guardarMeta}>Guardar</Button>
         </div>
-      </div>
+      </Seccion>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="a-nombre">Tu nombre (aparece en las tomas que anotas)</Label>
+      <Seccion titulo="Tu nombre (aparece en las tomas que anotas)">
         <div className="flex gap-2">
-          <Input id="a-nombre" value={nombre} maxLength={30} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Nico" />
+          <Input aria-label="Tu nombre" value={nombre} maxLength={30} onChange={(e) => setNombre(e.target.value)} />
           <Button onClick={guardarNombre}>Guardar</Button>
         </div>
-      </div>
+      </Seccion>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="a-inv">Invitar a alguien</Label>
-        <div className="flex gap-2">
-          <Input id="a-inv" type="email" value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="correo@ejemplo.com" />
-          <Button onClick={invitar}>Invitar</Button>
-        </div>
-        {invitaciones.length > 0 && (
-          <ul className="mt-1 grid gap-1 text-sm">
-            {invitaciones.map((e) => (
-              <li key={e} className="flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5">
-                <span className="flex-1 truncate">{e} · pendiente</span>
-                <button className="cursor-pointer text-muted-foreground" aria-label={`Quitar invitación a ${e}`} onClick={() => quitar(e)}>
-                  <X className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <Seccion titulo="Face ID / passkeys">
+        <ul className="grid gap-1.5">
+          {passkeys.map((p) => (
+            <Fila
+              key={p.id}
+              icono={<ScanFace className="size-5" />}
+              titulo={p.nombre}
+              detalle={`Creada ${fecha(p.creada)}${p.ultimo_uso ? ` · usada ${fecha(p.ultimo_uso)}` : ""}`}
+            >
+              <BotonIcono etiqueta={`Eliminar passkey ${p.nombre}`} onClick={() => quitarPasskey(p)} />
+            </Fila>
+          ))}
+          {!passkeys.length && <li className="text-sm text-muted-foreground">Todavía no tienes Face ID activado.</li>}
+        </ul>
+        <Button variant="secondary" onClick={activarFace}>
+          <ScanFace /> Activar Face ID en este dispositivo
+        </Button>
+      </Seccion>
+
+      <Seccion titulo="Sesiones abiertas">
+        <ul className="grid gap-1.5">
+          {sesiones.map((s) => (
+            <Fila
+              key={s.id}
+              icono={<MonitorSmartphone className="size-5" />}
+              titulo={`${s.dispositivo || "Dispositivo"}${s.actual ? " · este" : ""}`}
+              detalle={`${s.metodo} · activa ${fecha(s.ultimo_uso)}`}
+            >
+              <Button size="sm" variant="ghost" onClick={() => cerrarSesion(s)}>
+                Cerrar
+              </Button>
+            </Fila>
+          ))}
+        </ul>
+      </Seccion>
+
+      <Seccion titulo="Cambiar contraseña">
+        <Input
+          type="password"
+          autoComplete="current-password"
+          placeholder="Contraseña actual"
+          value={pass.actual}
+          onChange={(e) => setPass({ ...pass, actual: e.target.value })}
+        />
+        <Input
+          type="password"
+          autoComplete="new-password"
+          placeholder="Nueva (mín. 8 caracteres)"
+          value={pass.nueva}
+          onChange={(e) => setPass({ ...pass, nueva: e.target.value })}
+        />
+        <Button variant="secondary" onClick={cambiarPass} disabled={!pass.actual || !pass.nueva}>
+          <KeyRound /> Cambiar contraseña
+        </Button>
+      </Seccion>
 
       <Button variant="outline" onClick={onSalir}>
         <LogOut /> Cerrar sesión
       </Button>
     </>
+  );
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-2">
+      <Label>{titulo}</Label>
+      {children}
+    </section>
+  );
+}
+
+function Fila({
+  icono,
+  titulo,
+  detalle,
+  children,
+}: {
+  icono: React.ReactNode;
+  titulo: string;
+  detalle: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl bg-muted px-3 py-2">
+      <span className="text-muted-foreground">{icono}</span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-extrabold">{titulo}</div>
+        <div className="truncate text-xs text-muted-foreground">{detalle}</div>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function BotonIcono({ etiqueta, onClick }: { etiqueta: string; onClick: () => void }) {
+  return (
+    <button
+      aria-label={etiqueta}
+      onClick={onClick}
+      className="grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-background"
+    >
+      <Trash2 className="size-4" />
+    </button>
   );
 }

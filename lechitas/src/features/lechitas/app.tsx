@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useLechitas, useSesion, lechitasRepo } from "@/application/use-lechitas";
-import type { Cuidador } from "@/application/ports";
+import { useLechitas, useSesion } from "@/application/use-lechitas";
+import type { Yo } from "@/application/ports";
 import { diaDe, etiquetaCorta, etiquetaLarga, horaCorta, horaDe, instanteDe, sumarDias, totalMl, type Toma } from "@/domain/toma";
 import { Anillo } from "./anillo";
 import { Teclado } from "./teclado";
@@ -15,12 +15,13 @@ import { Reportes } from "./reportes";
 import { EditarToma } from "./editar-toma";
 import { Ajustes } from "./ajustes";
 import { Login } from "./login";
+import { ActivarFaceId } from "./activar-face-id";
 
 export function LechitasApp() {
-  const { session, estado, enviarLink, salir } = useSesion();
+  const { yo, estado, refrescar, salir, expirada } = useSesion();
   if (estado === "cargando") return <Centro>Cargando…</Centro>;
-  if (estado === "fuera" || !session) return <Login onEnviar={enviarLink} />;
-  return <Registro userId={session.user.id} email={session.user.email ?? ""} onSalir={salir} />;
+  if (estado === "fuera" || !yo) return <Login onEntrar={refrescar} />;
+  return <Registro yo={yo} onSalir={salir} onExpirada={expirada} onCambios={refrescar} />;
 }
 
 function Centro({ children }: { children: React.ReactNode }) {
@@ -36,8 +37,10 @@ function useAhora() {
   return ahora;
 }
 
-function Registro({ userId, email, onSalir }: { userId: string; email: string; onSalir: () => void }) {
-  const l = useLechitas(userId);
+type RegistroProps = { yo: Yo; onSalir: () => void; onExpirada: () => void; onCambios: () => void };
+
+function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
+  const l = useLechitas(onExpirada);
   const ahora = useAhora();
   const tz = l.bebe?.zonaHoraria ?? "America/Santiago";
   const hoy = diaDe(ahora, tz);
@@ -49,37 +52,26 @@ function Registro({ userId, email, onSalir }: { userId: string; email: string; o
   const [ocupado, setOcupado] = useState(false);
   const [editando, setEditando] = useState<Toma | null>(null);
   const [ajustes, setAjustes] = useState(false);
-  const [cuidadores, setCuidadores] = useState<Cuidador[]>([]);
-
-  const cargarCuidadores = useCallback(() => {
-    if (l.bebe)
-      lechitasRepo
-        .cuidadores(l.bebe.id)
-        .then(setCuidadores)
-        .catch(() => {});
-  }, [l.bebe]);
-  useEffect(cargarCuidadores, [cargarCuidadores]);
-
+  const miembros = l.bebe?.miembros;
   const nombres = useMemo(() => {
     const m = new Map<string, string>();
-    if (cuidadores.length > 1) for (const c of cuidadores) if (c.nombre) m.set(c.userId, c.nombre);
+    if (miembros && miembros.length > 1) for (const c of miembros) m.set(c.id, c.nombre);
     return m;
-  }, [cuidadores]);
-  const miNombre = cuidadores.find((c) => c.userId === userId)?.nombre ?? "";
+  }, [miembros]);
 
   const irA = (d: string | null) => {
     setSel(d === hoy ? null : d);
     setHoraManual(null);
   };
 
-  if (l.error && !l.bebes) return <Centro>No se pudo cargar: {l.error}</Centro>;
-  if (!l.bebes) return <Centro>Cargando…</Centro>;
+  if (l.error && l.bebe === undefined) return <Centro>No se pudo cargar: {l.error}</Centro>;
+  if (l.bebe === undefined) return <Centro>Cargando…</Centro>;
   if (!l.bebe)
     return (
       <Centro>
         <div className="grid gap-3">
           <p>
-            Tu correo <b>{email}</b> no tiene acceso a ningún registro todavía. Pide que te inviten desde Ajustes.
+            Tu usuario <b>{yo.usuario}</b> no tiene acceso a ningún registro.
           </p>
           <Button variant="outline" onClick={onSalir}>
             Cerrar sesión
@@ -100,7 +92,7 @@ function Registro({ userId, email, onSalir }: { userId: string; email: string; o
     }
     setOcupado(true);
     try {
-      await l.anotar(instanteDe(dia, hora, tz), ml, aprox);
+      await l.anotar(instanteDe(dia, hora, tz), ml, aprox, yo.id);
       setHoraManual(null);
       return true;
     } catch (e) {
@@ -161,6 +153,8 @@ function Registro({ userId, email, onSalir }: { userId: string; email: string; o
         </div>
       </header>
 
+      {!yo.tienePasskey && <ActivarFaceId onListo={onCambios} />}
+
       <section className="grid gap-5 rounded-[28px] bg-muted p-4 md:grid-cols-2 md:p-7">
         <Anillo total={total} meta={bebe.metaMl} />
         <Teclado hora={hora} onHora={setHoraManual} onAnotar={anotar} ocupado={ocupado} />
@@ -192,10 +186,12 @@ function Registro({ userId, email, onSalir }: { userId: string; email: string; o
         abierto={ajustes}
         onCerrar={() => setAjustes(false)}
         bebe={bebe}
-        miNombre={miNombre}
-        email={email}
+        yo={yo}
         onMeta={l.cambiarMeta}
-        onNombreCambiado={cargarCuidadores}
+        onCambios={() => {
+          onCambios();
+          l.recargarBebe();
+        }}
         onSalir={onSalir}
       />
     </div>

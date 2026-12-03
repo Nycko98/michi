@@ -2,7 +2,7 @@
 
 Registro de tomas de leche de Michi, compartido en familia y sincronizado en tiempo real.
 
-**Stack:** Next.js 16 · TypeScript · Tailwind CSS v4 · componentes shadcn/ui (Radix) · Supabase (Auth por link al correo, Postgres con RLS, Realtime) · Vercel.
+**Stack:** Next.js 16 · TypeScript · Tailwind CSS v4 · componentes shadcn/ui (Radix) · Supabase Postgres · SimpleWebAuthn · Vercel.
 
 ## Arquitectura (hexagonal)
 
@@ -10,10 +10,23 @@ Registro de tomas de leche de Michi, compartido en familia y sincronizado en tie
 src/
   domain/          Reglas puras: Toma, Bebe, días en zona horaria, reportes
   application/     Puerto (LechitasRepositorio) + hooks de casos de uso
-  infrastructure/  Adaptador Supabase del puerto
+  infrastructure/  Adaptador HTTP de los puertos (cliente)
+  server/          Sesión, WebAuthn y acceso a Postgres (solo servidor)
+  app/api/         Route handlers: auth y datos
   features/        UI de Lechitas
   components/ui/   Componentes shadcn
 ```
+
+## Login (igual que MisPagos)
+
+- **Usuario + contraseña** (bcrypt en Postgres). 5 intentos fallidos bloquean 15 minutos.
+- **Face ID / passkeys** con WebAuthn: se activan después de entrar o al crear la cuenta.
+- **Sesiones** de 90 días renovables, en cookie `httpOnly`. Se ven y se cierran desde Ajustes.
+- **Sin registro público**: las cuentas se crean con un link de alta de un solo uso (`/alta?t=…`),
+  generado con `select lechitas_alta_crear('<clave>', 'Nombre')`.
+
+Todas las tablas tienen RLS sin políticas. El servidor llama funciones `lechitas_*` que exigen
+`LECHITAS_SERVER_KEY` (en Postgres solo se guarda su hash).
 
 El día se corta según la zona horaria del bebé (`America/Santiago`), no UTC.
 
@@ -23,14 +36,14 @@ Proyecto Supabase compartido **proyectos**: cada app usa tablas con su prefijo (
 Esquema completo en `supabase/migrations/`.
 
 - `lechitas_bebes`: nombre, nacimiento, meta diaria (ml)
-- `lechitas_cuidadores`: quién puede ver/anotar
-- `lechitas_invitaciones`: correos invitados; se convierten en cuidadores al iniciar sesión
+- `lechitas_usuarios`, `lechitas_miembros`: cuentas y a qué bebé tienen acceso
+- `lechitas_passkeys`, `lechitas_sesiones`, `lechitas_intentos`, `lechitas_desafios`, `lechitas_altas`: login
 - `lechitas_tomas`: hora, ml, aproximada, quién la anotó
 
 ## Desarrollo
 
 ```bash
-cp .env.local.example .env.local   # completa la publishable key
+cp .env.local.example .env.local   # completa las claves
 pnpm install
 pnpm dev
 ```
