@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
-import type { Toma } from "@/domain/toma";
+import type { Hito, Panal, TipoPanal, Toma } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -40,6 +40,15 @@ type FilaBebe = {
   aviso_tomas_horas: number;
   miembros: { id: string; nombre: string }[] | null;
 };
+
+type FilaPanal = { id: string; cambiado_en: string; tipo: TipoPanal; registrado_por: string | null };
+const aPanal = (bebeId: string, f: FilaPanal): Panal => ({
+  id: f.id,
+  bebeId,
+  cambiadoEn: new Date(f.cambiado_en),
+  tipo: f.tipo,
+  registradoPor: f.registrado_por,
+});
 
 type FilaSuplemento = {
   id: string;
@@ -113,6 +122,32 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async borrarSuplemento(bebeId, id) {
     await api(`/api/datos/suplementos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async panales(bebeId) {
+    const filas = await api<FilaPanal[]>(`/api/datos/panales?bebe=${bebeId}`);
+    return filas.map((f) => aPanal(bebeId, f));
+  },
+  async guardarPanal(bebeId, p) {
+    const f = await api<FilaPanal>(
+      "/api/datos/panales",
+      enviar("POST", { bebeId, id: p.id, cambiadoEn: p.cambiadoEn.toISOString(), tipo: p.tipo }),
+    );
+    return aPanal(bebeId, f);
+  },
+  async borrarPanal(bebeId, id) {
+    await api(`/api/datos/panales?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async hitos(bebeId) {
+    const filas = await api<{ id: string; fecha: string; titulo: string; nota: string; registrado_por: string | null }[]>(
+      `/api/datos/hitos?bebe=${bebeId}`,
+    );
+    return filas.map((f): Hito => ({ id: f.id, fecha: f.fecha, titulo: f.titulo, nota: f.nota, registradoPor: f.registrado_por }));
+  },
+  async guardarHito(bebeId, h) {
+    await api("/api/datos/hitos", enviar("POST", { bebeId, ...h }));
+  },
+  async borrarHito(bebeId, id) {
+    await api(`/api/datos/hitos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));

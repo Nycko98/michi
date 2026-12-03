@@ -36,6 +36,12 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 ### 4. Repetir la última toma
 - Botón que anota los mismos ml con la hora actual.
 
+## ✅ Hecho (3 dic 2026, tarde)
+
+- Pestañas Tomas / Pañales / Hitos.
+- Pañales: pipí, caca o ambos con un toque, conteo de hoy y de los últimos 7 días.
+- Hitos (solo texto): línea de tiempo con la edad de Michi, sugerencias según su edad. Primer hito: primera carcajada (1 dic 2026).
+
 ## Siguiente
 
 ### 5. Pañales

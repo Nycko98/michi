@@ -190,3 +190,71 @@ export function etiquetaLarga(dia: string): string {
 }
 
 export const horaCorta = (hhmm: string) => hhmm.replace(/^0(\d)/, "$1");
+
+/* ---------- pañales e hitos ---------- */
+
+export type TipoPanal = "pipi" | "caca" | "ambos";
+export type Panal = { id: string; bebeId: string; cambiadoEn: Date; tipo: TipoPanal; registradoPor: string | null };
+export type Hito = { id: string; fecha: string; titulo: string; nota: string; registradoPor: string | null };
+
+export function conteoPanales(panales: Panal[] = []) {
+  const pipi = panales.filter((p) => p.tipo !== "caca").length;
+  const caca = panales.filter((p) => p.tipo !== "pipi").length;
+  return { total: panales.length, pipi, caca };
+}
+
+export function agruparPanales(panales: Panal[], tz: string): Map<string, Panal[]> {
+  const m = new Map<string, Panal[]>();
+  for (const p of panales) {
+    const k = diaDe(p.cambiadoEn, tz);
+    (m.get(k) ?? m.set(k, []).get(k)!).push(p);
+  }
+  for (const arr of m.values()) arr.sort((a, b) => a.cambiadoEn.getTime() - b.cambiadoEn.getTime());
+  return m;
+}
+
+/** Edad en meses y días entre el nacimiento y una fecha (ambos YYYY-MM-DD). */
+export function edadEn(nacimiento: string, fecha: string): string {
+  const [ny, nm, nd] = nacimiento.split("-").map(Number);
+  const [fy, fm, fd] = fecha.split("-").map(Number);
+  let meses = (fy - ny) * 12 + (fm - nm);
+  let dias = fd - nd;
+  if (dias < 0) {
+    meses--;
+    dias += new Date(Date.UTC(fy, fm - 1, 0)).getUTCDate();
+  }
+  if (meses < 0) return "antes de nacer";
+  const m = meses === 0 ? "" : `${meses} ${meses === 1 ? "mes" : "meses"}`;
+  const d = dias === 0 ? "" : `${dias} ${dias === 1 ? "día" : "días"}`;
+  return [m, d].filter(Boolean).join(" y ") || "el día que nació";
+}
+
+/** Hitos típicos sugeridos según los meses de vida (para marcarlos con un toque). */
+export const HITOS_SUGERIDOS: { desde: number; hasta: number; titulo: string }[] = [
+  { desde: 0, hasta: 3, titulo: "Primera sonrisa" },
+  { desde: 0, hasta: 4, titulo: "Sigue objetos con la mirada" },
+  { desde: 1, hasta: 4, titulo: "Primeros gorjeos" },
+  { desde: 1, hasta: 4, titulo: "Levanta la cabeza boca abajo" },
+  { desde: 2, hasta: 5, titulo: "Primera carcajada" },
+  { desde: 2, hasta: 5, titulo: "Descubre sus manos" },
+  { desde: 3, hasta: 7, titulo: "Se da vuelta sola" },
+  { desde: 3, hasta: 7, titulo: "Agarra un juguete" },
+  { desde: 4, hasta: 8, titulo: "Reconoce su nombre" },
+  { desde: 4, hasta: 9, titulo: "Se sienta con apoyo" },
+  { desde: 5, hasta: 8, titulo: "Primera papilla" },
+  { desde: 5, hasta: 12, titulo: "Primer diente" },
+  { desde: 6, hasta: 10, titulo: "Se sienta sola" },
+  { desde: 6, hasta: 11, titulo: "Gatea" },
+  { desde: 6, hasta: 11, titulo: "Balbucea ma-ma / pa-pa" },
+  { desde: 8, hasta: 13, titulo: "Se para con apoyo" },
+  { desde: 8, hasta: 13, titulo: "Aplaude" },
+  { desde: 8, hasta: 14, titulo: "Dice chao con la mano" },
+  { desde: 9, hasta: 16, titulo: "Primera palabra" },
+  { desde: 9, hasta: 18, titulo: "Primeros pasos" },
+];
+
+export function mesesDeVida(nacimiento: string, hoy: string): number {
+  const [ny, nm, nd] = nacimiento.split("-").map(Number);
+  const [hy, hm, hd] = hoy.split("-").map(Number);
+  return (hy - ny) * 12 + (hm - nm) - (hd < nd ? 1 : 0);
+}

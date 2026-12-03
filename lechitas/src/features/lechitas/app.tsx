@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { Baby, ChevronLeft, ChevronRight, Milk, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -29,6 +29,8 @@ import { Login } from "./login";
 import { ActivarFaceId } from "./activar-face-id";
 import { ActivarAvisos } from "./avisos";
 import { SuplementosHoy } from "./suplementos-hoy";
+import { Panales } from "./panales";
+import { Hitos } from "./hitos";
 
 export function LechitasApp() {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
@@ -66,6 +68,14 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   const [editando, setEditando] = useState<Toma | null>(null);
   const [ajustes, setAjustes] = useState(false);
   const [diasVisibles, setDiasVisibles] = useState(7);
+  const [tab, setTab] = useState<Tab>(leerTab);
+  const cambiarTab = (t: Tab) => {
+    setTab(t);
+    window.scrollTo({ top: 0 });
+    try {
+      localStorage.setItem("michi-tab", t);
+    } catch {}
+  };
   const ultimaToma = l.tomas.reduce<Toma | undefined>((a, t) => (!a || t.tomadaEn > a.tomadaEn ? t : a), undefined);
   const miembros = l.bebe?.miembros;
   const nombres = useMemo(() => {
@@ -134,36 +144,40 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[980px] px-[max(4vw,14px)] pt-4 pb-12">
+    <div className="mx-auto max-w-[980px] px-[max(4vw,14px)] pt-4 pb-28">
       <header className="mb-3.5 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl leading-none font-black md:text-3xl">Lechitas de {bebe.nombre}</h1>
+        <h1 className="mr-auto text-2xl leading-none font-black md:text-3xl">{TITULOS[tab](bebe.nombre)}</h1>
         <div className="flex items-center gap-1.5">
-          <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-            aria-label="Día anterior"
-            onClick={() => irA(sumarDias(dia, -1))}
-          >
-            <ChevronLeft />
-          </Button>
-          <div className="min-w-0 text-center font-extrabold capitalize md:min-w-40">
-            {esHoy ? `Hoy, ${etiquetaCorta(dia)}` : etiquetaLarga(dia)}
-          </div>
-          <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-            aria-label="Día siguiente"
-            disabled={esHoy}
-            onClick={() => irA(sumarDias(dia, 1))}
-          >
-            <ChevronRight />
-          </Button>
-          {!esHoy && (
-            <Button variant="secondary" className="rounded-full" onClick={() => irA(null)}>
-              Hoy
-            </Button>
+          {tab === "tomas" && (
+            <>
+              <Button
+                variant="secondary"
+                size="icon"
+                className="rounded-full"
+                aria-label="Día anterior"
+                onClick={() => irA(sumarDias(dia, -1))}
+              >
+                <ChevronLeft />
+              </Button>
+              <div className="min-w-0 text-center font-extrabold capitalize md:min-w-40">
+                {esHoy ? `Hoy, ${etiquetaCorta(dia)}` : etiquetaLarga(dia)}
+              </div>
+              <Button
+                variant="secondary"
+                size="icon"
+                className="rounded-full"
+                aria-label="Día siguiente"
+                disabled={esHoy}
+                onClick={() => irA(sumarDias(dia, 1))}
+              >
+                <ChevronRight />
+              </Button>
+              {!esHoy && (
+                <Button variant="secondary" className="rounded-full" onClick={() => irA(null)}>
+                  Hoy
+                </Button>
+              )}
+            </>
           )}
           <Button variant="ghost" size="icon" className="rounded-full" aria-label="Ajustes" onClick={() => setAjustes(true)}>
             <Settings />
@@ -173,7 +187,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
 
       {!yo.tienePasskey && <ActivarFaceId onListo={onCambios} />}
       <ActivarAvisos />
-      {esHoy && (
+      {tab === "tomas" && esHoy && (
         <SuplementosHoy
           suplementos={l.suplementos}
           tz={tz}
@@ -183,34 +197,62 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         />
       )}
 
-      <section className="grid gap-5 rounded-[28px] bg-muted p-4 md:grid-cols-2 md:p-7">
-        <Anillo total={total} meta={bebe.metaMl} />
-        <Teclado hora={hora} onHora={setHoraManual} onAnotar={anotar} ocupado={ocupado} ultimaMl={ultimaToma?.ml} />
-      </section>
+      {tab === "panales" && (
+        <Panales
+          hoy={hoy}
+          ahoraHHMM={horaDe(ahora, tz)}
+          tz={tz}
+          porDia={l.panalesPorDia}
+          nombres={nombres}
+          onAnotar={(en, tipo) => l.anotarPanal(en, tipo, yo.id)}
+          onBorrar={l.borrarPanal}
+          onRestaurar={l.restaurarPanal}
+        />
+      )}
 
-      <div className="mt-5 grid gap-5 md:grid-cols-2">
-        <section>
-          <h2 className="mb-2 text-xl font-black">Tomas del día</h2>
-          <ListaTomas tomas={tomasDia} tz={tz} nombres={nombres} onEditar={setEditando} onBorrar={borrar} />
-        </section>
-        <section>
-          <h2 className="mb-2 text-xl font-black">Días</h2>
-          <BarrasDias dias={recientes} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} hoy={hoy} />
-          {recientes.length < totalDias && (
-            <Button variant="secondary" className="mt-2 w-full rounded-full" onClick={() => setDiasVisibles((n) => n + 7)}>
-              Ver más
-            </Button>
-          )}
-        </section>
-      </div>
+      {tab === "hitos" && (
+        <Hitos
+          hitos={l.hitos}
+          hoy={hoy}
+          nacimiento={bebe.nacimiento}
+          nombreBebe={bebe.nombre}
+          onGuardar={l.guardarHito}
+          onBorrar={l.borrarHito}
+        />
+      )}
 
-      <Reportes hoy={hoy} porDia={l.porDia} meta={bebe.metaMl} nacimiento={bebe.nacimiento} nombre={bebe.nombre} />
+      {tab === "tomas" && (
+        <>
+          <section className="grid gap-5 rounded-[28px] bg-muted p-4 md:grid-cols-2 md:p-7">
+            <Anillo total={total} meta={bebe.metaMl} />
+            <Teclado hora={hora} onHora={setHoraManual} onAnotar={anotar} ocupado={ocupado} ultimaMl={ultimaToma?.ml} />
+          </section>
+
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
+            <section>
+              <h2 className="mb-2 text-xl font-black">Tomas del día</h2>
+              <ListaTomas tomas={tomasDia} tz={tz} nombres={nombres} onEditar={setEditando} onBorrar={borrar} />
+            </section>
+            <section>
+              <h2 className="mb-2 text-xl font-black">Días</h2>
+              <BarrasDias dias={recientes} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} hoy={hoy} />
+              {recientes.length < totalDias && (
+                <Button variant="secondary" className="mt-2 w-full rounded-full" onClick={() => setDiasVisibles((n) => n + 7)}>
+                  Ver más
+                </Button>
+              )}
+            </section>
+          </div>
+
+          <Reportes hoy={hoy} porDia={l.porDia} meta={bebe.metaMl} nacimiento={bebe.nacimiento} nombre={bebe.nombre} />
+        </>
+      )}
 
       <p className="mt-4 text-sm text-muted-foreground">
         {l.error
           ? `Problema de conexión: ${l.error}`
           : l.sincronizado
-            ? "Sincronizado en tiempo real con tu familia."
+            ? "Se sincroniza solo con tu familia cada pocos segundos."
             : "Cargando registro…"}
       </p>
 
@@ -231,6 +273,43 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         }}
         onSalir={onSalir}
       />
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+        <div className="mx-auto grid max-w-md grid-cols-3">
+          {PESTANAS.map(({ id, texto, Icono }) => (
+            <button
+              key={id}
+              onClick={() => cambiarTab(id)}
+              aria-current={tab === id ? "page" : undefined}
+              className={`grid cursor-pointer place-items-center gap-0.5 py-2 text-xs font-extrabold ${tab === id ? "text-primary" : "text-muted-foreground"}`}
+            >
+              <Icono className="size-6" />
+              {texto}
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
+}
+
+type Tab = "tomas" | "panales" | "hitos";
+const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
+  { id: "tomas", texto: "Tomas", Icono: Milk },
+  { id: "panales", texto: "Pañales", Icono: Baby },
+  { id: "hitos", texto: "Hitos", Icono: Star },
+];
+const TITULOS: Record<Tab, (n: string) => string> = {
+  tomas: (n) => `Lechitas de ${n}`,
+  panales: () => "Pañales",
+  hitos: (n) => `Hitos de ${n}`,
+};
+
+function leerTab(): Tab {
+  try {
+    const t = localStorage.getItem("michi-tab");
+    return t === "panales" || t === "hitos" ? t : "tomas";
+  } catch {
+    return "tomas";
+  }
 }

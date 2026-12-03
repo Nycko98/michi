@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { httpAuth as auth, httpLechitas as repo, SesionExpirada } from "@/infrastructure/http-lechitas";
-import { agruparPorDia, validarMl, type CambiosToma, type Toma } from "@/domain/toma";
+import {
+  agruparPanales,
+  agruparPorDia,
+  validarMl,
+  type CambiosToma,
+  type Hito,
+  type Panal,
+  type TipoPanal,
+  type Toma,
+} from "@/domain/toma";
 import type { BebeFamilia, DatosSuplemento, Suplemento, Yo } from "./ports";
 
 export type EstadoSesion = "cargando" | "fuera" | "dentro";
@@ -55,6 +64,8 @@ export function useLechitas(onExpirada: () => void) {
   const [error, setError] = useState<string | null>(null);
   const [sincronizado, setSincronizado] = useState(false);
   const [suplementos, setSuplementos] = useState<Suplemento[]>([]);
+  const [panales, setPanales] = useState<Panal[]>([]);
+  const [hitos, setHitos] = useState<Hito[]>([]);
   const ocupado = useRef(0); // evita que el polling pise cambios en curso
 
   const fallo = useCallback(
@@ -83,11 +94,13 @@ export function useLechitas(onExpirada: () => void) {
     let vivo = true;
     const cargar = () => {
       if (ocupado.current > 0 || document.visibilityState !== "visible") return;
-      Promise.all([repo.tomas(bebeId), repo.suplementos(bebeId)])
-        .then(([ts, sups]) => {
+      Promise.all([repo.tomas(bebeId), repo.suplementos(bebeId), repo.panales(bebeId), repo.hitos(bebeId)])
+        .then(([ts, sups, pans, hs]) => {
           if (!vivo || ocupado.current > 0) return;
           setTomas(ts);
           setSuplementos(sups);
+          setPanales(pans);
+          setHitos(hs);
           setSincronizado(true);
           setError(null);
         })
@@ -105,6 +118,7 @@ export function useLechitas(onExpirada: () => void) {
 
   const tz = bebe?.zonaHoraria ?? "America/Santiago";
   const porDia = useMemo(() => agruparPorDia(tomas, tz), [tomas, tz]);
+  const panalesPorDia = useMemo(() => agruparPanales(panales, tz), [panales, tz]);
 
   const conCambio = useCallback(async <T>(fn: () => Promise<T>) => {
     ocupado.current++;
@@ -242,6 +256,67 @@ export function useLechitas(onExpirada: () => void) {
     [bebeId, recargarSuplementos],
   );
 
+  const anotarPanal = useCallback(
+    async (cambiadoEn: Date, tipo: TipoPanal, yoId: string) => {
+      if (!bebeId) return;
+      const nuevo: Panal = { id: crypto.randomUUID(), bebeId, cambiadoEn, tipo, registradoPor: yoId };
+      setPanales((ps) => [...ps, nuevo]);
+      await conCambio(async () => {
+        try {
+          const real = await repo.guardarPanal(bebeId, nuevo);
+          setPanales((ps) => ps.map((p) => (p.id === nuevo.id ? real : p)));
+        } catch (e) {
+          setPanales((ps) => ps.filter((p) => p.id !== nuevo.id));
+          throw e;
+        }
+      });
+    },
+    [bebeId, conCambio],
+  );
+
+  const borrarPanal = useCallback(
+    async (p: Panal) => {
+      if (!bebeId) return;
+      setPanales((ps) => ps.filter((x) => x.id !== p.id));
+      await conCambio(async () => {
+        try {
+          await repo.borrarPanal(bebeId, p.id);
+        } catch (e) {
+          setPanales((ps) => [...ps, p]);
+          throw e;
+        }
+      });
+    },
+    [bebeId, conCambio],
+  );
+
+  const restaurarPanal = useCallback(
+    async (p: Panal) => {
+      if (!bebeId) return;
+      const real = await conCambio(() => repo.guardarPanal(bebeId, p));
+      setPanales((ps) => [...ps.filter((x) => x.id !== p.id), real]);
+    },
+    [bebeId, conCambio],
+  );
+
+  const guardarHito = useCallback(
+    async (h: { id?: string; fecha: string; titulo: string; nota: string }) => {
+      if (!bebeId) return;
+      await repo.guardarHito(bebeId, h);
+      setHitos(await repo.hitos(bebeId));
+    },
+    [bebeId],
+  );
+
+  const borrarHito = useCallback(
+    async (id: string) => {
+      if (!bebeId) return;
+      await repo.borrarHito(bebeId, id);
+      setHitos((hs) => hs.filter((h) => h.id !== id));
+    },
+    [bebeId],
+  );
+
   const recargarBebe = useCallback(() => {
     repo.bebe().then(setBebe).catch(fallo);
   }, [fallo]);
@@ -253,6 +328,14 @@ export function useLechitas(onExpirada: () => void) {
     error,
     sincronizado,
     suplementos,
+    panales,
+    panalesPorDia,
+    hitos,
+    anotarPanal,
+    borrarPanal,
+    restaurarPanal,
+    guardarHito,
+    borrarHito,
     anotar,
     editar,
     borrar,

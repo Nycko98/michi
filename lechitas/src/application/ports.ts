@@ -1,4 +1,4 @@
-import type { Bebe, Toma } from "@/domain/toma";
+import type { Bebe, Hito, Panal, TipoPanal, Toma } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
 export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number };
@@ -29,6 +29,12 @@ export interface LechitasRepositorio {
   deshacerDosis(bebeId: string, id: string): Promise<void>;
   guardarSuplemento(bebeId: string, s: DatosSuplemento): Promise<void>;
   borrarSuplemento(bebeId: string, id: string): Promise<void>;
+  panales(bebeId: string): Promise<Panal[]>;
+  guardarPanal(bebeId: string, p: { id: string; cambiadoEn: Date; tipo: TipoPanal }): Promise<Panal>;
+  borrarPanal(bebeId: string, id: string): Promise<void>;
+  hitos(bebeId: string): Promise<Hito[]>;
+  guardarHito(bebeId: string, h: { id?: string; fecha: string; titulo: string; nota: string }): Promise<void>;
+  borrarHito(bebeId: string, id: string): Promise<void>;
   cambiarMiNombre(nombre: string): Promise<void>;
 }
 
