@@ -30,7 +30,11 @@ export function useSesion() {
       email: email.trim().toLowerCase(),
       options: { emailRedirectTo: `${window.location.origin}/`, shouldCreateUser: true },
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (/rate limit/i.test(error.message))
+        throw new Error("Se enviaron demasiados correos en la última hora. Espera un rato y vuelve a intentar.");
+      throw new Error(error.message);
+    }
   }, []);
 
   const salir = useCallback(() => supabase().auth.signOut(), []);
