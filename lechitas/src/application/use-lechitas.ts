@@ -28,7 +28,7 @@ export function useSesion() {
   const enviarLink = useCallback(async (email: string) => {
     const { error } = await supabase().auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+      options: { emailRedirectTo: `${window.location.origin}/`, shouldCreateUser: true },
     });
     if (error) throw new Error(error.message);
   }, []);
