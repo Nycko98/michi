@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { etiquetaSemana, totalMl, type Toma } from "@/domain/toma";
+import { etiquetaSemana, sumarDias, totalMl, type Toma } from "@/domain/toma";
 
 export function BarrasDias({
   dias,
@@ -7,13 +7,16 @@ export function BarrasDias({
   meta,
   seleccionado,
   onElegir,
+  hoy,
 }: {
   dias: string[];
   porDia: Map<string, Toma[]>;
   meta: number;
   seleccionado?: string;
   onElegir?: (dia: string) => void;
+  hoy?: string;
 }) {
+  const etiqueta = (d: string) => (d === hoy ? "Hoy" : hoy && d === sumarDias(hoy, -1) ? "Ayer" : etiquetaSemana(d));
   const max = Math.max(meta * 1.2, ...dias.map((d) => totalMl(porDia.get(d))));
   return (
     <ul className="grid gap-0.5">

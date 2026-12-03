@@ -171,7 +171,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         </section>
         <section>
           <h2 className="mb-2 text-xl font-black">Días</h2>
-          <BarrasDias dias={recientes} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} />
+          <BarrasDias dias={recientes} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} hoy={hoy} />
           {recientes.length < totalDias && (
             <Button variant="secondary" className="mt-2 w-full rounded-full" onClick={() => setDiasVisibles((n) => n + 7)}>
               Ver más

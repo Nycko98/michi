@@ -118,7 +118,7 @@ export function Reportes({
       ) : (
         <p className="py-2 text-muted-foreground">Sin tomas anotadas en este periodo.</p>
       )}
-      <BarrasDias dias={periodo.dias.filter((d) => d <= hoy).reverse()} porDia={porDia} meta={meta} />
+      <BarrasDias dias={periodo.dias.filter((d) => d <= hoy).reverse()} porDia={porDia} meta={meta} hoy={hoy} />
       <Button variant="secondary" className="mt-3 rounded-full" onClick={copiar}>
         <Copy /> {copiado ?? "Copiar reporte"}
       </Button>
