@@ -6,7 +6,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
 import type { Yo } from "@/application/ports";
-import { diaComoFecha, diaDe, etiquetaCorta, etiquetaLarga, horaCorta, horaDe, instanteDe, sumarDias, totalMl, type Toma } from "@/domain/toma";
+import {
+  diaComoFecha,
+  diaDe,
+  etiquetaCorta,
+  etiquetaLarga,
+  horaCorta,
+  horaDe,
+  instanteDe,
+  sumarDias,
+  totalMl,
+  type Toma,
+} from "@/domain/toma";
 import { Anillo } from "./anillo";
 import { Teclado } from "./teclado";
 import { ListaTomas } from "./lista-tomas";
@@ -16,6 +27,8 @@ import { EditarToma } from "./editar-toma";
 import { Ajustes } from "./ajustes";
 import { Login } from "./login";
 import { ActivarFaceId } from "./activar-face-id";
+import { ActivarAvisos } from "./avisos";
+import { SuplementosHoy } from "./suplementos-hoy";
 
 export function LechitasApp() {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
@@ -53,6 +66,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   const [editando, setEditando] = useState<Toma | null>(null);
   const [ajustes, setAjustes] = useState(false);
   const [diasVisibles, setDiasVisibles] = useState(7);
+  const ultimaToma = l.tomas.reduce<Toma | undefined>((a, t) => (!a || t.tomadaEn > a.tomadaEn ? t : a), undefined);
   const miembros = l.bebe?.miembros;
   const nombres = useMemo(() => {
     const m = new Map<string, string>();
@@ -158,10 +172,20 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
       </header>
 
       {!yo.tienePasskey && <ActivarFaceId onListo={onCambios} />}
+      <ActivarAvisos />
+      {esHoy && (
+        <SuplementosHoy
+          suplementos={l.suplementos}
+          tz={tz}
+          ahoraHHMM={horaDe(ahora, tz)}
+          onDar={(id) => l.darDosis(id, yo.nombre)}
+          onDeshacer={l.deshacerDosis}
+        />
+      )}
 
       <section className="grid gap-5 rounded-[28px] bg-muted p-4 md:grid-cols-2 md:p-7">
         <Anillo total={total} meta={bebe.metaMl} />
-        <Teclado hora={hora} onHora={setHoraManual} onAnotar={anotar} ocupado={ocupado} />
+        <Teclado hora={hora} onHora={setHoraManual} onAnotar={anotar} ocupado={ocupado} ultimaMl={ultimaToma?.ml} />
       </section>
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
@@ -197,6 +221,10 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         bebe={bebe}
         yo={yo}
         onMeta={l.cambiarMeta}
+        onAvisoHoras={l.cambiarAvisoHoras}
+        suplementos={l.suplementos}
+        onGuardarSuplemento={l.guardarSuplemento}
+        onBorrarSuplemento={l.borrarSuplemento}
         onCambios={() => {
           onCambios();
           l.recargarBebe();

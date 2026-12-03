@@ -2,7 +2,14 @@
 
 Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 
-## Siguiente sprint
+## ✅ Hecho (3 dic 2026)
+
+- Notificaciones push (Web Push, claves VAPID derivadas de `LECHITAS_SERVER_KEY`; `pg_cron` cada 5 min → `/api/cron/avisos`).
+- BioGaia: aviso 19:00, recordatorio 20:00 si nadie lo marcó, botón **Dado** con quién y a qué hora, aviso al otro.
+- Aviso si pasan X h sin tomas (3 h por defecto, configurable) y aviso cuando el otro anota.
+- Botón **Repetir última toma**.
+
+## Detalle de lo hecho
 
 ### 1. Notificaciones push
 - Web Push con service worker + claves VAPID; suscripciones guardadas en Supabase (por usuario y dispositivo).
@@ -29,7 +36,7 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 ### 4. Repetir la última toma
 - Botón que anota los mismos ml con la hora actual.
 
-## Después
+## Siguiente
 
 ### 5. Pañales
 - Pipí / caca con un toque, conteo diario.

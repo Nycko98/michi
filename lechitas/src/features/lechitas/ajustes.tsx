@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, LogOut, MonitorSmartphone, ScanFace, Trash2 } from "lucide-react";
+import { Bell, KeyRound, LogOut, MonitorSmartphone, Pill, Plus, ScanFace, Trash2 } from "lucide-react";
+import { useAvisos, TEXTO_ESTADO } from "./avisos";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authRepo as auth, lechitasRepo as repo } from "@/application/use-lechitas";
-import type { BebeFamilia, Passkey, SesionActiva, Yo } from "@/application/ports";
+import type { BebeFamilia, DatosSuplemento, Passkey, SesionActiva, Suplemento, Yo } from "@/application/ports";
 
 type Props = {
   abierto: boolean;
@@ -16,6 +17,10 @@ type Props = {
   bebe: BebeFamilia;
   yo: Yo;
   onMeta: (ml: number) => Promise<void>;
+  onAvisoHoras: (h: number) => Promise<void>;
+  suplementos: Suplemento[];
+  onGuardarSuplemento: (s: DatosSuplemento) => Promise<void>;
+  onBorrarSuplemento: (id: string) => Promise<void>;
   onCambios: () => void;
   onSalir: () => void;
 };
@@ -37,7 +42,8 @@ const fecha = (iso: string) =>
     timeZone: "America/Santiago",
   });
 
-function Contenido({ bebe, yo, onMeta, onCambios, onSalir }: Props) {
+function Contenido({ bebe, yo, onMeta, onAvisoHoras, suplementos, onGuardarSuplemento, onBorrarSuplemento, onCambios, onSalir }: Props) {
+  const avisos = useAvisos();
   const [meta, setMeta] = useState(String(bebe.metaMl));
   const [nombre, setNombre] = useState(yo.nombre);
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
@@ -124,6 +130,52 @@ function Contenido({ bebe, yo, onMeta, onCambios, onSalir }: Props) {
           />
           <Button onClick={guardarMeta}>Guardar</Button>
         </div>
+      </Seccion>
+
+      <Seccion titulo="Notificaciones">
+        <p className="text-sm text-muted-foreground">{avisos.estado ? TEXTO_ESTADO[avisos.estado] : "Revisando…"}</p>
+        {avisos.estado === "inactivo" && (
+          <Button variant="secondary" onClick={avisos.activar}>
+            <Bell /> Activar en este dispositivo
+          </Button>
+        )}
+        {avisos.estado === "activo" && (
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={avisos.probar}>
+              Enviar prueba
+            </Button>
+            <Button variant="ghost" onClick={avisos.desactivar}>
+              Desactivar
+            </Button>
+          </div>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Avisar si pasan sin tomas">
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 2, 2.5, 3, 3.5, 4].map((h) => (
+            <button
+              key={h}
+              onClick={() =>
+                intentar(() => onAvisoHoras(h), h ? `Aviso a las ${String(h).replace(".", ",")} h` : "Aviso de tomas desactivado")
+              }
+              className={`h-10 flex-1 cursor-pointer rounded-full border text-sm font-extrabold ${
+                bebe.avisoTomasHoras === h ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
+              }`}
+            >
+              {h ? `${String(h).replace(".", ",")} h` : "No"}
+            </button>
+          ))}
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Suplementos y medicamentos diarios">
+        <ul className="grid gap-2">
+          {suplementos.map((s) => (
+            <EditorSuplemento key={s.id} inicial={s} onGuardar={onGuardarSuplemento} onBorrar={() => onBorrarSuplemento(s.id)} />
+          ))}
+        </ul>
+        <NuevoSuplemento onGuardar={onGuardarSuplemento} />
       </Seccion>
 
       <Seccion titulo="Tu nombre (aparece en las tomas que anotas)">
@@ -237,5 +289,132 @@ function BotonIcono({ etiqueta, onClick }: { etiqueta: string; onClick: () => vo
     >
       <Trash2 className="size-4" />
     </button>
+  );
+}
+
+function CamposSuplemento({ d, set }: { d: DatosSuplemento; set: (d: DatosSuplemento) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Input
+        aria-label="Nombre"
+        placeholder="Nombre"
+        value={d.nombre}
+        maxLength={40}
+        onChange={(e) => set({ ...d, nombre: e.target.value })}
+      />
+      <Input
+        aria-label="Dosis"
+        placeholder="Dosis (ej: 5 gotas)"
+        value={d.dosis}
+        maxLength={60}
+        onChange={(e) => set({ ...d, dosis: e.target.value })}
+      />
+      <label className="grid gap-1 text-xs font-bold text-muted-foreground">
+        Aviso
+        <Input type="time" value={d.horaAviso} onChange={(e) => set({ ...d, horaAviso: e.target.value })} />
+      </label>
+      <label className="grid gap-1 text-xs font-bold text-muted-foreground">
+        Recordar de nuevo
+        <Input type="time" value={d.horaLimite} onChange={(e) => set({ ...d, horaLimite: e.target.value })} />
+      </label>
+    </div>
+  );
+}
+
+function EditorSuplemento({
+  inicial,
+  onGuardar,
+  onBorrar,
+}: {
+  inicial: Suplemento;
+  onGuardar: (s: DatosSuplemento) => Promise<void>;
+  onBorrar: () => Promise<void>;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [d, setD] = useState<DatosSuplemento>({
+    id: inicial.id,
+    nombre: inicial.nombre,
+    dosis: inicial.dosis,
+    horaAviso: inicial.horaAviso,
+    horaLimite: inicial.horaLimite,
+    activo: inicial.activo,
+  });
+  const guardar = async (cambios: Partial<DatosSuplemento> = {}) => {
+    try {
+      await onGuardar({ ...d, ...cambios });
+      toast.success("Guardado");
+      setAbierto(false);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  return (
+    <li className="grid gap-2 rounded-xl bg-muted px-3 py-2">
+      <div className="flex items-center gap-3">
+        <Pill className="size-5 text-muted-foreground" />
+        <button className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => setAbierto((a) => !a)}>
+          <div className="truncate text-sm font-extrabold">
+            {inicial.nombre}
+            {inicial.dosis && <span className="font-bold text-muted-foreground"> · {inicial.dosis}</span>}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {inicial.activo ? `Aviso ${inicial.horaAviso}, de nuevo ${inicial.horaLimite}` : "Pausado"} · {inicial.historial.length} de los
+            últimos 30 días
+          </div>
+        </button>
+        <Button size="sm" variant="ghost" onClick={() => guardar({ activo: !d.activo })}>
+          {inicial.activo ? "Pausar" : "Activar"}
+        </Button>
+      </div>
+      {abierto && (
+        <>
+          <CamposSuplemento d={d} set={setD} />
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={() => guardar()}>
+              Guardar
+            </Button>
+            <BotonIcono
+              etiqueta={`Eliminar ${inicial.nombre}`}
+              onClick={() => onBorrar().catch((e) => toast.error((e as Error).message))}
+            />
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+function NuevoSuplemento({ onGuardar }: { onGuardar: (s: DatosSuplemento) => Promise<void> }) {
+  const vacio: DatosSuplemento = { nombre: "", dosis: "", horaAviso: "09:00", horaLimite: "10:00", activo: true };
+  const [d, setD] = useState<DatosSuplemento | null>(null);
+  if (!d)
+    return (
+      <Button variant="secondary" onClick={() => setD(vacio)}>
+        <Plus /> Agregar otro
+      </Button>
+    );
+  return (
+    <div className="grid gap-2 rounded-xl border border-border p-3">
+      <CamposSuplemento d={d} set={setD} />
+      <div className="flex gap-2">
+        <Button
+          className="flex-1"
+          onClick={async () => {
+            try {
+              await onGuardar(d);
+              toast.success("Agregado");
+              setD(null);
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          Agregar
+        </Button>
+        <Button variant="ghost" onClick={() => setD(null)}>
+          Cancelar
+        </Button>
+      </div>
+    </div>
   );
 }

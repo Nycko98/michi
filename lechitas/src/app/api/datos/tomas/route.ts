@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { rpc } from "@/server/db";
+import { enviar, type Aviso } from "@/server/push";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
 
@@ -27,6 +29,16 @@ export const POST = manejar(async (req: Request) => {
     p_ml: b.ml,
     p_aprox: !!b.aprox,
   });
+  if (b.nueva === true) {
+    after(async () => {
+      const aviso = await rpc<Aviso | null>("lechitas_aviso_toma", {
+        p_usuario: s.usuario_id,
+        p_bebe: b.bebeId,
+        p_toma: (fila as { id: string }).id,
+      });
+      await enviar(aviso);
+    });
+  }
   return json(fila);
 });
 

@@ -30,6 +30,14 @@ Todas las tablas tienen RLS sin políticas. El servidor llama funciones `lechita
 
 El día se corta según la zona horaria del bebé (`America/Santiago`), no UTC.
 
+## Notificaciones
+
+- Web Push con `public/sw.js`. En iPhone solo funcionan con la app agregada a la pantalla de inicio.
+- Claves VAPID derivadas de `LECHITAS_SERVER_KEY` (HKDF), sin secreto extra.
+- `pg_cron` en Supabase llama cada 5 min a `POST /api/cron/avisos` (header `x-cron-secret` = `CRON_SECRET`).
+  Ahí se envían: suplementos diarios (aviso y recordatorio) y "van X h desde la última toma".
+- Al anotar una toma o marcar un suplemento se avisa al resto de la familia.
+
 ## Base de datos
 
 Proyecto Supabase compartido **proyectos**: cada app usa tablas con su prefijo (`lechitas_*`).

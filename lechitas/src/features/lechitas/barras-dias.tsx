@@ -24,9 +24,7 @@ export function BarrasDias({
         const t = totalMl(porDia.get(d));
         const fila = (
           <>
-            <span className={cn("font-extrabold whitespace-nowrap capitalize", d === seleccionado && "text-primary")}>
-              {etiqueta(d)}
-            </span>
+            <span className={cn("font-extrabold whitespace-nowrap capitalize", d === seleccionado && "text-primary")}>{etiqueta(d)}</span>
             <span className="relative h-4 rounded-full bg-muted">
               <span
                 className={cn("block h-full rounded-full", t >= meta ? "bg-ok" : "bg-primary")}

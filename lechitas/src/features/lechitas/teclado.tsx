@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Delete } from "lucide-react";
+import { Delete, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,9 @@ export function Teclado({
   onHora,
   onAnotar,
   ocupado,
+  ultimaMl,
 }: {
+  ultimaMl?: number;
   hora: string;
   onHora: (h: string) => void;
   onAnotar: (ml: number, aprox: boolean) => Promise<boolean>;
@@ -85,6 +87,11 @@ export function Teclado({
           ~ Aprox
         </button>
       </div>
+      {ultimaMl ? (
+        <Button variant="secondary" disabled={ocupado} onClick={() => onAnotar(ultimaMl, false)}>
+          <Repeat /> Repetir {ultimaMl} ml{hora ? ` a las ${hora.replace(/^0(\d)/, "$1")}` : ""}
+        </Button>
+      ) : null}
       <Button size="lg" className="h-14 rounded-2xl text-lg font-black" disabled={!Number(valor) || ocupado} onClick={anotar}>
         Anotar toma
       </Button>

@@ -37,7 +37,20 @@ type FilaBebe = {
   nacimiento: string | null;
   meta_ml: number;
   zona_horaria: string;
+  aviso_tomas_horas: number;
   miembros: { id: string; nombre: string }[] | null;
+};
+
+type FilaSuplemento = {
+  id: string;
+  nombre: string;
+  dosis: string;
+  activo: boolean;
+  hora_aviso: string;
+  hora_limite: string;
+  dado_en: string | null;
+  dado_por: string | null;
+  historial: string[];
 };
 
 export const httpLechitas: LechitasRepositorio = {
@@ -50,6 +63,7 @@ export const httpLechitas: LechitasRepositorio = {
       nacimiento: b.nacimiento,
       metaMl: b.meta_ml,
       zonaHoraria: b.zona_horaria,
+      avisoTomasHoras: Number(b.aviso_tomas_horas),
       miembros: b.miembros ?? [],
     };
     return out;
@@ -58,10 +72,10 @@ export const httpLechitas: LechitasRepositorio = {
     const filas = await api<FilaToma[]>(`/api/datos/tomas?bebe=${bebeId}`);
     return filas.map((f) => aToma(bebeId, f));
   },
-  async guardar(bebeId, t) {
+  async guardar(bebeId, t, nueva = false) {
     const f = await api<FilaToma>(
       "/api/datos/tomas",
-      enviar("POST", { bebeId, id: t.id, tomadaEn: t.tomadaEn.toISOString(), ml: t.ml, aprox: t.aprox }),
+      enviar("POST", { bebeId, id: t.id, tomadaEn: t.tomadaEn.toISOString(), ml: t.ml, aprox: t.aprox, nueva }),
     );
     return aToma(bebeId, f);
   },
@@ -70,6 +84,35 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async cambiarMeta(bebeId, metaMl) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, metaMl }));
+  },
+  async cambiarAvisoHoras(bebeId, horas) {
+    await api("/api/datos/bebe", enviar("PATCH", { bebeId, avisoHoras: horas }));
+  },
+  async suplementos(bebeId) {
+    const filas = await api<FilaSuplemento[]>(`/api/datos/suplementos?bebe=${bebeId}`);
+    return filas.map((f) => ({
+      id: f.id,
+      nombre: f.nombre,
+      dosis: f.dosis,
+      activo: f.activo,
+      horaAviso: f.hora_aviso,
+      horaLimite: f.hora_limite,
+      dadoEn: f.dado_en ? new Date(f.dado_en) : null,
+      dadoPor: f.dado_por,
+      historial: f.historial ?? [],
+    }));
+  },
+  async darDosis(bebeId, id) {
+    await api("/api/datos/suplementos", enviar("POST", { bebeId, id, accion: "dar" }));
+  },
+  async deshacerDosis(bebeId, id) {
+    await api("/api/datos/suplementos", enviar("POST", { bebeId, id, accion: "deshacer" }));
+  },
+  async guardarSuplemento(bebeId, s) {
+    await api("/api/datos/suplementos", enviar("PUT", { bebeId, ...s }));
+  },
+  async borrarSuplemento(bebeId, id) {
+    await api(`/api/datos/suplementos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));

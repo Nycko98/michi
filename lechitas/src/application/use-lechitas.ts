@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { httpAuth as auth, httpLechitas as repo, SesionExpirada } from "@/infrastructure/http-lechitas";
 import { agruparPorDia, validarMl, type CambiosToma, type Toma } from "@/domain/toma";
-import type { BebeFamilia, Yo } from "./ports";
+import type { BebeFamilia, DatosSuplemento, Suplemento, Yo } from "./ports";
 
 export type EstadoSesion = "cargando" | "fuera" | "dentro";
 
@@ -54,6 +54,7 @@ export function useLechitas(onExpirada: () => void) {
   const [tomas, setTomas] = useState<Toma[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sincronizado, setSincronizado] = useState(false);
+  const [suplementos, setSuplementos] = useState<Suplemento[]>([]);
   const ocupado = useRef(0); // evita que el polling pise cambios en curso
 
   const fallo = useCallback(
@@ -82,11 +83,11 @@ export function useLechitas(onExpirada: () => void) {
     let vivo = true;
     const cargar = () => {
       if (ocupado.current > 0 || document.visibilityState !== "visible") return;
-      repo
-        .tomas(bebeId)
-        .then((ts) => {
+      Promise.all([repo.tomas(bebeId), repo.suplementos(bebeId)])
+        .then(([ts, sups]) => {
           if (!vivo || ocupado.current > 0) return;
           setTomas(ts);
+          setSuplementos(sups);
           setSincronizado(true);
           setError(null);
         })
@@ -123,7 +124,7 @@ export function useLechitas(onExpirada: () => void) {
       setTomas((ts) => [...ts, nueva]);
       await conCambio(async () => {
         try {
-          const real = await repo.guardar(bebeId, nueva);
+          const real = await repo.guardar(bebeId, nueva, true);
           setTomas((ts) => ts.map((t) => (t.id === nueva.id ? real : t)));
         } catch (e) {
           setTomas((ts) => ts.filter((t) => t.id !== nueva.id));
@@ -184,11 +185,86 @@ export function useLechitas(onExpirada: () => void) {
     [bebeId],
   );
 
+  const cambiarAvisoHoras = useCallback(
+    async (horas: number) => {
+      if (!bebeId) return;
+      await repo.cambiarAvisoHoras(bebeId, horas);
+      setBebe((b) => (b ? { ...b, avisoTomasHoras: horas } : b));
+    },
+    [bebeId],
+  );
+
+  const recargarSuplementos = useCallback(async () => {
+    if (bebeId) setSuplementos(await repo.suplementos(bebeId));
+  }, [bebeId]);
+
+  const darDosis = useCallback(
+    async (id: string, nombreYo: string) => {
+      if (!bebeId) return;
+      setSuplementos((ss) => ss.map((s) => (s.id === id ? { ...s, dadoEn: new Date(), dadoPor: nombreYo } : s)));
+      try {
+        await conCambio(() => repo.darDosis(bebeId, id));
+      } finally {
+        await recargarSuplementos().catch(() => {});
+      }
+    },
+    [bebeId, conCambio, recargarSuplementos],
+  );
+
+  const deshacerDosis = useCallback(
+    async (id: string) => {
+      if (!bebeId) return;
+      setSuplementos((ss) => ss.map((s) => (s.id === id ? { ...s, dadoEn: null, dadoPor: null } : s)));
+      try {
+        await conCambio(() => repo.deshacerDosis(bebeId, id));
+      } finally {
+        await recargarSuplementos().catch(() => {});
+      }
+    },
+    [bebeId, conCambio, recargarSuplementos],
+  );
+
+  const guardarSuplemento = useCallback(
+    async (s: DatosSuplemento) => {
+      if (!bebeId) return;
+      await repo.guardarSuplemento(bebeId, s);
+      await recargarSuplementos();
+    },
+    [bebeId, recargarSuplementos],
+  );
+
+  const borrarSuplemento = useCallback(
+    async (id: string) => {
+      if (!bebeId) return;
+      await repo.borrarSuplemento(bebeId, id);
+      await recargarSuplementos();
+    },
+    [bebeId, recargarSuplementos],
+  );
+
   const recargarBebe = useCallback(() => {
     repo.bebe().then(setBebe).catch(fallo);
   }, [fallo]);
 
-  return { bebe, tomas, porDia, error, sincronizado, anotar, editar, borrar, restaurar, cambiarMeta, recargarBebe };
+  return {
+    bebe,
+    tomas,
+    porDia,
+    error,
+    sincronizado,
+    suplementos,
+    anotar,
+    editar,
+    borrar,
+    restaurar,
+    cambiarMeta,
+    cambiarAvisoHoras,
+    darDosis,
+    deshacerDosis,
+    guardarSuplemento,
+    borrarSuplemento,
+    recargarBebe,
+  };
 }
 
 export { auth as authRepo, repo as lechitasRepo };

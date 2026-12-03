@@ -1,16 +1,34 @@
 import type { Bebe, Toma } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
-export type BebeFamilia = Bebe & { miembros: Miembro[] };
+export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number };
 export type DatosToma = { id: string; tomadaEn: Date; ml: number; aprox: boolean };
+export type Suplemento = {
+  id: string;
+  nombre: string;
+  dosis: string;
+  activo: boolean;
+  horaAviso: string;
+  horaLimite: string;
+  dadoEn: Date | null;
+  dadoPor: string | null;
+  historial: string[];
+};
+export type DatosSuplemento = { id?: string; nombre: string; dosis: string; horaAviso: string; horaLimite: string; activo: boolean };
 
 /** Puerto de datos de Lechitas. */
 export interface LechitasRepositorio {
   bebe(): Promise<BebeFamilia | null>;
   tomas(bebeId: string): Promise<Toma[]>;
-  guardar(bebeId: string, t: DatosToma): Promise<Toma>;
+  guardar(bebeId: string, t: DatosToma, nueva?: boolean): Promise<Toma>;
   borrar(bebeId: string, id: string): Promise<void>;
   cambiarMeta(bebeId: string, metaMl: number): Promise<void>;
+  cambiarAvisoHoras(bebeId: string, horas: number): Promise<void>;
+  suplementos(bebeId: string): Promise<Suplemento[]>;
+  darDosis(bebeId: string, id: string): Promise<void>;
+  deshacerDosis(bebeId: string, id: string): Promise<void>;
+  guardarSuplemento(bebeId: string, s: DatosSuplemento): Promise<void>;
+  borrarSuplemento(bebeId: string, id: string): Promise<void>;
   cambiarMiNombre(nombre: string): Promise<void>;
 }
 

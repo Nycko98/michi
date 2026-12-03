@@ -11,8 +11,15 @@ export const GET = manejar(async () => {
 
 export const PATCH = manejar(async (req: Request) => {
   const s = await exigirSesion();
-  const { bebeId, metaMl } = await req.json().catch(() => ({}));
-  if (typeof bebeId !== "string" || !Number.isInteger(metaMl) || metaMl <= 0 || metaMl > 3000) return error("Meta entre 1 y 3000 ml.");
-  await rpc("lechitas_meta", { p_usuario: s.usuario_id, p_bebe: bebeId, p_meta: metaMl });
+  const { bebeId, metaMl, avisoHoras } = await req.json().catch(() => ({}));
+  if (typeof bebeId !== "string") return error("Falta el bebé.");
+  if (metaMl !== undefined) {
+    if (!Number.isInteger(metaMl) || metaMl <= 0 || metaMl > 3000) return error("Meta entre 1 y 3000 ml.");
+    await rpc("lechitas_meta", { p_usuario: s.usuario_id, p_bebe: bebeId, p_meta: metaMl });
+  }
+  if (avisoHoras !== undefined) {
+    if (typeof avisoHoras !== "number" || avisoHoras < 0 || avisoHoras > 12) return error("Aviso entre 0 y 12 horas.");
+    await rpc("lechitas_aviso_horas", { p_usuario: s.usuario_id, p_bebe: bebeId, p_horas: Math.round(avisoHoras * 2) / 2 });
+  }
   return json({ ok: true });
 });
