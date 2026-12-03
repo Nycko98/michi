@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Registro de tomas de leche, compartido en familia.",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#ff6f61",
+    background_color: "#fff7f9",
+    theme_color: "#e5577e",
     lang: "es-CL",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

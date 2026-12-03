@@ -3,20 +3,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Blanco leche, tinta ciruela, coral para el avance, verde al cumplir. */
+/* Rosado suave: rosa empolvado, frambuesa para el avance, verde menta al cumplir. */
 :root {
   color-scheme: light dark;
-  --background: light-dark(#ffffff, #15111d);
-  --foreground: light-dark(#241a33, #f3eefb);
-  --card: light-dark(#ffffff, #1d1729);
-  --muted: light-dark(#f1edff, #241d33);
-  --muted-foreground: light-dark(#6f6580, #a99fbb);
-  --border: light-dark(#e4def2, #342b47);
-  --primary: #ff6f61;
+  --background: light-dark(#fff7f9, #1c1218);
+  --foreground: light-dark(#3a2030, #fbeff3);
+  --card: light-dark(#ffffff, #2a1b23);
+  --muted: light-dark(#fce7ee, #33202b);
+  --muted-foreground: light-dark(#86647a, #c4a9b6);
+  --border: light-dark(#f3d3de, #46303b);
+  --primary: #e5577e;
   --primary-foreground: #ffffff;
-  --ok: #2fae7a;
-  --destructive: #d93b3b;
-  --ring: #ff6f61;
+  --ok: #3baa7e;
+  --destructive: #d23b3b;
+  --ring: #e5577e;
 }
 
 @theme inline {
