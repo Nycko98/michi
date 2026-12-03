@@ -1,19 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <style>
     .fondo { fill: #e5577e }
-    .pista { stroke: #ffffff; stroke-opacity: .35 }
-    .arco { stroke: #ffffff }
-    .mamadera { fill: #ffffff }
+    .m { stroke: #ffffff }
+    .corazon { fill: #fce7ee }
     @media (prefers-color-scheme: dark) {
       .fondo { fill: #1c1218 }
-      .pista { stroke: #e5577e; stroke-opacity: .3 }
-      .arco { stroke: #e5577e }
-      .mamadera { fill: #fce7ee }
+      .m { stroke: #e5577e }
+      .corazon { fill: #fce7ee }
     }
   </style>
   <rect class="fondo" width="512" height="512" rx="112"/>
-  <circle class="pista" cx="256" cy="256" r="150" fill="none" stroke-width="44"/>
-  <path class="arco" d="M256 106 A150 150 0 1 1 120 320" fill="none" stroke-width="44" stroke-linecap="round"/>
-  <rect class="mamadera" x="226" y="190" width="60" height="140" rx="22"/>
-  <rect class="mamadera" x="236" y="160" width="40" height="34" rx="10"/>
+  <path class="m" d="M150 360 V170 L256 290 L362 170 V360" fill="none" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="corazon" d="M256 118 c-14-22-48-18-48 8 c0 22 30 36 48 52 c18-16 48-30 48-52 c0-26-34-30-48-8z"/>
 </svg>

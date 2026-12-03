@@ -4,9 +4,9 @@ import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lechitas",
-  description: "Registro de tomas de leche, compartido en familia.",
-  appleWebApp: { capable: true, title: "Lechitas", statusBarStyle: "default" },
+  title: "Michi",
+  description: "Todo sobre Michi: tomas, cuidados e hitos, compartido en familia.",
+  appleWebApp: { capable: true, title: "Michi", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

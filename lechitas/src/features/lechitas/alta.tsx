@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "./logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authRepo as auth } from "@/application/use-lechitas";
@@ -63,8 +64,8 @@ export function Alta() {
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-sm content-center gap-6 px-5">
       <div className="text-center">
-        <div className="text-5xl">🍼</div>
-        <h1 className="mt-2 text-3xl font-black">Lechitas</h1>
+        <Logo />
+        <h1 className="mt-3 text-3xl font-black">Michi</h1>
       </div>
 
       {paso === "cargando" && <p className="text-center text-muted-foreground">Cargando…</p>}

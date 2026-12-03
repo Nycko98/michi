@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Lechitas",
-    short_name: "Lechitas",
-    description: "Registro de tomas de leche, compartido en familia.",
+    name: "Michi",
+    short_name: "Michi",
+    description: "Todo sobre Michi: tomas, cuidados e hitos, compartido en familia.",
     start_url: "/",
     display: "standalone",
     background_color: "#fff7f9",
