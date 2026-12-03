@@ -1,12 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { conteoPanales, etiquetaSemana, horaCorta, horaDe, instanteDe, sumarDias, type Panal, type TipoPanal } from "@/domain/toma";
+import {
+  COLORES,
+  CONSISTENCIAS,
+  conteoPanales,
+  diarreasDelDia,
+  etiquetaSemana,
+  evaluarCaca,
+  horaCorta,
+  horaDe,
+  instanteDe,
+  sumarDias,
+  type Alerta,
+  type DetalleCaca,
+  type Panal,
+  type TipoPanal,
+} from "@/domain/toma";
+import { AlertaCaca, DetalleCacaDialog } from "./detalle-caca";
+
+const SIN_DETALLE: DetalleCaca = { consistencia: null, color: null, mucosidad: false };
+
+function resumenCaca(p: Panal) {
+  if (p.tipo === "pipi") return "";
+  return [
+    CONSISTENCIAS.find((c) => c.id === p.consistencia)?.texto,
+    COLORES.find((c) => c.id === p.color)?.texto.split(" /")[0],
+    p.mucosidad && "mucosidad",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 const TIPOS: { tipo: TipoPanal; emoji: string; texto: string }[] = [
   { tipo: "pipi", emoji: "💧", texto: "Pipí" },
@@ -30,23 +59,28 @@ export function Panales({
   tz: string;
   porDia: Map<string, Panal[]>;
   nombres: Map<string, string>;
-  onAnotar: (en: Date, tipo: TipoPanal) => Promise<void>;
+  onAnotar: (en: Date, tipo: TipoPanal, detalle: DetalleCaca) => Promise<void>;
   onBorrar: (p: Panal) => Promise<void>;
   onRestaurar: (p: Panal) => Promise<void>;
 }) {
   const [horaManual, setHoraManual] = useState<string | null>(null);
   const hora = horaManual ?? ahoraHHMM;
   const [ocupado, setOcupado] = useState(false);
+  const [preguntando, setPreguntando] = useState<TipoPanal | null>(null);
+  const [alerta, setAlerta] = useState<Alerta | null>(null);
   const deHoy = porDia.get(hoy) ?? [];
   const c = conteoPanales(deHoy);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, -i));
 
-  const anotar = async (tipo: TipoPanal) => {
+  const anotar = async (tipo: TipoPanal, detalle: DetalleCaca = SIN_DETALLE) => {
+    setPreguntando(null);
     setOcupado(true);
     try {
-      await onAnotar(instanteDe(hoy, hora, tz), tipo);
+      await onAnotar(instanteDe(hoy, hora, tz), tipo, detalle);
       setHoraManual(null);
-      toast.success(`${nombreTipo(tipo).texto} anotado a las ${horaCorta(hora)}`);
+      const a = tipo !== "pipi" ? evaluarCaca(detalle, diarreasDelDia(deHoy) + (detalle.consistencia === "liquida" ? 1 : 0)) : null;
+      if (a) setAlerta(a);
+      else toast.success(`${nombreTipo(tipo).texto} anotado a las ${horaCorta(hora)}`);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -86,7 +120,7 @@ export function Panales({
             <button
               key={t.tipo}
               disabled={ocupado}
-              onClick={() => anotar(t.tipo)}
+              onClick={() => (t.tipo === "pipi" ? anotar("pipi") : setPreguntando(t.tipo))}
               className="grid h-24 cursor-pointer place-items-center rounded-2xl border border-border bg-card font-black active:scale-95 disabled:opacity-50"
             >
               <span className="text-3xl">{t.emoji}</span>
@@ -110,8 +144,26 @@ export function Panales({
                 return (
                   <li key={p.id} className="flex items-center gap-2.5 border-b border-border py-2">
                     <span className="w-14 font-extrabold tabular-nums">{horaCorta(horaDe(p.cambiadoEn, tz))}</span>
-                    <span className="mr-auto font-black">
-                      {nombreTipo(p.tipo).emoji} {nombreTipo(p.tipo).texto}
+                    <span className="mr-auto min-w-0">
+                      <span className="flex items-center gap-1.5 font-black">
+                        {nombreTipo(p.tipo).emoji} {nombreTipo(p.tipo).texto}
+                        {p.color && (
+                          <span
+                            className="size-3.5 rounded-full ring-1 ring-black/15"
+                            style={{ background: COLORES.find((c) => c.id === p.color)?.hex }}
+                          />
+                        )}
+                        {evaluarCaca(p) && evaluarCaca(p)!.nivel !== "atento" && (
+                          <button
+                            aria-label="Ver alerta"
+                            onClick={() => setAlerta(evaluarCaca(p))}
+                            className="cursor-pointer text-destructive"
+                          >
+                            <AlertTriangle className="size-4" />
+                          </button>
+                        )}
+                      </span>
+                      {resumenCaca(p) && <span className="block truncate text-xs text-muted-foreground">{resumenCaca(p)}</span>}
                     </span>
                     {quien && <span className="text-xs text-muted-foreground">{quien}</span>}
                     <button
@@ -139,7 +191,9 @@ export function Panales({
                   <span className={cn("font-extrabold capitalize", d === hoy && "text-primary")}>
                     {d === hoy ? "Hoy" : d === sumarDias(hoy, -1) ? "Ayer" : etiquetaSemana(d)}
                   </span>
-                  <span className="font-black tabular-nums">{k.total} {k.total === 1 ? "pañal" : "pañales"}</span>
+                  <span className="font-black tabular-nums">
+                    {k.total} {k.total === 1 ? "pañal" : "pañales"}
+                  </span>
                   <span className="tabular-nums">💧 {k.pipi}</span>
                   <span className="tabular-nums">💩 {k.caca}</span>
                 </li>
@@ -148,6 +202,14 @@ export function Panales({
           </ul>
         </section>
       </div>
+
+      <DetalleCacaDialog
+        abierto={!!preguntando}
+        titulo={preguntando === "ambos" ? "Pipí y caca" : "Caca"}
+        onCerrar={() => setPreguntando(null)}
+        onGuardar={(d) => preguntando && anotar(preguntando, d)}
+      />
+      <AlertaCaca alerta={alerta} onCerrar={() => setAlerta(null)} />
     </div>
   );
 }

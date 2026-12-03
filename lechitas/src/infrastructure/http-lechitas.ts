@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
-import type { Hito, Panal, TipoPanal, Toma } from "@/domain/toma";
+import type { ColorCaca, Consistencia, Hito, Panal, TipoPanal, Toma } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -41,13 +41,20 @@ type FilaBebe = {
   miembros: { id: string; nombre: string }[] | null;
 };
 
-type FilaPanal = { id: string; cambiado_en: string; tipo: TipoPanal; registrado_por: string | null };
+type FilaPanal = { id: string; cambiado_en: string; tipo: TipoPanal; registrado_por: string | null } & {
+  consistencia: Consistencia | null;
+  color: ColorCaca | null;
+  mucosidad: boolean;
+};
 const aPanal = (bebeId: string, f: FilaPanal): Panal => ({
   id: f.id,
   bebeId,
   cambiadoEn: new Date(f.cambiado_en),
   tipo: f.tipo,
   registradoPor: f.registrado_por,
+  consistencia: f.consistencia ?? null,
+  color: f.color ?? null,
+  mucosidad: !!f.mucosidad,
 });
 
 type FilaSuplemento = {
@@ -127,10 +134,19 @@ export const httpLechitas: LechitasRepositorio = {
     const filas = await api<FilaPanal[]>(`/api/datos/panales?bebe=${bebeId}`);
     return filas.map((f) => aPanal(bebeId, f));
   },
-  async guardarPanal(bebeId, p) {
+  async guardarPanal(bebeId, p, nueva = false) {
     const f = await api<FilaPanal>(
       "/api/datos/panales",
-      enviar("POST", { bebeId, id: p.id, cambiadoEn: p.cambiadoEn.toISOString(), tipo: p.tipo }),
+      enviar("POST", {
+        bebeId,
+        id: p.id,
+        cambiadoEn: p.cambiadoEn.toISOString(),
+        tipo: p.tipo,
+        consistencia: p.consistencia,
+        color: p.color,
+        mucosidad: p.mucosidad,
+        nueva,
+      }),
     );
     return aPanal(bebeId, f);
   },

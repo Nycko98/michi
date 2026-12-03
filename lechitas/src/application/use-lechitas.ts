@@ -7,6 +7,7 @@ import {
   agruparPorDia,
   validarMl,
   type CambiosToma,
+  type DetalleCaca,
   type Hito,
   type Panal,
   type TipoPanal,
@@ -257,13 +258,13 @@ export function useLechitas(onExpirada: () => void) {
   );
 
   const anotarPanal = useCallback(
-    async (cambiadoEn: Date, tipo: TipoPanal, yoId: string) => {
+    async (cambiadoEn: Date, tipo: TipoPanal, detalle: DetalleCaca, yoId: string) => {
       if (!bebeId) return;
-      const nuevo: Panal = { id: crypto.randomUUID(), bebeId, cambiadoEn, tipo, registradoPor: yoId };
+      const nuevo: Panal = { id: crypto.randomUUID(), bebeId, cambiadoEn, tipo, registradoPor: yoId, ...detalle };
       setPanales((ps) => [...ps, nuevo]);
       await conCambio(async () => {
         try {
-          const real = await repo.guardarPanal(bebeId, nuevo);
+          const real = await repo.guardarPanal(bebeId, nuevo, true);
           setPanales((ps) => ps.map((p) => (p.id === nuevo.id ? real : p)));
         } catch (e) {
           setPanales((ps) => ps.filter((p) => p.id !== nuevo.id));

@@ -204,7 +204,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
           tz={tz}
           porDia={l.panalesPorDia}
           nombres={nombres}
-          onAnotar={(en, tipo) => l.anotarPanal(en, tipo, yo.id)}
+          onAnotar={(en, tipo, detalle) => l.anotarPanal(en, tipo, detalle, yo.id)}
           onBorrar={l.borrarPanal}
           onRestaurar={l.restaurarPanal}
         />

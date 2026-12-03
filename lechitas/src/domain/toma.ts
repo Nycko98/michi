@@ -194,7 +194,73 @@ export const horaCorta = (hhmm: string) => hhmm.replace(/^0(\d)/, "$1");
 /* ---------- pañales e hitos ---------- */
 
 export type TipoPanal = "pipi" | "caca" | "ambos";
-export type Panal = { id: string; bebeId: string; cambiadoEn: Date; tipo: TipoPanal; registradoPor: string | null };
+export type Consistencia = "liquida" | "blanda" | "pastosa" | "dura";
+export type ColorCaca = "amarilla" | "verde" | "cafe" | "negra" | "roja" | "blanca";
+export type DetalleCaca = { consistencia: Consistencia | null; color: ColorCaca | null; mucosidad: boolean };
+export type Panal = { id: string; bebeId: string; cambiadoEn: Date; tipo: TipoPanal; registradoPor: string | null } & DetalleCaca;
+
+export const CONSISTENCIAS: { id: Consistencia; texto: string }[] = [
+  { id: "liquida", texto: "Líquida / diarrea" },
+  { id: "blanda", texto: "Blanda" },
+  { id: "pastosa", texto: "Pastosa" },
+  { id: "dura", texto: "Dura / bolitas" },
+];
+
+export const COLORES: { id: ColorCaca; texto: string; hex: string }[] = [
+  { id: "amarilla", texto: "Amarilla / mostaza", hex: "#e0b23a" },
+  { id: "verde", texto: "Verde", hex: "#6f8f3a" },
+  { id: "cafe", texto: "Café", hex: "#8a5a32" },
+  { id: "negra", texto: "Negra", hex: "#1f1a17" },
+  { id: "roja", texto: "Roja / con sangre", hex: "#c62828" },
+  { id: "blanca", texto: "Blanca, gris o pálida", hex: "#e8e4dc" },
+];
+
+export type Alerta = { nivel: "urgente" | "consultar" | "atento"; titulo: string; texto: string };
+
+/**
+ * Señales de alerta en la caca, según guías pediátricas (AAP / healthychildren.org).
+ * Orientativo: no reemplaza la evaluación del pediatra.
+ */
+export function evaluarCaca(d: DetalleCaca, diarreasHoy = 0): Alerta | null {
+  if (d.color === "blanca")
+    return {
+      nivel: "urgente",
+      titulo: "Caca blanca, gris o muy pálida",
+      texto:
+        "Es una señal de alerta: puede indicar un problema del hígado o de la bilis. Consulta hoy mismo con el pediatra o en un servicio de urgencia.",
+    };
+  if (d.color === "roja")
+    return {
+      nivel: "urgente",
+      titulo: "Caca roja o con sangre",
+      texto:
+        "Puede ser sangre. Consulta hoy con el pediatra; si hay bastante sangre, tiene fiebre o está decaída, ve a urgencia. (Algunos remedios, como la amoxicilina, también pueden teñirla de rojo.)",
+    };
+  if (d.color === "negra")
+    return {
+      nivel: "urgente",
+      titulo: "Caca negra",
+      texto: "Pasados los primeros días de vida puede ser sangre digerida. Consulta hoy con el pediatra.",
+    };
+  if (d.consistencia === "liquida")
+    return {
+      nivel: diarreasHoy >= 3 ? "urgente" : "consultar",
+      titulo: diarreasHoy >= 3 ? `Diarrea: ya van ${diarreasHoy} hoy` : "Diarrea",
+      texto:
+        "En guaguas pequeñas la diarrea puede deshidratar. Consulta hoy si se repite, tiene fiebre, vomita, moja menos pañales, tiene la boca seca, llora sin lágrimas o está decaída.",
+    };
+  if (d.mucosidad)
+    return {
+      nivel: "atento",
+      titulo: "Caca con mucosidad",
+      texto: "Suele no ser grave. Si se repite, o viene con sangre, fiebre o diarrea, coméntalo con el pediatra.",
+    };
+  return null;
+}
+
+export function diarreasDelDia(panales: Panal[] = []) {
+  return panales.filter((p) => p.tipo !== "pipi" && p.consistencia === "liquida").length;
+}
 export type Hito = { id: string; fecha: string; titulo: string; nota: string; registradoPor: string | null };
 
 export function conteoPanales(panales: Panal[] = []) {
