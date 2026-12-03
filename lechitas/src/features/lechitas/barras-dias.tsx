@@ -25,7 +25,7 @@ export function BarrasDias({
         const fila = (
           <>
             <span className={cn("font-extrabold whitespace-nowrap capitalize", d === seleccionado && "text-primary")}>
-              {etiquetaSemana(d)}
+              {etiqueta(d)}
             </span>
             <span className="relative h-4 rounded-full bg-muted">
               <span
