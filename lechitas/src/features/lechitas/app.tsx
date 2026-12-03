@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
 import type { Yo } from "@/application/ports";
-import { diaDe, etiquetaCorta, etiquetaLarga, horaCorta, horaDe, instanteDe, sumarDias, totalMl, type Toma } from "@/domain/toma";
+import { diaComoFecha, diaDe, etiquetaCorta, etiquetaLarga, horaCorta, horaDe, instanteDe, sumarDias, totalMl, type Toma } from "@/domain/toma";
 import { Anillo } from "./anillo";
 import { Teclado } from "./teclado";
 import { ListaTomas } from "./lista-tomas";
@@ -52,6 +52,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   const [ocupado, setOcupado] = useState(false);
   const [editando, setEditando] = useState<Toma | null>(null);
   const [ajustes, setAjustes] = useState(false);
+  const [diasVisibles, setDiasVisibles] = useState(7);
   const miembros = l.bebe?.miembros;
   const nombres = useMemo(() => {
     const m = new Map<string, string>();
@@ -83,7 +84,10 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   const bebe = l.bebe;
   const tomasDia = l.porDia.get(dia) ?? [];
   const total = totalMl(tomasDia);
-  const semana = Array.from({ length: 7 }, (_, i) => sumarDias(dia, i - 6));
+  // Hoy arriba y hacia atrás; "Ver más" suma una semana, hasta el primer día con registro.
+  const primerDia = l.tomas.length ? diaDe(l.tomas.reduce((a, t) => (t.tomadaEn < a.tomadaEn ? t : a)).tomadaEn, tz) : hoy;
+  const totalDias = Math.max(1, Math.round((diaComoFecha(hoy).getTime() - diaComoFecha(primerDia).getTime()) / 86_400_000) + 1);
+  const recientes = Array.from({ length: Math.min(diasVisibles, totalDias) }, (_, i) => sumarDias(hoy, -i));
 
   const anotar = async (ml: number, aprox: boolean) => {
     if (!hora) {
@@ -166,8 +170,13 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
           <ListaTomas tomas={tomasDia} tz={tz} nombres={nombres} onEditar={setEditando} onBorrar={borrar} />
         </section>
         <section>
-          <h2 className="mb-2 text-xl font-black">Últimos 7 días</h2>
-          <BarrasDias dias={semana} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} />
+          <h2 className="mb-2 text-xl font-black">Días</h2>
+          <BarrasDias dias={recientes} porDia={l.porDia} meta={bebe.metaMl} seleccionado={dia} onElegir={irA} />
+          {recientes.length < totalDias && (
+            <Button variant="secondary" className="mt-2 w-full rounded-full" onClick={() => setDiasVisibles((n) => n + 7)}>
+              Ver más
+            </Button>
+          )}
         </section>
       </div>
 
