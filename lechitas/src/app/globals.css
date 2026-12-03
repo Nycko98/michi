@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Blanco leche, tinta ciruela, coral para el avance, verde al cumplir. */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #15111d);
+  --foreground: light-dark(#241a33, #f3eefb);
+  --card: light-dark(#ffffff, #1d1729);
+  --muted: light-dark(#f1edff, #241d33);
+  --muted-foreground: light-dark(#6f6580, #a99fbb);
+  --border: light-dark(#e4def2, #342b47);
+  --primary: #ff6f61;
+  --primary-foreground: #ffffff;
+  --ok: #2fae7a;
+  --destructive: #d93b3b;
+  --ring: #ff6f61;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ok: var(--ok);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: clip;
+  }
+}

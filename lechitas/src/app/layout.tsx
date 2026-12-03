@@ -1,0 +1,28 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/nunito";
+import { Toaster } from "@/components/ui/sonner";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Lechitas",
+  description: "Registro de tomas de leche, compartido en familia.",
+  appleWebApp: { capable: true, title: "Lechitas", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#15111d" },
+  ],
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="es">
+      <body className="min-h-dvh">
+        {children}
+        <Toaster />
+      </body>
+    </html>
+  );
+}
