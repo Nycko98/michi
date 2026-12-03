@@ -7,6 +7,9 @@ import {
   agruparPorDia,
   validarMl,
   type CambiosToma,
+  type Cita,
+  type Medicion,
+  type Vacuna,
   type DetalleCaca,
   type Hito,
   type Panal,
@@ -67,6 +70,9 @@ export function useLechitas(onExpirada: () => void) {
   const [suplementos, setSuplementos] = useState<Suplemento[]>([]);
   const [panales, setPanales] = useState<Panal[]>([]);
   const [hitos, setHitos] = useState<Hito[]>([]);
+  const [mediciones, setMediciones] = useState<Medicion[]>([]);
+  const [vacunas, setVacunas] = useState<Vacuna[]>([]);
+  const [citas, setCitas] = useState<Cita[]>([]);
   const ocupado = useRef(0); // evita que el polling pise cambios en curso
 
   const fallo = useCallback(
@@ -95,13 +101,24 @@ export function useLechitas(onExpirada: () => void) {
     let vivo = true;
     const cargar = () => {
       if (ocupado.current > 0 || document.visibilityState !== "visible") return;
-      Promise.all([repo.tomas(bebeId), repo.suplementos(bebeId), repo.panales(bebeId), repo.hitos(bebeId)])
-        .then(([ts, sups, pans, hs]) => {
+      Promise.all([
+        repo.tomas(bebeId),
+        repo.suplementos(bebeId),
+        repo.panales(bebeId),
+        repo.hitos(bebeId),
+        repo.mediciones(bebeId),
+        repo.vacunas(bebeId),
+        repo.citas(bebeId),
+      ])
+        .then(([ts, sups, pans, hs, meds, vacs, cits]) => {
           if (!vivo || ocupado.current > 0) return;
           setTomas(ts);
           setSuplementos(sups);
           setPanales(pans);
           setHitos(hs);
+          setMediciones(meds);
+          setVacunas(vacs);
+          setCitas(cits);
           setSincronizado(true);
           setError(null);
         })
@@ -318,6 +335,29 @@ export function useLechitas(onExpirada: () => void) {
     [bebeId],
   );
 
+  const conRecarga = useCallback(
+    <A extends unknown[]>(fn: (bebeId: string, ...a: A) => Promise<void>, recargar: (bebeId: string) => Promise<void>) =>
+      async (...a: A) => {
+        if (!bebeId) return;
+        await fn(bebeId, ...a);
+        await recargar(bebeId);
+      },
+    [bebeId],
+  );
+  const recMed = useCallback(async (id: string) => setMediciones(await repo.mediciones(id)), []);
+  const recVac = useCallback(async (id: string) => setVacunas(await repo.vacunas(id)), []);
+  const recCit = useCallback(async (id: string) => setCitas(await repo.citas(id)), []);
+  const salud = useMemo(
+    () => ({
+      guardarMedicion: conRecarga(repo.guardarMedicion, recMed),
+      borrarMedicion: conRecarga(repo.borrarMedicion, recMed),
+      marcarVacunas: conRecarga(repo.marcarVacunas, recVac),
+      guardarCita: conRecarga(repo.guardarCita, recCit),
+      borrarCita: conRecarga(repo.borrarCita, recCit),
+    }),
+    [conRecarga, recMed, recVac, recCit],
+  );
+
   const recargarBebe = useCallback(() => {
     repo.bebe().then(setBebe).catch(fallo);
   }, [fallo]);
@@ -332,6 +372,10 @@ export function useLechitas(onExpirada: () => void) {
     panales,
     panalesPorDia,
     hitos,
+    mediciones,
+    vacunas,
+    citas,
+    salud,
     anotarPanal,
     borrarPanal,
     restaurarPanal,

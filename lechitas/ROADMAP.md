@@ -42,6 +42,12 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Pañales: pipí, caca o ambos con un toque, conteo de hoy y de los últimos 7 días.
 - Hitos (solo texto): línea de tiempo con la edad de Michi, sugerencias según su edad. Primer hito: primera carcajada (1 dic 2026).
 
+## ✅ Hecho (3 dic 2026, noche)
+
+- Detalle de cacas (consistencia, color, mucosidad) con alertas y aviso a la familia.
+- Pestaña Salud: crecimiento (peso, talla, cabeza + gráfico), vacunas PNI Chile 2026 con fechas sugeridas, controles y citas.
+- Avisos: citas el día anterior (19:00) y 2 h antes; vacunas 3 días antes y el día.
+
 ## Siguiente
 
 ### 5. Pañales

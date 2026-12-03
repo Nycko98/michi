@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Baby, ChevronLeft, ChevronRight, Milk, Settings, Star } from "lucide-react";
+import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -31,6 +31,7 @@ import { ActivarAvisos } from "./avisos";
 import { SuplementosHoy } from "./suplementos-hoy";
 import { Panales } from "./panales";
 import { Hitos } from "./hitos";
+import { Salud } from "./salud";
 
 export function LechitasApp() {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
@@ -210,6 +211,19 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         />
       )}
 
+      {tab === "salud" && (
+        <Salud
+          hoy={hoy}
+          tz={tz}
+          nacimiento={bebe.nacimiento}
+          nombreBebe={bebe.nombre}
+          mediciones={l.mediciones}
+          vacunas={l.vacunas}
+          citas={l.citas}
+          acciones={l.salud}
+        />
+      )}
+
       {tab === "hitos" && (
         <Hitos
           hitos={l.hitos}
@@ -275,7 +289,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
       />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-3">
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {PESTANAS.map(({ id, texto, Icono }) => (
             <button
               key={id}
@@ -293,22 +307,24 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   );
 }
 
-type Tab = "tomas" | "panales" | "hitos";
+type Tab = "tomas" | "panales" | "salud" | "hitos";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
   { id: "tomas", texto: "Tomas", Icono: Milk },
   { id: "panales", texto: "Pañales", Icono: Baby },
+  { id: "salud", texto: "Salud", Icono: HeartPulse },
   { id: "hitos", texto: "Hitos", Icono: Star },
 ];
 const TITULOS: Record<Tab, (n: string) => string> = {
   tomas: (n) => `Lechitas de ${n}`,
   panales: () => "Pañales",
+  salud: (n) => `Salud de ${n}`,
   hitos: (n) => `Hitos de ${n}`,
 };
 
 function leerTab(): Tab {
   try {
     const t = localStorage.getItem("michi-tab");
-    return t === "panales" || t === "hitos" ? t : "tomas";
+    return t === "panales" || t === "salud" || t === "hitos" ? t : "tomas";
   } catch {
     return "tomas";
   }

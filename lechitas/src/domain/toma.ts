@@ -324,3 +324,37 @@ export function mesesDeVida(nacimiento: string, hoy: string): number {
   const [hy, hm, hd] = hoy.split("-").map(Number);
   return (hy - ny) * 12 + (hm - nm) - (hd < nd ? 1 : 0);
 }
+
+/* ---------- salud: crecimiento, vacunas y controles ---------- */
+
+export type Medicion = { id: string; fecha: string; pesoG: number | null; tallaCm: number | null; cabezaCm: number | null; nota: string };
+export type Vacuna = {
+  codigo: string;
+  meses: number;
+  nombre: string;
+  detalle: string;
+  fechaSugerida: string;
+  puestaEn: string | null;
+};
+export type Cita = { id: string; fechaHora: Date; titulo: string; lugar: string; nota: string };
+
+export const formatoPeso = (g: number) =>
+  `${(g / 1000).toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} kg`;
+
+export function etapaVacuna(meses: number) {
+  return meses === 0 ? "Al nacer" : `${meses} meses`;
+}
+
+/** Agrupa las vacunas por edad y marca la etapa siguiente pendiente. */
+export function etapasVacunas(vacunas: Vacuna[]) {
+  const porMes = new Map<number, Vacuna[]>();
+  for (const v of vacunas) (porMes.get(v.meses) ?? porMes.set(v.meses, []).get(v.meses)!).push(v);
+  const etapas = [...porMes.entries()].map(([meses, vs]) => ({
+    meses,
+    fecha: vs[0].fechaSugerida,
+    vacunas: vs,
+    completa: vs.every((v) => v.puestaEn),
+  }));
+  const siguiente = etapas.find((e) => !e.completa) ?? null;
+  return { etapas, siguiente };
+}

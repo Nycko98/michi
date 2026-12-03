@@ -1,0 +1,3 @@
+-- Michi: crecimiento (lechitas_mediciones), vacunas PNI Chile 2026 (private.lechitas_pni + lechitas_vacunas)
+-- y controles/citas (lechitas_citas). Avisos en private.lechitas_avisos_salud(), sumados al cron.
+-- Cuerpo completo aplicado en Supabase como migración "michi_crecimiento_vacunas_controles".

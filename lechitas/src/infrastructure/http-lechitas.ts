@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
-import type { ColorCaca, Consistencia, Hito, Panal, TipoPanal, Toma } from "@/domain/toma";
+import type { Cita, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -164,6 +164,61 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async borrarHito(bebeId, id) {
     await api(`/api/datos/hitos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async mediciones(bebeId) {
+    const f = await api<
+      {
+        id: string;
+        fecha: string;
+        peso_g: number | null;
+        talla_cm: string | number | null;
+        cabeza_cm: string | number | null;
+        nota: string;
+      }[]
+    >(`/api/datos/mediciones?bebe=${bebeId}`);
+    const num = (x: string | number | null) => (x === null ? null : Number(x));
+    return f.map((m): Medicion => ({
+      id: m.id,
+      fecha: m.fecha,
+      pesoG: m.peso_g,
+      tallaCm: num(m.talla_cm),
+      cabezaCm: num(m.cabeza_cm),
+      nota: m.nota,
+    }));
+  },
+  async guardarMedicion(bebeId, m) {
+    await api("/api/datos/mediciones", enviar("POST", { bebeId, ...m }));
+  },
+  async borrarMedicion(bebeId, id) {
+    await api(`/api/datos/mediciones?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async vacunas(bebeId) {
+    const f = await api<
+      { codigo: string; meses: number; nombre: string; detalle: string; fecha_sugerida: string; puesta_en: string | null }[]
+    >(`/api/datos/vacunas?bebe=${bebeId}`);
+    return f.map((v): Vacuna => ({
+      codigo: v.codigo,
+      meses: v.meses,
+      nombre: v.nombre,
+      detalle: v.detalle,
+      fechaSugerida: v.fecha_sugerida,
+      puestaEn: v.puesta_en,
+    }));
+  },
+  async marcarVacunas(bebeId, codigos, fecha) {
+    await api("/api/datos/vacunas", enviar("POST", { bebeId, codigos, fecha }));
+  },
+  async citas(bebeId) {
+    const f = await api<{ id: string; fecha_hora: string; titulo: string; lugar: string; nota: string }[]>(
+      `/api/datos/citas?bebe=${bebeId}`,
+    );
+    return f.map((c): Cita => ({ id: c.id, fechaHora: new Date(c.fecha_hora), titulo: c.titulo, lugar: c.lugar, nota: c.nota }));
+  },
+  async guardarCita(bebeId, c) {
+    await api("/api/datos/citas", enviar("POST", { bebeId, ...c, fechaHora: c.fechaHora.toISOString() }));
+  },
+  async borrarCita(bebeId, id) {
+    await api(`/api/datos/citas?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));
