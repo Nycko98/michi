@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#e5577e"/><circle cx="256" cy="256" r="150" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="44"/><path d="M256 106 A150 150 0 1 1 120 320" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"/><rect x="226" y="190" width="60" height="140" rx="22" fill="#fff"/><rect x="236" y="160" width="40" height="34" rx="10" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>
+    .fondo { fill: #e5577e }
+    .pista { stroke: #ffffff; stroke-opacity: .35 }
+    .arco { stroke: #ffffff }
+    .mamadera { fill: #ffffff }
+    @media (prefers-color-scheme: dark) {
+      .fondo { fill: #1c1218 }
+      .pista { stroke: #e5577e; stroke-opacity: .3 }
+      .arco { stroke: #e5577e }
+      .mamadera { fill: #fce7ee }
+    }
+  </style>
+  <rect class="fondo" width="512" height="512" rx="112"/>
+  <circle class="pista" cx="256" cy="256" r="150" fill="none" stroke-width="44"/>
+  <path class="arco" d="M256 106 A150 150 0 1 1 120 320" fill="none" stroke-width="44" stroke-linecap="round"/>
+  <rect class="mamadera" x="226" y="190" width="60" height="140" rx="22"/>
+  <rect class="mamadera" x="236" y="160" width="40" height="34" rx="10"/>
+</svg>
