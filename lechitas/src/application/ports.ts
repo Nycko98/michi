@@ -1,4 +1,4 @@
-import type { Bebe, Cita, DetalleCaca, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
+import type { Bebe, Sueno, Cita, DetalleCaca, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
 export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number };
@@ -43,6 +43,11 @@ export interface LechitasRepositorio {
   citas(bebeId: string): Promise<Cita[]>;
   guardarCita(bebeId: string, c: Omit<Cita, "id"> & { id?: string }): Promise<void>;
   borrarCita(bebeId: string, id: string): Promise<void>;
+  suenos(bebeId: string): Promise<Sueno[]>;
+  iniciarSueno(bebeId: string, en: Date): Promise<Sueno>;
+  terminarSueno(bebeId: string, en: Date): Promise<Sueno>;
+  guardarSueno(bebeId: string, s: { id?: string; inicio: Date; fin: Date | null }): Promise<Sueno>;
+  borrarSueno(bebeId: string, id: string): Promise<void>;
   cambiarMiNombre(nombre: string): Promise<void>;
 }
 

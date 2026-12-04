@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Settings, Star } from "lucide-react";
+import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -32,6 +32,7 @@ import { SuplementosHoy } from "./suplementos-hoy";
 import { Panales } from "./panales";
 import { Hitos } from "./hitos";
 import { Salud } from "./salud";
+import { Sueno } from "./sueno";
 
 export function LechitasApp() {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
@@ -211,6 +212,8 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         />
       )}
 
+      {tab === "sueno" && <Sueno hoy={hoy} tz={tz} suenos={l.suenos} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.sueno} />}
+
       {tab === "salud" && (
         <Salud
           hoy={hoy}
@@ -289,7 +292,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
       />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-lg grid-cols-5">
           {PESTANAS.map(({ id, texto, Icono }) => (
             <button
               key={id}
@@ -307,16 +310,18 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   );
 }
 
-type Tab = "tomas" | "panales" | "salud" | "hitos";
+type Tab = "tomas" | "panales" | "sueno" | "salud" | "hitos";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
   { id: "tomas", texto: "Tomas", Icono: Milk },
   { id: "panales", texto: "Pañales", Icono: Baby },
+  { id: "sueno", texto: "Sueño", Icono: Moon },
   { id: "salud", texto: "Salud", Icono: HeartPulse },
   { id: "hitos", texto: "Hitos", Icono: Star },
 ];
 const TITULOS: Record<Tab, (n: string) => string> = {
   tomas: (n) => `Lechitas de ${n}`,
   panales: () => "Pañales",
+  sueno: () => "Sueño",
   salud: (n) => `Salud de ${n}`,
   hitos: (n) => `Hitos de ${n}`,
 };
@@ -324,7 +329,7 @@ const TITULOS: Record<Tab, (n: string) => string> = {
 function leerTab(): Tab {
   try {
     const t = localStorage.getItem("michi-tab");
-    return t === "panales" || t === "salud" || t === "hitos" ? t : "tomas";
+    return t === "panales" || t === "sueno" || t === "salud" || t === "hitos" ? t : "tomas";
   } catch {
     return "tomas";
   }

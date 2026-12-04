@@ -358,3 +358,46 @@ export function etapasVacunas(vacunas: Vacuna[]) {
   const siguiente = etapas.find((e) => !e.completa) ?? null;
   return { etapas, siguiente };
 }
+
+/* ---------- sueño ---------- */
+
+export type Sueno = { id: string; inicio: Date; fin: Date | null; registradoPor: string | null };
+
+/** Noche: los sueños que empiezan entre las 19:00 y las 05:59. El resto son siestas. */
+export const esNoche = (s: Sueno, tz: string) => {
+  const h = Number(horaDe(s.inicio, tz).slice(0, 2));
+  return h >= 19 || h < 6;
+};
+
+/** Minutos dormidos dentro de un día calendario (corta los sueños que cruzan la medianoche). */
+export function minutosSueno(suenos: Sueno[], dia: string, tz: string, ahora: Date) {
+  const desde = instanteDe(dia, "00:00", tz).getTime();
+  const hasta = instanteDe(sumarDias(dia, 1), "00:00", tz).getTime();
+  let siesta = 0;
+  let noche = 0;
+  for (const s of suenos) {
+    const a = Math.max(s.inicio.getTime(), desde);
+    const b = Math.min((s.fin ?? ahora).getTime(), hasta);
+    if (b <= a) continue;
+    const min = (b - a) / 60_000;
+    if (esNoche(s, tz)) noche += min;
+    else siesta += min;
+  }
+  return { total: Math.round(siesta + noche), siesta: Math.round(siesta), noche: Math.round(noche) };
+}
+
+export function duracion(min: number) {
+  const m = Math.max(0, Math.round(min));
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`;
+}
+
+/** Sueños que tocan un día (para la lista), del más reciente al más antiguo. */
+export function suenosDelDia(suenos: Sueno[], dia: string, tz: string, ahora: Date) {
+  const desde = instanteDe(dia, "00:00", tz).getTime();
+  const hasta = instanteDe(sumarDias(dia, 1), "00:00", tz).getTime();
+  return suenos
+    .filter((s) => s.inicio.getTime() < hasta && (s.fin ?? ahora).getTime() > desde)
+    .sort((a, b) => b.inicio.getTime() - a.inicio.getTime());
+}

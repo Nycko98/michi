@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
-import type { Cita, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
+import type { Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -55,6 +55,14 @@ const aPanal = (bebeId: string, f: FilaPanal): Panal => ({
   consistencia: f.consistencia ?? null,
   color: f.color ?? null,
   mucosidad: !!f.mucosidad,
+});
+
+type FilaSueno = { id: string; inicio: string; fin: string | null; registrado_por: string | null };
+const aSueno = (f: FilaSueno): Sueno => ({
+  id: f.id,
+  inicio: new Date(f.inicio),
+  fin: f.fin ? new Date(f.fin) : null,
+  registradoPor: f.registrado_por,
 });
 
 type FilaSuplemento = {
@@ -219,6 +227,26 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async borrarCita(bebeId, id) {
     await api(`/api/datos/citas?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async suenos(bebeId) {
+    return (await api<FilaSueno[]>(`/api/datos/suenos?bebe=${bebeId}`)).map(aSueno);
+  },
+  async iniciarSueno(bebeId, en) {
+    return aSueno(await api<FilaSueno>("/api/datos/suenos", enviar("POST", { bebeId, accion: "iniciar", en: en.toISOString() })));
+  },
+  async terminarSueno(bebeId, en) {
+    return aSueno(await api<FilaSueno>("/api/datos/suenos", enviar("POST", { bebeId, accion: "terminar", en: en.toISOString() })));
+  },
+  async guardarSueno(bebeId, s) {
+    return aSueno(
+      await api<FilaSueno>(
+        "/api/datos/suenos",
+        enviar("POST", { bebeId, accion: "guardar", id: s.id, inicio: s.inicio.toISOString(), fin: s.fin ? s.fin.toISOString() : null }),
+      ),
+    );
+  },
+  async borrarSueno(bebeId, id) {
+    await api(`/api/datos/suenos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));

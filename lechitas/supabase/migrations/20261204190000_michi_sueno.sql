@@ -1,0 +1,3 @@
+-- Michi: sueño. Tabla lechitas_suenos (inicio, fin null = en curso; un solo sueño abierto por bebé,
+-- máx. 18 h, sin cruces). Funciones lechitas_suenos_listar / _iniciar / _terminar / _guardar / _borrar.
+-- Cuerpo completo aplicado en Supabase como migración "michi_sueno".

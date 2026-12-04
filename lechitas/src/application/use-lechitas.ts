@@ -7,6 +7,7 @@ import {
   agruparPorDia,
   validarMl,
   type CambiosToma,
+  type Sueno,
   type Cita,
   type Medicion,
   type Vacuna,
@@ -73,6 +74,7 @@ export function useLechitas(onExpirada: () => void) {
   const [mediciones, setMediciones] = useState<Medicion[]>([]);
   const [vacunas, setVacunas] = useState<Vacuna[]>([]);
   const [citas, setCitas] = useState<Cita[]>([]);
+  const [suenos, setSuenos] = useState<Sueno[]>([]);
   const ocupado = useRef(0); // evita que el polling pise cambios en curso
 
   const fallo = useCallback(
@@ -109,8 +111,9 @@ export function useLechitas(onExpirada: () => void) {
         repo.mediciones(bebeId),
         repo.vacunas(bebeId),
         repo.citas(bebeId),
+        repo.suenos(bebeId),
       ])
-        .then(([ts, sups, pans, hs, meds, vacs, cits]) => {
+        .then(([ts, sups, pans, hs, meds, vacs, cits, sues]) => {
           if (!vivo || ocupado.current > 0) return;
           setTomas(ts);
           setSuplementos(sups);
@@ -119,6 +122,7 @@ export function useLechitas(onExpirada: () => void) {
           setMediciones(meds);
           setVacunas(vacs);
           setCitas(cits);
+          setSuenos(sues);
           setSincronizado(true);
           setError(null);
         })
@@ -358,6 +362,30 @@ export function useLechitas(onExpirada: () => void) {
     [conRecarga, recMed, recVac, recCit],
   );
 
+  const recargarSuenos = useCallback(async () => {
+    if (bebeId) setSuenos(await repo.suenos(bebeId));
+  }, [bebeId]);
+  const accionSueno = useCallback(
+    async (fn: (bebeId: string) => Promise<unknown>) => {
+      if (!bebeId) return;
+      try {
+        await conCambio(() => fn(bebeId));
+      } finally {
+        await recargarSuenos().catch(() => {});
+      }
+    },
+    [bebeId, conCambio, recargarSuenos],
+  );
+  const sueno = useMemo(
+    () => ({
+      iniciar: (en: Date) => accionSueno((b) => repo.iniciarSueno(b, en)),
+      terminar: (en: Date) => accionSueno((b) => repo.terminarSueno(b, en)),
+      guardar: (s: { id?: string; inicio: Date; fin: Date | null }) => accionSueno((b) => repo.guardarSueno(b, s)),
+      borrar: (id: string) => accionSueno((b) => repo.borrarSueno(b, id)),
+    }),
+    [accionSueno],
+  );
+
   const recargarBebe = useCallback(() => {
     repo.bebe().then(setBebe).catch(fallo);
   }, [fallo]);
@@ -376,6 +404,8 @@ export function useLechitas(onExpirada: () => void) {
     vacunas,
     citas,
     salud,
+    suenos,
+    sueno,
     anotarPanal,
     borrarPanal,
     restaurarPanal,

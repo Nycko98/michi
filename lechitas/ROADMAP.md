@@ -48,6 +48,10 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Pestaña Salud: crecimiento (peso, talla, cabeza + gráfico), vacunas PNI Chile 2026 con fechas sugeridas, controles y citas.
 - Avisos: citas el día anterior (19:00) y 2 h antes; vacunas 3 días antes y el día.
 
+## ✅ Hecho (4 dic 2026)
+
+- Pestaña Sueño: botón Se durmió / Despertó con contador, totales del día (siestas y noche), edición manual y últimos 7 días.
+
 ## Siguiente
 
 ### 5. Pañales

@@ -1,0 +1,51 @@
+import { rpc } from "@/server/db";
+import { exigirSesion } from "@/server/sesion";
+import { error, json, manejar } from "@/server/http";
+import { bebeDe, bebeEId, UUID } from "@/server/validar";
+
+const ERRORES: Record<string, string> = {
+  ya_durmiendo: "Ya está anotado que se durmió.",
+  no_durmiendo: "No hay un sueño en curso.",
+  antes_de_inicio: "La hora en que despertó debe ser después de la que se durmió.",
+  muy_largo: "Un sueño no puede durar más de 18 horas. Revisa las horas.",
+  se_cruza: "Se cruza con otro sueño ya anotado.",
+  no_encontrado: "No se encontró ese sueño.",
+};
+
+export const GET = manejar(async (req: Request) => {
+  const s = await exigirSesion();
+  const bebe = bebeDe(req);
+  if (!bebe) return error("Falta el bebé.");
+  return json(await rpc("lechitas_suenos_listar", { p_usuario: s.usuario_id, p_bebe: bebe }));
+});
+
+// accion: "iniciar" | "terminar" (con `en`) o "guardar" (con id?, inicio, fin).
+export const POST = manejar(async (req: Request) => {
+  const s = await exigirSesion();
+  const b = await req.json().catch(() => ({}));
+  if (!UUID.test(b.bebeId ?? "") || (b.id && !UUID.test(b.id))) return error("Datos inválidos.");
+  const fecha = (v: unknown) => (typeof v === "string" && !Number.isNaN(new Date(v).getTime()) ? new Date(v).toISOString() : null);
+  const base = { p_usuario: s.usuario_id, p_bebe: b.bebeId };
+  let r: { error?: string; sueno?: unknown };
+  if (b.accion === "iniciar" || b.accion === "terminar") {
+    const en = fecha(b.en);
+    if (!en) return error("Hora inválida.");
+    if (new Date(en).getTime() > Date.now() + 5 * 60_000) return error("La hora no puede ser en el futuro.");
+    r = await rpc(b.accion === "iniciar" ? "lechitas_sueno_iniciar" : "lechitas_sueno_terminar", { ...base, p_en: en });
+  } else if (b.accion === "guardar") {
+    const inicio = fecha(b.inicio);
+    const fin = b.fin === null ? null : fecha(b.fin);
+    if (!inicio || (b.fin !== null && !fin)) return error("Horas inválidas.");
+    r = await rpc("lechitas_sueno_guardar", { ...base, p_id: b.id ?? null, p_inicio: inicio, p_fin: fin });
+  } else return error("Acción inválida.");
+  if (r.error) return error(ERRORES[r.error] ?? "No se pudo guardar.", 409);
+  return json(r.sueno);
+});
+
+export const DELETE = manejar(async (req: Request) => {
+  const s = await exigirSesion();
+  const p = bebeEId(req);
+  if (!p) return error("Datos inválidos.");
+  await rpc("lechitas_sueno_borrar", { p_usuario: s.usuario_id, p_bebe: p.bebe, p_id: p.id });
+  return json({ ok: true });
+});
