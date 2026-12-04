@@ -13,6 +13,7 @@ import {
   etiquetaLarga,
   horaCorta,
   horaDe,
+  compararDia,
   instanteDe,
   sumarDias,
   totalMl,
@@ -33,6 +34,7 @@ import { Panales } from "./panales";
 import { Hitos } from "./hitos";
 import { Salud } from "./salud";
 import { Sueno } from "./sueno";
+import { ComparacionDia } from "./comparacion";
 
 export function LechitasApp() {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
@@ -249,6 +251,11 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
             <section>
               <h2 className="mb-2 text-xl font-black">Tomas del día</h2>
               <ListaTomas tomas={tomasDia} tz={tz} nombres={nombres} onEditar={setEditando} onBorrar={borrar} />
+              <ComparacionDia
+                c={compararDia(dia, l.porDia, tz, esHoy ? minutoDelDia(horaDe(ahora, tz)) : 1440)}
+                esHoy={esHoy}
+                meta={bebe.metaMl}
+              />
             </section>
             <section>
               <h2 className="mb-2 text-xl font-black">Días</h2>
@@ -309,6 +316,11 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
     </div>
   );
 }
+
+const minutoDelDia = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
 
 type Tab = "tomas" | "panales" | "sueno" | "salud" | "hitos";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [

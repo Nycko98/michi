@@ -401,3 +401,47 @@ export function suenosDelDia(suenos: Sueno[], dia: string, tz: string, ahora: Da
     .filter((s) => s.inicio.getTime() < hasta && (s.fin ?? ahora).getTime() > desde)
     .sort((a, b) => b.inicio.getTime() - a.inicio.getTime());
 }
+
+/* ---------- comparación por hora ---------- */
+
+/** ml acumulados en un día hasta cierto minuto del día (0–1440), en la zona del bebé. */
+export function acumuladoHasta(tomas: Toma[] = [], tz: string, minuto: number) {
+  let ml = 0;
+  for (const t of tomas) {
+    const [h, m] = horaDe(t.tomadaEn, tz).split(":").map(Number);
+    if (h * 60 + m <= minuto) ml += t.ml;
+  }
+  return ml;
+}
+
+export type Comparacion = {
+  corte: number; // minuto del día usado para comparar
+  hoy: number;
+  ayer: number | null;
+  promedio: number | null; // promedio de los 7 días anteriores con registro
+  diasPromedio: number;
+  curvas: { hoy: number[]; ayer: number[] | null; promedio: number[] | null }; // cada 30 min, 49 puntos
+};
+
+/** Compara un día con el anterior y con el promedio de los 7 días previos, a la misma hora. */
+export function compararDia(dia: string, porDia: Map<string, Toma[]>, tz: string, corte: number): Comparacion {
+  const pasos = Array.from({ length: 49 }, (_, i) => i * 30);
+  const curva = (d: string) => pasos.map((m) => acumuladoHasta(porDia.get(d), tz, m));
+  const ayerKey = sumarDias(dia, -1);
+  const tieneAyer = (porDia.get(ayerKey)?.length ?? 0) > 0;
+  const previos = Array.from({ length: 7 }, (_, i) => sumarDias(dia, -1 - i)).filter((d) => (porDia.get(d)?.length ?? 0) > 0);
+  const curvasPrev = previos.map(curva);
+  const promCurva = curvasPrev.length
+    ? pasos.map((_, i) => Math.round(curvasPrev.reduce((s, c) => s + c[i], 0) / curvasPrev.length))
+    : null;
+  return {
+    corte,
+    hoy: acumuladoHasta(porDia.get(dia), tz, corte),
+    ayer: tieneAyer ? acumuladoHasta(porDia.get(ayerKey), tz, corte) : null,
+    promedio: previos.length
+      ? Math.round(previos.reduce((s, d) => s + acumuladoHasta(porDia.get(d), tz, corte), 0) / previos.length)
+      : null,
+    diasPromedio: previos.length,
+    curvas: { hoy: curva(dia), ayer: tieneAyer ? curva(ayerKey) : null, promedio: promCurva },
+  };
+}
