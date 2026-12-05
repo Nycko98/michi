@@ -54,6 +54,8 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 
 ## ✅ Hecho (5 dic 2026)
 
+- Lista del bolso (/bolso): cosas para llevar al salir, compartida, con quién marcó y botón para reiniciar.
+
 - Comparación de tomas por hora (hoy vs ayer vs promedio semanal); el resumen no cuenta el día en curso.
 - Aviso de turnos: al llevar 3 más tomas o pañales, avisa al que lleva menos.
 - Pestaña Juegos: tummy time y otras actividades con cronómetro, totales del día y tummy time de 7 días.
@@ -83,3 +85,4 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Sueño (siestas y noche).
 - Notas y medicamentos puntuales (cólicos, vómitos, etc.).
 - Modo offline con sincronización posterior.
+- Aviso al salir de casa para revisar el bolso (ubicación): pendiente, se verá más adelante.
