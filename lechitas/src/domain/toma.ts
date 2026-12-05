@@ -446,3 +446,54 @@ export function compararDia(dia: string, porDia: Map<string, Toma[]>, tz: string
     curvas: { hoy: curva(dia), ayer: tieneAyer ? curva(ayerKey) : null, promedio: promCurva },
   };
 }
+
+/* ---------- juegos y actividades ---------- */
+
+export type TipoActividad = "tummy" | "gimnasio" | "lectura" | "musica" | "bano" | "paseo" | "piel" | "otro";
+export type Actividad = { id: string; tipo: TipoActividad; inicio: Date; fin: Date | null; nota: string; registradoPor: string | null };
+
+export const ACTIVIDADES: { id: TipoActividad; texto: string; emoji: string }[] = [
+  { id: "tummy", texto: "Tummy time", emoji: "🐢" },
+  { id: "gimnasio", texto: "Gimnasio / alfombra", emoji: "🧸" },
+  { id: "lectura", texto: "Lectura", emoji: "📖" },
+  { id: "musica", texto: "Música / canto", emoji: "🎵" },
+  { id: "bano", texto: "Baño", emoji: "🛁" },
+  { id: "paseo", texto: "Paseo", emoji: "🌳" },
+  { id: "piel", texto: "Piel a piel", emoji: "🤱" },
+  { id: "otro", texto: "Otro juego", emoji: "✨" },
+];
+export const infoActividad = (t: TipoActividad) => ACTIVIDADES.find((a) => a.id === t)!;
+
+/** Minutos por tipo de actividad dentro de un día (corta en la medianoche). */
+export function minutosActividades(acts: Actividad[], dia: string, tz: string, ahora: Date) {
+  const desde = instanteDe(dia, "00:00", tz).getTime();
+  const hasta = instanteDe(sumarDias(dia, 1), "00:00", tz).getTime();
+  const porTipo = new Map<TipoActividad, number>();
+  let total = 0;
+  for (const a of acts) {
+    const ini = Math.max(a.inicio.getTime(), desde);
+    const fin = Math.min((a.fin ?? ahora).getTime(), hasta);
+    if (fin <= ini) continue;
+    const min = (fin - ini) / 60_000;
+    porTipo.set(a.tipo, (porTipo.get(a.tipo) ?? 0) + min);
+    total += min;
+  }
+  return { total: Math.round(total), porTipo };
+}
+
+export function actividadesDelDia(acts: Actividad[], dia: string, tz: string, ahora: Date) {
+  const desde = instanteDe(dia, "00:00", tz).getTime();
+  const hasta = instanteDe(sumarDias(dia, 1), "00:00", tz).getTime();
+  return acts
+    .filter((a) => a.inicio.getTime() < hasta && (a.fin ?? ahora).getTime() > desde)
+    .sort((x, y) => y.inicio.getTime() - x.inicio.getTime());
+}
+
+/** Duración con segundos para el contador en vivo (mm:ss o h:mm:ss). */
+export function cronometro(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}

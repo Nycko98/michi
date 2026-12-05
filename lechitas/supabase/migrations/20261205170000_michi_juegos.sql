@@ -1,0 +1,4 @@
+-- Michi: juegos y actividades (tummy time, gimnasio, lectura, música, baño, paseo, piel a piel, otro).
+-- Tabla lechitas_actividades (inicio, fin null = en curso; una sola en curso por bebé; máx. 6 h).
+-- Funciones lechitas_actividades_listar / _iniciar / _terminar / _guardar / _borrar.
+-- Cuerpo completo aplicado en Supabase como migración "michi_juegos".

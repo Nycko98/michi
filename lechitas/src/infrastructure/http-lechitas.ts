@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
-import type { Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
+import type { Actividad, Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -252,6 +252,42 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async borrarSueno(bebeId, id) {
     await api(`/api/datos/suenos?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
+  },
+  async actividades(bebeId) {
+    const f = await api<
+      { id: string; tipo: Actividad["tipo"]; inicio: string; fin: string | null; nota: string; registrado_por: string | null }[]
+    >(`/api/datos/actividades?bebe=${bebeId}`);
+    return f.map((a): Actividad => ({
+      id: a.id,
+      tipo: a.tipo,
+      inicio: new Date(a.inicio),
+      fin: a.fin ? new Date(a.fin) : null,
+      nota: a.nota,
+      registradoPor: a.registrado_por,
+    }));
+  },
+  async iniciarActividad(bebeId, tipo, en) {
+    await api("/api/datos/actividades", enviar("POST", { bebeId, accion: "iniciar", tipo, en: en.toISOString() }));
+  },
+  async terminarActividad(bebeId, en) {
+    await api("/api/datos/actividades", enviar("POST", { bebeId, accion: "terminar", en: en.toISOString() }));
+  },
+  async guardarActividad(bebeId, a) {
+    await api(
+      "/api/datos/actividades",
+      enviar("POST", {
+        bebeId,
+        accion: "guardar",
+        id: a.id,
+        tipo: a.tipo,
+        inicio: a.inicio.toISOString(),
+        fin: a.fin ? a.fin.toISOString() : null,
+        nota: a.nota,
+      }),
+    );
+  },
+  async borrarActividad(bebeId, id) {
+    await api(`/api/datos/actividades?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));

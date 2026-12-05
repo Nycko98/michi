@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Settings, Star } from "lucide-react";
+import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -34,6 +34,7 @@ import { Panales } from "./panales";
 import { Hitos } from "./hitos";
 import { Salud } from "./salud";
 import { Sueno } from "./sueno";
+import { Juegos } from "./juegos";
 import { ComparacionDia } from "./comparacion";
 
 export function LechitasApp() {
@@ -216,6 +217,10 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
 
       {tab === "sueno" && <Sueno hoy={hoy} tz={tz} suenos={l.suenos} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.sueno} />}
 
+      {tab === "juegos" && (
+        <Juegos hoy={hoy} tz={tz} actividades={l.actividades} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.juego} />
+      )}
+
       {tab === "salud" && (
         <Salud
           hoy={hoy}
@@ -300,13 +305,13 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
       />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-xl grid-cols-6">
           {PESTANAS.map(({ id, texto, Icono }) => (
             <button
               key={id}
               onClick={() => cambiarTab(id)}
               aria-current={tab === id ? "page" : undefined}
-              className={`grid cursor-pointer place-items-center gap-0.5 py-2 text-xs font-extrabold ${tab === id ? "text-primary" : "text-muted-foreground"}`}
+              className={`grid cursor-pointer place-items-center gap-0.5 py-2 text-[11px] font-extrabold ${tab === id ? "text-primary" : "text-muted-foreground"}`}
             >
               <Icono className="size-6" />
               {texto}
@@ -323,11 +328,12 @@ const minutoDelDia = (hhmm: string) => {
   return h * 60 + m;
 };
 
-type Tab = "tomas" | "panales" | "sueno" | "salud" | "hitos";
+type Tab = "tomas" | "panales" | "sueno" | "juegos" | "salud" | "hitos";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
   { id: "tomas", texto: "Tomas", Icono: Milk },
   { id: "panales", texto: "Pañales", Icono: Baby },
   { id: "sueno", texto: "Sueño", Icono: Moon },
+  { id: "juegos", texto: "Juegos", Icono: Puzzle },
   { id: "salud", texto: "Salud", Icono: HeartPulse },
   { id: "hitos", texto: "Hitos", Icono: Star },
 ];
@@ -335,6 +341,7 @@ const TITULOS: Record<Tab, (n: string) => string> = {
   tomas: (n) => `Lechitas de ${n}`,
   panales: () => "Pañales",
   sueno: () => "Sueño",
+  juegos: () => "Juegos",
   salud: (n) => `Salud de ${n}`,
   hitos: (n) => `Hitos de ${n}`,
 };
@@ -342,7 +349,7 @@ const TITULOS: Record<Tab, (n: string) => string> = {
 function leerTab(): Tab {
   try {
     const t = localStorage.getItem("michi-tab");
-    return t === "panales" || t === "sueno" || t === "salud" || t === "hitos" ? t : "tomas";
+    return t === "panales" || t === "sueno" || t === "juegos" || t === "salud" || t === "hitos" ? t : "tomas";
   } catch {
     return "tomas";
   }

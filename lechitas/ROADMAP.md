@@ -52,6 +52,12 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 
 - Pestaña Sueño: botón Se durmió / Despertó con contador, totales del día (siestas y noche), edición manual y últimos 7 días.
 
+## ✅ Hecho (5 dic 2026)
+
+- Comparación de tomas por hora (hoy vs ayer vs promedio semanal); el resumen no cuenta el día en curso.
+- Aviso de turnos: al llevar 3 más tomas o pañales, avisa al que lleva menos.
+- Pestaña Juegos: tummy time y otras actividades con cronómetro, totales del día y tummy time de 7 días.
+
 ## Siguiente
 
 ### 5. Pañales
