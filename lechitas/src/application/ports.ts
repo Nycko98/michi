@@ -14,7 +14,7 @@ import type {
 } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
-export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number; avisoTurno: number };
+export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number; avisoTurno: number; limitePantalla: number };
 export type ItemBolso = { id: string; texto: string; marcado: boolean; marcadoPor: string | null };
 export type AccionBolso = "marcar" | "desmarcar" | "agregar" | "renombrar" | "borrar" | "reiniciar";
 export type DatosToma = { id: string; tomadaEn: Date; ml: number; aprox: boolean };
@@ -40,6 +40,7 @@ export interface LechitasRepositorio {
   cambiarMeta(bebeId: string, metaMl: number): Promise<void>;
   cambiarAvisoHoras(bebeId: string, horas: number): Promise<void>;
   cambiarAvisoTurno(bebeId: string, n: number): Promise<void>;
+  cambiarLimitePantalla(bebeId: string, min: number): Promise<void>;
   suplementos(bebeId: string): Promise<Suplemento[]>;
   darDosis(bebeId: string, id: string): Promise<void>;
   deshacerDosis(bebeId: string, id: string): Promise<void>;

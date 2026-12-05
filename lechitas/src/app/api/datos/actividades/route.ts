@@ -3,7 +3,7 @@ import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
 import { bebeDe, bebeEId, texto, UUID } from "@/server/validar";
 
-const TIPOS = ["tummy", "gimnasio", "lectura", "musica", "bano", "paseo", "piel", "otro"];
+const TIPOS = ["tummy", "gimnasio", "lectura", "musica", "bano", "paseo", "piel", "pantalla", "otro"];
 const ERRORES: Record<string, string> = {
   en_curso: "Ya hay una actividad en curso. Termínala primero.",
   sin_curso: "No hay una actividad en curso.",

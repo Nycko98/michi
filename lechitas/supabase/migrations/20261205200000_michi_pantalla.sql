@@ -1,0 +1,6 @@
+-- Michi: tiempo en pantalla en Juegos.
+-- Tipo de actividad 'pantalla'; columna lechitas_bebes.limite_pantalla (min/día, 0 = sin límite).
+-- lechitas_bebe devuelve limite_pantalla; lechitas_limite_pantalla_config lo cambia.
+-- private.lechitas_minutos_pantalla y private.lechitas_avisos_pantalla: aviso push (una vez al día) al cumplir el límite,
+-- agregado a lechitas_avisos_pendientes (cron cada 5 min).
+-- Cuerpo completo aplicado en Supabase como migración "michi_pantalla".

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pencil, Play, Plus, Square, Trash2 } from "lucide-react";
+import { Pencil, Play, Plus, Square, Trash2, Tv } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -49,6 +49,8 @@ export function Juegos({
   nombreBebe,
   nombres,
   acciones,
+  limitePantalla,
+  onLimitePantalla,
 }: {
   hoy: string;
   tz: string;
@@ -56,6 +58,8 @@ export function Juegos({
   nombreBebe: string;
   nombres: Map<string, string>;
   acciones: Acciones;
+  limitePantalla: number;
+  onLimitePantalla: (min: number) => Promise<void>;
 }) {
   const enCurso = actividades.find((a) => !a.fin) ?? null;
   const ahora = useReloj(!!enCurso);
@@ -68,6 +72,8 @@ export function Juegos({
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, -i));
   const tummyDia = (d: string) => Math.round(minutosActividades(actividades, d, tz, ahora).porTipo.get("tummy") ?? 0);
   const maxTummy = Math.max(30, ...dias.map(tummyDia));
+  const pantallaHoy = Math.round(totHoy.porTipo.get("pantalla") ?? 0);
+  const pasada = limitePantalla > 0 && pantallaHoy >= limitePantalla;
 
   const boton = async () => {
     setOcupado(true);
@@ -95,7 +101,7 @@ export function Juegos({
         className={cn("grid gap-4 rounded-[28px] p-4 transition-colors md:p-7", enCurso ? "bg-primary/15 ring-2 ring-primary" : "bg-muted")}
       >
         {!enCurso && (
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {ACTIVIDADES.map((a) => (
               <button
                 key={a.id}
@@ -118,6 +124,13 @@ export function Juegos({
             <>
               <div className="text-5xl font-black tabular-nums">{cronometro(ahora.getTime() - enCurso.inicio.getTime())}</div>
               <div className="text-sm text-muted-foreground">desde las {horaCorta(horaDe(enCurso.inicio, tz))}</div>
+              {enCurso.tipo === "pantalla" && limitePantalla > 0 && (
+                <div className={cn("mt-1 text-sm font-extrabold", pasada ? "text-destructive" : "text-muted-foreground")}>
+                  {pasada
+                    ? `Límite cumplido: ${duracion(pantallaHoy)} de ${duracion(limitePantalla)} hoy`
+                    : `Quedan ${duracion(limitePantalla - pantallaHoy)} del límite de hoy`}
+                </div>
+              )}
             </>
           ) : (
             <div className="text-sm text-muted-foreground">
@@ -195,6 +208,14 @@ export function Juegos({
         )}
       </section>
 
+      <TiempoPantalla
+        hoy={hoy}
+        dias={dias}
+        minutosDia={(d) => Math.round(minutosActividades(actividades, d, tz, ahora).porTipo.get("pantalla") ?? 0)}
+        limite={limitePantalla}
+        onLimite={onLimitePantalla}
+      />
+
       <section>
         <h2 className="mb-2 text-xl font-black">🐢 Tummy time · últimos días</h2>
         <ul className="grid gap-0.5">
@@ -217,6 +238,112 @@ export function Juegos({
 
       <EditorActividad actividad={editando} tz={tz} onCerrar={() => setEditando(null)} acciones={acciones} />
     </div>
+  );
+}
+
+const LIMITES = [0, 15, 30, 45, 60, 90, 120];
+
+function TiempoPantalla({
+  hoy,
+  dias,
+  minutosDia,
+  limite,
+  onLimite,
+}: {
+  hoy: string;
+  dias: string[];
+  minutosDia: (d: string) => number;
+  limite: number;
+  onLimite: (min: number) => Promise<void>;
+}) {
+  const [ajustando, setAjustando] = useState(false);
+  const hoyMin = minutosDia(hoy);
+  const max = Math.max(limite, 30, ...dias.map(minutosDia));
+  const pasada = limite > 0 && hoyMin >= limite;
+
+  const elegir = async (m: number) => {
+    try {
+      await onLimite(m);
+      toast.success(m ? `Límite de pantalla: ${duracion(m)} al día` : "Sin límite de pantalla");
+      setAjustando(false);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  return (
+    <section>
+      <div className="mb-2 flex items-center">
+        <h2 className="mr-auto text-xl font-black">📺 Tiempo en pantalla</h2>
+        <Button size="sm" variant="secondary" onClick={() => setAjustando((v) => !v)}>
+          <Tv /> {limite ? `Límite ${duracion(limite)}` : "Poner límite"}
+        </Button>
+      </div>
+
+      {ajustando && (
+        <div className="mb-3 grid gap-2 rounded-2xl bg-muted p-3">
+          <p className="text-sm text-muted-foreground">
+            Límite diario. Al cumplirlo les llega un aviso a los dos (si tienen las notificaciones activas).
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {LIMITES.map((m) => (
+              <button
+                key={m}
+                onClick={() => elegir(m)}
+                className={cn(
+                  "cursor-pointer rounded-full border px-3 py-1.5 text-sm font-extrabold",
+                  limite === m ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+                )}
+              >
+                {m ? duracion(m) : "Sin límite"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className={cn("mb-3 rounded-2xl p-3", pasada ? "bg-destructive/10" : "bg-muted")}>
+        <div className="flex items-baseline gap-2">
+          <span className="text-2xl font-black tabular-nums">{hoyMin ? duracion(hoyMin) : "0 min"}</span>
+          <span className="text-sm text-muted-foreground">{limite ? `de ${duracion(limite)} hoy` : "hoy"}</span>
+          {pasada && <span className="ml-auto text-sm font-extrabold text-destructive">Límite cumplido</span>}
+        </div>
+        {limite > 0 && (
+          <span className="mt-2 block h-3 rounded-full bg-card">
+            <span
+              className={cn("block h-full rounded-full", pasada ? "bg-destructive" : "bg-primary")}
+              style={{ width: `${Math.min(100, (hoyMin / limite) * 100)}%` }}
+            />
+          </span>
+        )}
+      </div>
+
+      <ul className="grid gap-0.5">
+        {dias.map((d) => {
+          const m = minutosDia(d);
+          const sobre = limite > 0 && m > limite;
+          return (
+            <li key={d} className="grid grid-cols-[4.5em_minmax(0,1fr)_4.5em] items-center gap-2 py-1.5 text-[15px]">
+              <span className={cn("font-extrabold capitalize", d === hoy && "text-primary")}>
+                {d === hoy ? "Hoy" : d === sumarDias(hoy, -1) ? "Ayer" : etiquetaSemana(d)}
+              </span>
+              <span className="relative h-4 rounded-full bg-muted">
+                <span
+                  className={cn("block h-full rounded-full", sobre ? "bg-destructive" : "bg-primary")}
+                  style={{ width: `${(m / max) * 100}%` }}
+                />
+                {limite > 0 && (
+                  <span className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-foreground/60" style={{ left: `${(limite / max) * 100}%` }} />
+                )}
+              </span>
+              <span className={cn("text-right font-extrabold whitespace-nowrap tabular-nums", sobre && "text-destructive")}>
+                {m ? duracion(m) : "–"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -279,7 +406,7 @@ function Form({
         <DialogTitle>{inicial.id ? "Editar juego" : "Agregar juego"}</DialogTitle>
         <DialogDescription>Para anotar uno que se les pasó o corregir horas.</DialogDescription>
       </DialogHeader>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         {ACTIVIDADES.map((a) => (
           <button
             key={a.id}

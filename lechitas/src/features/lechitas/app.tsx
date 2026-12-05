@@ -230,7 +230,11 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
       {tab === "bolso" && <Bolso bebeId={bebe.id} nombreBebe={bebe.nombre} onExpirada={onExpirada} />}
 
       {tab === "juegos" && (
-        <Juegos hoy={hoy} tz={tz} actividades={l.actividades} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.juego} />
+        <Juegos hoy={hoy} tz={tz} actividades={l.actividades} nombreBebe={bebe.nombre} nombres={nombres}
+          acciones={l.juego}
+          limitePantalla={bebe.limitePantalla}
+          onLimitePantalla={l.cambiarLimitePantalla}
+        />
       )}
 
       {tab === "salud" && (
