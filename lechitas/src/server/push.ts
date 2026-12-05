@@ -19,7 +19,7 @@ export function clavesVapid() {
 }
 
 export type Sub = { endpoint: string; p256dh: string; auth: string };
-export type Aviso = { titulo: string; cuerpo: string; tag?: string; subs: Sub[] };
+export type Aviso = { titulo: string; cuerpo: string; tag?: string; url?: string; subs: Sub[] };
 
 let listo = false;
 function configurar() {
@@ -34,7 +34,7 @@ function configurar() {
 /** Envía el aviso a cada suscripción. Borra las que el navegador ya dio de baja. */
 export async function enviar(aviso: Aviso | null) {
   if (!aviso?.subs?.length || !configurar()) return 0;
-  const payload = JSON.stringify({ titulo: aviso.titulo, cuerpo: aviso.cuerpo, tag: aviso.tag, url: "/" });
+  const payload = JSON.stringify({ titulo: aviso.titulo, cuerpo: aviso.cuerpo, tag: aviso.tag, url: aviso.url ?? "/" });
   let enviados = 0;
   await Promise.all(
     aviso.subs.map(async (s) => {

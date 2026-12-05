@@ -1,0 +1,5 @@
+-- Michi: resumen del día.
+-- lechitas_bebes.resumen_hora (0-23, null = sin aviso; por defecto 22).
+-- private.lechitas_resumen(bebe, dia) → totales (tomas, pañales, sueño, juegos, suplementos, hitos) y conteo por miembro.
+-- public.lechitas_resumen_dia / lechitas_resumen_config; private.lechitas_avisos_resumen() agregado a lechitas_avisos_pendientes
+-- (una vez al día, url /resumen). Cuerpo completo aplicado en Supabase como migración "michi_resumen_dia".

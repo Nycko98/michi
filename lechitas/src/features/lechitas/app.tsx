@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Backpack, Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
+import { Backpack, Baby, ClipboardList, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -36,6 +36,7 @@ import { Salud } from "./salud";
 import { Sueno } from "./sueno";
 import { Juegos } from "./juegos";
 import { Bolso } from "./bolso";
+import { Resumen } from "./resumen";
 import { ComparacionDia } from "./comparacion";
 
 export function LechitasApp({ tabInicial }: { tabInicial?: Tab }) {
@@ -79,7 +80,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
     setTab(t);
     window.scrollTo({ top: 0 });
     try {
-      if (t !== "bolso") localStorage.setItem("michi-tab", t);
+      if (t !== "bolso" && t !== "resumen") localStorage.setItem("michi-tab", t);
     } catch {}
   };
   const ultimaToma = l.tomas.reduce<Toma | undefined>((a, t) => (!a || t.tomadaEn > a.tomadaEn ? t : a), undefined);
@@ -154,7 +155,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
       <header className="mb-3.5 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-2xl leading-none font-black md:text-3xl">{TITULOS[tab](bebe.nombre)}</h1>
         <div className="flex items-center gap-1.5">
-          {tab === "tomas" && (
+          {(tab === "tomas" || tab === "resumen") && (
             <>
               <Button
                 variant="secondary"
@@ -185,6 +186,15 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
               )}
             </>
           )}
+          <Button
+            variant={tab === "resumen" ? "default" : "ghost"}
+            size="icon"
+            className="rounded-full"
+            aria-label="Resumen del día"
+            onClick={() => cambiarTab(tab === "resumen" ? leerTab() : "resumen")}
+          >
+            <ClipboardList />
+          </Button>
           <Button
             variant={tab === "bolso" ? "default" : "ghost"}
             size="icon"
@@ -226,6 +236,10 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
       )}
 
       {tab === "sueno" && <Sueno hoy={hoy} tz={tz} suenos={l.suenos} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.sueno} />}
+
+      {tab === "resumen" && (
+        <Resumen bebeId={bebe.id} dia={dia} tz={tz} esHoy={esHoy} nombreBebe={bebe.nombre} onExpirada={onExpirada} />
+      )}
 
       {tab === "bolso" && <Bolso bebeId={bebe.id} nombreBebe={bebe.nombre} onExpirada={onExpirada} />}
 
@@ -310,6 +324,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
         onMeta={l.cambiarMeta}
         onAvisoHoras={l.cambiarAvisoHoras}
         onAvisoTurno={l.cambiarAvisoTurno}
+        onResumenHora={l.cambiarResumenHora}
         suplementos={l.suplementos}
         onGuardarSuplemento={l.guardarSuplemento}
         onBorrarSuplemento={l.borrarSuplemento}
@@ -344,7 +359,7 @@ const minutoDelDia = (hhmm: string) => {
   return h * 60 + m;
 };
 
-export type Tab = "tomas" | "panales" | "sueno" | "juegos" | "salud" | "hitos" | "bolso";
+export type Tab = "tomas" | "panales" | "sueno" | "juegos" | "salud" | "hitos" | "bolso" | "resumen";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
   { id: "tomas", texto: "Tomas", Icono: Milk },
   { id: "panales", texto: "Pañales", Icono: Baby },
@@ -359,6 +374,7 @@ const TITULOS: Record<Tab, (n: string) => string> = {
   sueno: () => "Sueño",
   juegos: () => "Juegos",
   bolso: (n) => `Bolso de ${n}`,
+  resumen: () => "Resumen del día",
   salud: (n) => `Salud de ${n}`,
   hitos: (n) => `Hitos de ${n}`,
 };

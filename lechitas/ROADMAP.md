@@ -61,6 +61,7 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Pestaña Juegos: tummy time y otras actividades con cronómetro, totales del día y tummy time de 7 días.
 - Tiempo en pantalla en Juegos: total del día, 7 días y límite diario opcional con aviso push al cumplirlo.
 - Temas de color (Rosado, Lavanda, Menta, Cielo, Durazno, Grafito) y modo claro/oscuro/automático en Ajustes, por dispositivo.
+- Resumen del día: vista (ícono de portapapeles) y aviso diario a la hora elegida con totales y quién anotó qué.
 
 ## Siguiente
 

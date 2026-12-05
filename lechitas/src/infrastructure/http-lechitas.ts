@@ -1,5 +1,5 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
-import type { AuthRepositorio, BebeFamilia, LechitasRepositorio } from "@/application/ports";
+import type { AuthRepositorio, BebeFamilia, LechitasRepositorio, ResumenDia } from "@/application/ports";
 import type { Actividad, Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
@@ -40,6 +40,7 @@ type FilaBebe = {
   aviso_tomas_horas: number;
   aviso_turno: number;
   limite_pantalla: number;
+  resumen_hora: number | null;
   miembros: { id: string; nombre: string }[] | null;
 };
 
@@ -92,6 +93,7 @@ export const httpLechitas: LechitasRepositorio = {
       avisoTomasHoras: Number(b.aviso_tomas_horas),
       avisoTurno: Number(b.aviso_turno ?? 3),
       limitePantalla: Number(b.limite_pantalla ?? 0),
+      resumenHora: b.resumen_hora === undefined ? 22 : b.resumen_hora,
       miembros: b.miembros ?? [],
     };
     return out;
@@ -115,6 +117,13 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async cambiarAvisoTurno(bebeId, n) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, avisoTurno: n }));
+  },
+  async cambiarResumenHora(bebeId, hora) {
+    await api("/api/datos/bebe", enviar("PATCH", { bebeId, resumenHora: hora }));
+  },
+  async resumen(bebeId, dia) {
+    const r = await api<ResumenDia & { meta_ml: number }>(`/api/datos/resumen?bebe=${bebeId}&dia=${dia}`);
+    return { ...r, metaMl: r.meta_ml };
   },
   async cambiarLimitePantalla(bebeId, min) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, limitePantalla: min }));

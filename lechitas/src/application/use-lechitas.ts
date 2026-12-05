@@ -253,6 +253,15 @@ export function useLechitas(onExpirada: () => void) {
     [bebeId],
   );
 
+  const cambiarResumenHora = useCallback(
+    async (hora: number | null) => {
+      if (!bebeId) return;
+      await repo.cambiarResumenHora(bebeId, hora);
+      setBebe((b) => (b ? { ...b, resumenHora: hora } : b));
+    },
+    [bebeId],
+  );
+
   const recargarSuplementos = useCallback(async () => {
     if (bebeId) setSuplementos(await repo.suplementos(bebeId));
   }, [bebeId]);
@@ -469,6 +478,7 @@ export function useLechitas(onExpirada: () => void) {
     cambiarAvisoHoras,
     cambiarAvisoTurno,
     cambiarLimitePantalla,
+    cambiarResumenHora,
     darDosis,
     deshacerDosis,
     guardarSuplemento,

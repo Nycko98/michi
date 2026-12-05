@@ -8,6 +8,6 @@ const App = dynamic(() => import("@/features/lechitas/app").then((m) => m.Lechit
   loading: () => <main className="grid min-h-dvh place-items-center text-muted-foreground">Cargando…</main>,
 });
 
-export function Cliente({ tabInicial }: { tabInicial?: "bolso" }) {
+export function Cliente({ tabInicial }: { tabInicial?: "bolso" | "resumen" }) {
   return <App tabInicial={tabInicial} />;
 }

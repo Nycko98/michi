@@ -14,7 +14,19 @@ import type {
 } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
-export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number; avisoTurno: number; limitePantalla: number };
+export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number; avisoTurno: number; limitePantalla: number; resumenHora: number | null };
+
+export type ResumenDia = {
+  dia: string;
+  metaMl: number;
+  tomas: { n: number; ml: number };
+  panales: { n: number; pipi: number; caca: number };
+  sueno: { n: number; min: number };
+  juegos: { tipo: string; n: number; min: number }[];
+  suplementos: { nombre: string; dado: boolean; por: string | null; en: string | null }[];
+  hitos: string[];
+  miembros: { id: string; nombre: string; tomas: number; ml: number; panales: number; suenos: number; juegos: number; dosis: number }[];
+};
 export type ItemBolso = { id: string; texto: string; marcado: boolean; marcadoPor: string | null };
 export type AccionBolso = "marcar" | "desmarcar" | "agregar" | "renombrar" | "borrar" | "reiniciar";
 export type DatosToma = { id: string; tomadaEn: Date; ml: number; aprox: boolean };
@@ -41,6 +53,8 @@ export interface LechitasRepositorio {
   cambiarAvisoHoras(bebeId: string, horas: number): Promise<void>;
   cambiarAvisoTurno(bebeId: string, n: number): Promise<void>;
   cambiarLimitePantalla(bebeId: string, min: number): Promise<void>;
+  cambiarResumenHora(bebeId: string, hora: number | null): Promise<void>;
+  resumen(bebeId: string, dia: string): Promise<ResumenDia>;
   suplementos(bebeId: string): Promise<Suplemento[]>;
   darDosis(bebeId: string, id: string): Promise<void>;
   deshacerDosis(bebeId: string, id: string): Promise<void>;

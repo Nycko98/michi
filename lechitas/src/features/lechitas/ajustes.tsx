@@ -20,6 +20,7 @@ type Props = {
   onMeta: (ml: number) => Promise<void>;
   onAvisoHoras: (h: number) => Promise<void>;
   onAvisoTurno: (n: number) => Promise<void>;
+  onResumenHora: (h: number | null) => Promise<void>;
   suplementos: Suplemento[];
   onGuardarSuplemento: (s: DatosSuplemento) => Promise<void>;
   onBorrarSuplemento: (id: string) => Promise<void>;
@@ -50,6 +51,7 @@ function Contenido({
   onMeta,
   onAvisoHoras,
   onAvisoTurno,
+  onResumenHora,
   suplementos,
   onGuardarSuplemento,
   onBorrarSuplemento,
@@ -181,6 +183,22 @@ function Contenido({
               }`}
             >
               {h ? `${String(h).replace(".", ",")} h` : "No"}
+            </button>
+          ))}
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Resumen del día (aviso a los dos)">
+        <div className="flex flex-wrap gap-1.5">
+          {[null, 20, 21, 22, 23].map((h) => (
+            <button
+              key={h ?? "no"}
+              onClick={() => intentar(() => onResumenHora(h), h === null ? "Resumen diario desactivado" : `Resumen todos los días a las ${h}:00`)}
+              className={`h-10 flex-1 cursor-pointer rounded-full border text-sm font-extrabold ${
+                bebe.resumenHora === h ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
+              }`}
+            >
+              {h === null ? "No" : `${h}:00`}
             </button>
           ))}
         </div>
