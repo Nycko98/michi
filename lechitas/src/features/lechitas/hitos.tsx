@@ -67,7 +67,7 @@ export function Hitos({
           <ol className="relative grid gap-4 border-l-2 border-primary/30 pl-5">
             {hitos.map((h) => (
               <li key={h.id} className="relative">
-                <span className="absolute top-1 -left-[31px] grid size-5 place-items-center rounded-full bg-primary text-white">
+                <span className="absolute top-1 -left-[31px] grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
                   <Star className="size-3 fill-current" />
                 </span>
                 <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell, KeyRound, LogOut, MonitorSmartphone, Pill, Plus, ScanFace, Trash2 } from "lucide-react";
 import { useAvisos, TEXTO_ESTADO } from "./avisos";
+import { SelectorTema } from "./tema";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -142,6 +143,10 @@ function Contenido({
           />
           <Button onClick={guardarMeta}>Guardar</Button>
         </div>
+      </Seccion>
+
+      <Seccion titulo="Tema (solo en este dispositivo)">
+        <SelectorTema />
       </Seccion>
 
       <Seccion titulo="Notificaciones">

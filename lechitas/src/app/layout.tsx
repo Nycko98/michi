@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/nunito";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+import { SCRIPT_TEMA } from "@/features/lechitas/tema";
 
 export const metadata: Metadata = {
   title: "Michi",
@@ -18,7 +19,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="min-h-dvh">
         {children}
         <Toaster />

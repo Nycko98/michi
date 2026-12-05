@@ -16,7 +16,59 @@
   --primary-foreground: #ffffff;
   --ok: #3baa7e;
   --destructive: #d23b3b;
-  --ring: #e5577e;
+  --ring: var(--primary);
+}
+
+/* Modo forzado (Ajustes → Tema). Sin atributo = sigue al sistema. */
+:root[data-modo="claro"] { color-scheme: light; }
+:root[data-modo="oscuro"] { color-scheme: dark; }
+
+/* Temas de color (Ajustes → Tema). Rosado es el de :root. */
+:root[data-tema="lavanda"] {
+  --background: light-dark(#f8f6ff, #17141f);
+  --foreground: light-dark(#2a2140, #f1edfb);
+  --card: light-dark(#ffffff, #231d30);
+  --muted: light-dark(#ece7fb, #2c2440);
+  --muted-foreground: light-dark(#73669a, #b9aed6);
+  --border: light-dark(#ddd5f5, #3c3352);
+  --primary: #8b6fd6;
+}
+:root[data-tema="menta"] {
+  --background: light-dark(#f3fbf9, #111a18);
+  --foreground: light-dark(#12332e, #e8f6f3);
+  --card: light-dark(#ffffff, #1a2724);
+  --muted: light-dark(#dcf2ed, #22332f);
+  --muted-foreground: light-dark(#5a7d77, #a3c4be);
+  --border: light-dark(#c9e8e1, #2f4540);
+  --primary: #24907f;
+}
+:root[data-tema="cielo"] {
+  --background: light-dark(#f4f9fe, #10161d);
+  --foreground: light-dark(#14283b, #e9f2fb);
+  --card: light-dark(#ffffff, #18222c);
+  --muted: light-dark(#e0eef9, #1f2c38);
+  --muted-foreground: light-dark(#5f7891, #a6bcd1);
+  --border: light-dark(#cfe2f3, #2c3b4a);
+  --primary: #3279bb;
+}
+:root[data-tema="durazno"] {
+  --background: light-dark(#fff8f3, #1d1511);
+  --foreground: light-dark(#3d2316, #fbeee7);
+  --card: light-dark(#ffffff, #2a1f19);
+  --muted: light-dark(#fbe7dc, #352720);
+  --muted-foreground: light-dark(#8a6656, #cfb1a3);
+  --border: light-dark(#f3d6c6, #4a362c);
+  --primary: #d96c3f;
+}
+:root[data-tema="grafito"] {
+  --background: light-dark(#f6f6f7, #141517);
+  --foreground: light-dark(#24272c, #eceef1);
+  --card: light-dark(#ffffff, #1f2124);
+  --muted: light-dark(#e8e9eb, #272a2e);
+  --muted-foreground: light-dark(#6b7280, #a7adb7);
+  --border: light-dark(#dcdee2, #363a40);
+  --primary: light-dark(#4b5563, #c3c8d0);
+  --primary-foreground: light-dark(#ffffff, #141517);
 }
 
 @theme inline {

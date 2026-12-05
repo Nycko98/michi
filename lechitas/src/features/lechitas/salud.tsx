@@ -203,7 +203,7 @@ function EtapaVacunas({
         <span
           className={cn(
             "grid size-9 shrink-0 place-items-center rounded-full",
-            etapa.completa ? "bg-ok text-white" : vencida ? "bg-primary text-white" : "bg-muted text-primary",
+            etapa.completa ? "bg-ok text-white" : vencida ? "bg-primary text-primary-foreground" : "bg-muted text-primary",
           )}
         >
           {etapa.completa ? <Check className="size-5" /> : <Syringe className="size-4" />}
