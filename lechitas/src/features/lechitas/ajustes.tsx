@@ -18,6 +18,7 @@ type Props = {
   yo: Yo;
   onMeta: (ml: number) => Promise<void>;
   onAvisoHoras: (h: number) => Promise<void>;
+  onAvisoTurno: (n: number) => Promise<void>;
   suplementos: Suplemento[];
   onGuardarSuplemento: (s: DatosSuplemento) => Promise<void>;
   onBorrarSuplemento: (id: string) => Promise<void>;
@@ -42,7 +43,18 @@ const fecha = (iso: string) =>
     timeZone: "America/Santiago",
   });
 
-function Contenido({ bebe, yo, onMeta, onAvisoHoras, suplementos, onGuardarSuplemento, onBorrarSuplemento, onCambios, onSalir }: Props) {
+function Contenido({
+  bebe,
+  yo,
+  onMeta,
+  onAvisoHoras,
+  onAvisoTurno,
+  suplementos,
+  onGuardarSuplemento,
+  onBorrarSuplemento,
+  onCambios,
+  onSalir,
+}: Props) {
   const avisos = useAvisos();
   const [meta, setMeta] = useState(String(bebe.metaMl));
   const [nombre, setNombre] = useState(yo.nombre);
@@ -167,6 +179,25 @@ function Contenido({ bebe, yo, onMeta, onAvisoHoras, suplementos, onGuardarSuple
             </button>
           ))}
         </div>
+      </Seccion>
+
+      <Seccion titulo="Avisar a quien lleva menos (tomas o pañales del día)">
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              onClick={() => intentar(() => onAvisoTurno(n), n ? `Aviso al llevar ${n} de diferencia` : "Aviso de turnos desactivado")}
+              className={`h-10 flex-1 cursor-pointer rounded-full border text-sm font-extrabold ${
+                bebe.avisoTurno === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
+              }`}
+            >
+              {n ? `${n} más` : "No"}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Cuando uno anota {bebe.avisoTurno || "X"} tomas o pañales más que el otro en el día, al otro le llega un aviso.
+        </p>
       </Seccion>
 
       <Seccion titulo="Suplementos y medicamentos diarios">

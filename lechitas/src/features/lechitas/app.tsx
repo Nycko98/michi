@@ -288,6 +288,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
         yo={yo}
         onMeta={l.cambiarMeta}
         onAvisoHoras={l.cambiarAvisoHoras}
+        onAvisoTurno={l.cambiarAvisoTurno}
         suplementos={l.suplementos}
         onGuardarSuplemento={l.guardarSuplemento}
         onBorrarSuplemento={l.borrarSuplemento}

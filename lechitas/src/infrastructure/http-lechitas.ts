@@ -38,6 +38,7 @@ type FilaBebe = {
   meta_ml: number;
   zona_horaria: string;
   aviso_tomas_horas: number;
+  aviso_turno: number;
   miembros: { id: string; nombre: string }[] | null;
 };
 
@@ -88,6 +89,7 @@ export const httpLechitas: LechitasRepositorio = {
       metaMl: b.meta_ml,
       zonaHoraria: b.zona_horaria,
       avisoTomasHoras: Number(b.aviso_tomas_horas),
+      avisoTurno: Number(b.aviso_turno ?? 3),
       miembros: b.miembros ?? [],
     };
     return out;
@@ -108,6 +110,9 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async cambiarMeta(bebeId, metaMl) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, metaMl }));
+  },
+  async cambiarAvisoTurno(bebeId, n) {
+    await api("/api/datos/bebe", enviar("PATCH", { bebeId, avisoTurno: n }));
   },
   async cambiarAvisoHoras(bebeId, horas) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, avisoHoras: horas }));

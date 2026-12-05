@@ -37,6 +37,7 @@ export const POST = manejar(async (req: Request) => {
         p_toma: (fila as { id: string }).id,
       });
       await enviar(aviso);
+      await enviar(await rpc<Aviso | null>("lechitas_aviso_turno", { p_usuario: s.usuario_id, p_bebe: b.bebeId, p_tipo: "toma" }));
     });
   }
   return json(fila);

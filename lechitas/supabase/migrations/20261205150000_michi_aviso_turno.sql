@@ -1,0 +1,4 @@
+-- Michi: aviso de turnos. lechitas_bebes.aviso_turno (default 3, 0 = apagado).
+-- lechitas_aviso_turno(p_tipo 'toma'|'panal'): si quien anotó lleva N (múltiplo del umbral) más que
+-- el que lleva menos hoy, devuelve un aviso para ese/esos. Se dedup con lechitas_avisos_enviados.
+-- Cuerpo completo aplicado en Supabase como migración "michi_aviso_turno".

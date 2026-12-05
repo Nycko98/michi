@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { rpc } from "@/server/db";
-import { enviar, type Sub } from "@/server/push";
+import { enviar, type Aviso, type Sub } from "@/server/push";
 import { evaluarCaca, horaCorta, horaDe, type ColorCaca, type Consistencia } from "@/domain/toma";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
@@ -52,6 +52,10 @@ export const POST = manejar(async (req: Request) => {
       });
     });
   }
+  if (b.nueva === true)
+    after(async () =>
+      enviar(await rpc<Aviso | null>("lechitas_aviso_turno", { p_usuario: s.usuario_id, p_bebe: b.bebeId, p_tipo: "panal" })),
+    );
   return json(fila);
 });
 
