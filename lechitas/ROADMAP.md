@@ -62,6 +62,7 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Tiempo en pantalla en Juegos: total del día, 7 días y límite diario opcional con aviso push al cumplirlo.
 - Temas de color (Rosado, Lavanda, Menta, Cielo, Durazno, Grafito) y modo claro/oscuro/automático en Ajustes, por dispositivo.
 - Resumen del día: vista (ícono de portapapeles) y aviso diario a la hora elegida con totales y quién anotó qué.
+- Vacunas complementarias en Salud: registrar puestas o programarlas, con aviso 3 días antes y el mismo día.
 
 ## Siguiente
 

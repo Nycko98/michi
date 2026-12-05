@@ -1,6 +1,6 @@
 import { startAuthentication, startRegistration, WebAuthnError } from "@simplewebauthn/browser";
 import type { AuthRepositorio, BebeFamilia, LechitasRepositorio, ResumenDia } from "@/application/ports";
-import type { Actividad, Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna } from "@/domain/toma";
+import type { Actividad, Cita, Sueno, ColorCaca, Consistencia, Hito, Medicion, Panal, TipoPanal, Toma, Vacuna, VacunaExtra } from "@/domain/toma";
 
 export class SesionExpirada extends Error {}
 
@@ -234,6 +234,18 @@ export const httpLechitas: LechitasRepositorio = {
   },
   async marcarVacunas(bebeId, codigos, fecha) {
     await api("/api/datos/vacunas", enviar("POST", { bebeId, codigos, fecha }));
+  },
+  async vacunasExtra(bebeId) {
+    const f = await api<
+      { id: string; nombre: string; dosis: string; fecha: string; puesta: boolean; nota: string; registrado_por: string | null }[]
+    >(`/api/datos/vacunas-extra?bebe=${bebeId}`);
+    return f.map((v): VacunaExtra => ({ ...v, registradoPor: v.registrado_por }));
+  },
+  async guardarVacunaExtra(bebeId, v) {
+    await api("/api/datos/vacunas-extra", enviar("POST", { bebeId, ...v }));
+  },
+  async borrarVacunaExtra(bebeId, id) {
+    await api(`/api/datos/vacunas-extra?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
   async citas(bebeId) {
     const f = await api<{ id: string; fecha_hora: string; titulo: string; lugar: string; nota: string }[]>(

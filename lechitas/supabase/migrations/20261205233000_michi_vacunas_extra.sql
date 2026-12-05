@@ -1,0 +1,5 @@
+-- Michi: vacunas complementarias (fuera del PNI).
+-- Tabla lechitas_vacunas_extra (nombre, dosis, fecha, puesta|programada, nota); RLS sin políticas.
+-- RPC lechitas_vacunas_extra_listar / lechitas_vacuna_extra_guardar / lechitas_vacuna_extra_borrar.
+-- private.lechitas_avisos_vacunas_extra(): aviso 3 días antes y el mismo día (desde 10:00) de las programadas,
+-- agregado a lechitas_avisos_pendientes. Cuerpo completo aplicado en Supabase como migración "michi_vacunas_extra".

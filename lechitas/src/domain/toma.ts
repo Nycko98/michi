@@ -337,6 +337,10 @@ export type Vacuna = {
   fechaSugerida: string;
   puestaEn: string | null;
 };
+/** Vacuna complementaria (fuera del PNI). `puesta: false` = programada para `fecha`. */
+export type VacunaExtra = { id: string; nombre: string; dosis: string; fecha: string; puesta: boolean; nota: string; registradoPor: string | null };
+export const VACUNAS_SUGERIDAS = ["Meningococo B", "Rotavirus", "Influenza", "Varicela", "Hepatitis A", "COVID-19", "Nirsevimab (VRS)"];
+
 export type Cita = { id: string; fechaHora: Date; titulo: string; lugar: string; nota: string };
 
 export const formatoPeso = (g: number) =>

@@ -22,6 +22,8 @@ import {
   type Cita,
   type Medicion,
   type Vacuna,
+  type VacunaExtra,
+  VACUNAS_SUGERIDAS,
 } from "@/domain/toma";
 
 type Acciones = {
@@ -30,7 +32,10 @@ type Acciones = {
   marcarVacunas: (codigos: string[], fecha: string | null) => Promise<void>;
   guardarCita: (c: Omit<Cita, "id"> & { id?: string }) => Promise<void>;
   borrarCita: (id: string) => Promise<void>;
+  guardarVacunaExtra: (v: Omit<VacunaExtra, "id" | "registradoPor"> & { id?: string }) => Promise<void>;
+  borrarVacunaExtra: (id: string) => Promise<void>;
 };
+type BorradorVacuna = Omit<VacunaExtra, "id" | "registradoPor"> & { id?: string };
 
 const fechaLarga = (d: string) =>
   diaComoFecha(d).toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -55,6 +60,8 @@ export function Salud({
   nombreBebe,
   mediciones,
   vacunas,
+  vacunasExtra,
+  nombres,
   citas,
   acciones,
 }: {
@@ -64,6 +71,8 @@ export function Salud({
   nombreBebe: string;
   mediciones: Medicion[];
   vacunas: Vacuna[];
+  vacunasExtra: VacunaExtra[];
+  nombres: Map<string, string>;
   citas: Cita[];
   acciones: Acciones;
 }) {
@@ -72,6 +81,8 @@ export function Salud({
   const proximas = citas.filter((c) => c.fechaHora >= new Date(ahora.getTime() - 2 * 3600_000));
   const pasadas = citas.filter((c) => c.fechaHora < new Date(ahora.getTime() - 2 * 3600_000)).reverse();
   const [cita, setCita] = useState<(Omit<Cita, "id"> & { id?: string }) | null>(null);
+  const [vacunaExtra, setVacunaExtra] = useState<BorradorVacuna | null>(null);
+  const programadas = vacunasExtra.filter((v) => !v.puesta).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const [medicion, setMedicion] = useState<(Omit<Medicion, "id"> & { id?: string }) | null>(null);
 
   return (
@@ -97,7 +108,16 @@ export function Salud({
             alerta={diasHasta(hoy, siguiente.fecha) < 0}
           />
         )}
-        {!proximas[0] && !siguiente && <p className="text-muted-foreground">Nada pendiente.</p>}
+        {programadas.map((v) => (
+          <Tarjeta
+            key={v.id}
+            icono={<Syringe className="size-5" />}
+            titulo={`${v.nombre}${v.dosis ? ` · ${v.dosis}` : ""}`}
+            detalle={`${fechaLarga(v.fecha)} · ${enDias(diasHasta(hoy, v.fecha))} · complementaria`}
+            alerta={diasHasta(hoy, v.fecha) < 0}
+          />
+        ))}
+        {!proximas[0] && !siguiente && !programadas.length && <p className="text-muted-foreground">Nada pendiente.</p>}
         <Button variant="secondary" onClick={() => setCita({ fechaHora: instanteDe(hoy, "10:00", tz), titulo: "", lugar: "", nota: "" })}>
           <Plus /> Agendar control o cita
         </Button>
@@ -120,6 +140,47 @@ export function Salud({
             <EtapaVacunas key={e.meses} etapa={e} hoy={hoy} abierta={e === siguiente} onMarcar={acciones.marcarVacunas} />
           ))}
         </div>
+      </section>
+
+      {/* Vacunas complementarias */}
+      <section>
+        <h2 className="mb-1 text-xl font-black">Vacunas complementarias</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Las que no están en el calendario oficial: puestas o programadas.</p>
+        {vacunasExtra.length > 0 && (
+          <ul className="mb-2 grid gap-2">
+            {vacunasExtra.map((v) => (
+              <li key={v.id}>
+                <button
+                  onClick={() => setVacunaExtra(v)}
+                  className="flex w-full cursor-pointer items-start gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-border"
+                >
+                  <span
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-full",
+                      v.puesta ? "bg-ok text-white" : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {v.puesta ? <Check className="size-5" /> : <Syringe className="size-5" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-black">
+                      {v.nombre}
+                      {v.dosis && <span className="font-bold text-muted-foreground"> · {v.dosis}</span>}
+                    </span>
+                    <span className="block text-sm text-muted-foreground first-letter:uppercase">
+                      {v.puesta ? `Puesta el ${fechaLarga(v.fecha)}` : `Programada: ${fechaLarga(v.fecha)} · ${enDias(diasHasta(hoy, v.fecha))}`}
+                      {v.registradoPor && nombres.get(v.registradoPor) ? ` · ${nombres.get(v.registradoPor)}` : ""}
+                    </span>
+                    {v.nota && <span className="mt-1 block text-sm whitespace-pre-line">{v.nota}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button variant="secondary" onClick={() => setVacunaExtra({ nombre: "", dosis: "", fecha: hoy, puesta: true, nota: "" })}>
+          <Plus /> Agregar vacuna complementaria
+        </Button>
       </section>
 
       {/* Controles */}
@@ -161,6 +222,13 @@ export function Salud({
         {nacimiento ? ` (${etiquetaCorta(nacimiento)})` : ""}.
       </p>
 
+      <Dialog open={!!vacunaExtra} onOpenChange={(o) => !o && setVacunaExtra(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          {vacunaExtra && (
+            <FormVacunaExtra key={vacunaExtra.id ?? "nueva"} inicial={vacunaExtra} hoy={hoy} onCerrar={() => setVacunaExtra(null)} acciones={acciones} />
+          )}
+        </DialogContent>
+      </Dialog>
       <EditorCita cita={cita} tz={tz} onCerrar={() => setCita(null)} acciones={acciones} />
       <EditorMedicion medicion={medicion} hoy={hoy} nacimiento={nacimiento} onCerrar={() => setMedicion(null)} acciones={acciones} />
     </div>
@@ -413,6 +481,105 @@ function Grafico({
 /* ---------- editores ---------- */
 
 const SUGERIDOS_CITA = ["Control niño sano", "Pediatra", "Vacunatorio", "Enfermera", "Nutricionista"];
+
+function FormVacunaExtra({
+  inicial,
+  hoy,
+  onCerrar,
+  acciones,
+}: {
+  inicial: BorradorVacuna;
+  hoy: string;
+  onCerrar: () => void;
+  acciones: Acciones;
+}) {
+  const [v, setV] = useState(inicial);
+  const set = (c: Partial<BorradorVacuna>) => setV((x) => ({ ...x, ...c }));
+  const guardar = async () => {
+    if (!v.nombre.trim()) return toast.error("Escribe qué vacuna es.");
+    if (v.puesta && v.fecha > hoy) return toast.error("Si ya se la pusieron, la fecha no puede ser futura.");
+    if (await intentar(() => acciones.guardarVacunaExtra(v), v.puesta ? "Vacuna registrada" : "Vacuna programada")) onCerrar();
+  };
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{inicial.id ? "Editar vacuna" : "Vacuna complementaria"}</DialogTitle>
+        <DialogDescription>Si la programas, les avisamos 3 días antes y el mismo día.</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-1.5">
+        <Label htmlFor="vx-nombre">Vacuna</Label>
+        <Input id="vx-nombre" value={v.nombre} maxLength={60} onChange={(e) => set({ nombre: e.target.value })} placeholder="Meningococo B" />
+        <div className="flex flex-wrap gap-1.5">
+          {VACUNAS_SUGERIDAS.map((n) => (
+            <button
+              key={n}
+              onClick={() => set({ nombre: n })}
+              className={cn(
+                "h-8 cursor-pointer rounded-full border px-3 text-xs font-extrabold",
+                v.nombre === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+              )}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Estado">
+        {[
+          { puesta: true, texto: "Ya se la pusieron" },
+          { puesta: false, texto: "Programar" },
+        ].map((o) => (
+          <button
+            key={o.texto}
+            role="radio"
+            aria-checked={v.puesta === o.puesta}
+            onClick={() => set({ puesta: o.puesta })}
+            className={cn(
+              "cursor-pointer rounded-lg py-1.5 text-sm font-extrabold",
+              v.puesta === o.puesta ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="vx-fecha">{v.puesta ? "Fecha" : "Para el"}</Label>
+          <Input id="vx-fecha" type="date" value={v.fecha} onChange={(e) => set({ fecha: e.target.value })} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="vx-dosis">Dosis (opcional)</Label>
+          <Input id="vx-dosis" value={v.dosis} maxLength={40} onChange={(e) => set({ dosis: e.target.value })} placeholder="1ª dosis" />
+        </div>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="vx-nota">Notas (opcional)</Label>
+        <textarea
+          id="vx-nota"
+          rows={2}
+          maxLength={300}
+          value={v.nota}
+          onChange={(e) => set({ nota: e.target.value })}
+          placeholder="Lugar, lote, reacción…"
+          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
+        />
+      </div>
+      <Button size="lg" onClick={guardar}>
+        Guardar
+      </Button>
+      {inicial.id && (
+        <Button
+          variant="ghost"
+          className="text-destructive"
+          onClick={async () => (await intentar(() => acciones.borrarVacunaExtra(inicial.id!), "Vacuna eliminada")) && onCerrar()}
+        >
+          <Trash2 /> Eliminar
+        </Button>
+      )}
+    </>
+  );
+}
 
 function EditorCita({
   cita,
