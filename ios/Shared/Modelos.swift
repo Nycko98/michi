@@ -1,0 +1,90 @@
+import Foundation
+
+/// Constantes compartidas entre la app y el widget.
+enum Config {
+    static let baseURL = URL(string: "https://lechitas.vercel.app")!
+    static let appGroup = "group.cl.nycko.michi"
+    static let zona = TimeZone(identifier: "America/Santiago")!
+    static let userAgent = "MichiApp-iOS/0.1"
+}
+
+struct Miembro: Codable, Hashable {
+    let id: String
+    let nombre: String
+}
+
+struct Bebe: Codable, Hashable {
+    let id: String
+    let nombre: String
+    let metaMl: Int
+    let zonaHoraria: String
+    let miembros: [Miembro]
+
+    enum CodingKeys: String, CodingKey {
+        case id, nombre, miembros
+        case metaMl = "meta_ml"
+        case zonaHoraria = "zona_horaria"
+    }
+
+    init(id: String, nombre: String, metaMl: Int, zonaHoraria: String, miembros: [Miembro]) {
+        self.id = id; self.nombre = nombre; self.metaMl = metaMl; self.zonaHoraria = zonaHoraria; self.miembros = miembros
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        nombre = try c.decode(String.self, forKey: .nombre)
+        metaMl = try c.decode(Int.self, forKey: .metaMl)
+        zonaHoraria = (try? c.decode(String.self, forKey: .zonaHoraria)) ?? "America/Santiago"
+        miembros = (try? c.decodeIfPresent([Miembro].self, forKey: .miembros)) ?? []
+    }
+
+    var zona: TimeZone { TimeZone(identifier: zonaHoraria) ?? Config.zona }
+    func nombreDe(_ usuarioId: String?) -> String? { miembros.first { $0.id == usuarioId }?.nombre }
+}
+
+struct Toma: Codable, Identifiable, Hashable {
+    let id: String
+    var tomadaEn: Date
+    var ml: Int
+    var aprox: Bool
+    var registradoPor: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, ml, aprox
+        case tomadaEn = "tomada_en"
+        case registradoPor = "registrado_por"
+    }
+}
+
+/// Cálculos del día (en la zona horaria del bebé), espejo de src/domain/toma.ts.
+enum Dia {
+    static func calendario(_ zona: TimeZone) -> Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = zona
+        return c
+    }
+
+    static func tomasDeHoy(_ tomas: [Toma], zona: TimeZone, ahora: Date = .now) -> [Toma] {
+        let cal = calendario(zona)
+        return tomas.filter { cal.isDate($0.tomadaEn, inSameDayAs: ahora) }.sorted { $0.tomadaEn > $1.tomadaEn }
+    }
+
+    static func total(_ tomas: [Toma]) -> Int { tomas.reduce(0) { $0 + $1.ml } }
+
+    static func hora(_ d: Date, zona: TimeZone) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_CL")
+        f.timeZone = zona
+        f.dateFormat = "HH:mm"
+        return f.string(from: d)
+    }
+
+    /// "2 h 15 min", "45 min".
+    static func hace(_ d: Date, ahora: Date = .now) -> String {
+        let min = max(0, Int(ahora.timeIntervalSince(d) / 60))
+        if min < 60 { return "\(min) min" }
+        let h = min / 60, m = min % 60
+        return m == 0 ? "\(h) h" : "\(h) h \(m) min"
+    }
+}

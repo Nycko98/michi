@@ -1,0 +1,126 @@
+import SwiftUI
+import WidgetKit
+
+@main
+struct MichiApp: App {
+    @State private var modelo = Modelo()
+    @Environment(\.scenePhase) private var fase
+
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                switch modelo.estado {
+                case .cargando: ProgressView()
+                case .sinSesion: LoginView()
+                case .listo: TomasView()
+                }
+            }
+            .environment(modelo)
+            .tint(Color.accentColor)
+            .task { await modelo.iniciar() }
+        }
+        .onChange(of: fase) { _, nueva in
+            if nueva == .active { Task { await modelo.recargar() } }
+            if nueva == .background { WidgetCenter.shared.reloadAllTimelines() }
+        }
+    }
+}
+
+/// Estado de la app: sesión, bebé y tomas. Sondea cada 15 s mientras está abierta (igual que la web).
+@Observable @MainActor
+final class Modelo {
+    enum Estado { case cargando, sinSesion, listo }
+
+    var estado: Estado = .cargando
+    var bebe: Bebe?
+    var tomas: [Toma] = []
+    var error: String?
+    private var sondeo: Task<Void, Never>?
+
+    func iniciar() async {
+        if let i = Instantanea.leer(), Llavero.token != nil {
+            bebe = i.bebe; tomas = i.tomas; estado = .listo
+        }
+        guard Llavero.token != nil else { estado = .sinSesion; return }
+        await recargar()
+        sondear()
+    }
+
+    func entrar(usuario: String, password: String) async throws {
+        try await API.compartida.login(usuario: usuario, password: password)
+        estado = .cargando
+        await recargar()
+        sondear()
+    }
+
+    func salir() async {
+        sondeo?.cancel()
+        await API.compartida.logout()
+        Instantanea.borrar()
+        bebe = nil; tomas = []; estado = .sinSesion
+    }
+
+    func recargar() async {
+        guard Llavero.token != nil else { estado = .sinSesion; return }
+        do {
+            guard let b = try await API.compartida.bebe() else {
+                error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
+            }
+            let t = try await API.compartida.tomas(bebeId: b.id)
+            bebe = b; tomas = t; error = nil; estado = .listo
+            Instantanea.guardar(bebe: b, tomas: t)
+        } catch ErrorAPI.sesionExpirada {
+            Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
+        } catch {
+            self.error = error.localizedDescription
+            if bebe != nil { estado = .listo } else if estado == .cargando { estado = .sinSesion }
+        }
+    }
+
+    private func sondear() {
+        sondeo?.cancel()
+        sondeo = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                await self?.recargar()
+            }
+        }
+    }
+
+    // MARK: Tomas
+
+    var deHoy: [Toma] { bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
+    var totalHoy: Int { Dia.total(deHoy) }
+
+    func guardar(id: String?, en: Date, ml: Int, aprox: Bool) async throws {
+        guard let b = bebe else { return }
+        let nueva = id == nil
+        let tid = id ?? UUID().uuidString.lowercased()
+        // Optimista: se ve al tiro, y se corrige con la respuesta del servidor.
+        let previa = tomas
+        tomas.removeAll { $0.id == tid }
+        tomas.append(Toma(id: tid, tomadaEn: en, ml: ml, aprox: aprox, registradoPor: nil))
+        do {
+            let t = try await API.compartida.guardarToma(bebeId: b.id, id: tid, en: en, ml: ml, aprox: aprox, nueva: nueva)
+            tomas.removeAll { $0.id == tid }
+            tomas.append(t)
+            Instantanea.guardar(bebe: b, tomas: tomas)
+        } catch {
+            tomas = previa
+            throw error
+        }
+    }
+
+    func borrar(_ t: Toma) async throws {
+        guard let b = bebe else { return }
+        let previa = tomas
+        tomas.removeAll { $0.id == t.id }
+        do {
+            try await API.compartida.borrarToma(bebeId: b.id, id: t.id)
+            Instantanea.guardar(bebe: b, tomas: tomas)
+        } catch {
+            tomas = previa
+            throw error
+        }
+    }
+}

@@ -18,15 +18,23 @@ export async function borrarToken() {
   (await cookies()).delete(COOKIE);
 }
 
+/** Token de la app nativa: `Authorization: Bearer <token>`. */
+async function tokenBearer() {
+  const h = (await headers()).get("authorization") ?? "";
+  const m = /^Bearer ([A-Za-z0-9_\-.~+/=]{20,200})$/.exec(h);
+  return m ? m[1] : null;
+}
+
 export async function tokenActual() {
-  return (await cookies()).get(COOKIE)?.value ?? null;
+  return (await tokenBearer()) ?? (await cookies()).get(COOKIE)?.value ?? null;
 }
 
 export async function sesionActual(): Promise<Sesion | null> {
-  const token = await tokenActual();
+  const bearer = await tokenBearer();
+  const token = bearer ?? (await cookies()).get(COOKIE)?.value ?? null;
   if (!token) return null;
   const s = await rpc<Sesion | null>("lechitas_sesion", { p_token: token });
-  if (s) await guardarToken(token); // renueva la cookie: la sesión dura mientras se use
+  if (s && !bearer) await guardarToken(token); // renueva la cookie: la sesión dura mientras se use
   return s;
 }
 
@@ -42,6 +50,9 @@ export async function exigirSesion(): Promise<Sesion> {
 export async function dispositivo() {
   const h = await headers();
   const ua = h.get("user-agent") ?? "";
+  const app = /MichiApp-iOS/.test(ua) ? "App iPhone" : /MichiApp-Android/.test(ua) ? "App Android" : null;
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
+  if (app) return { p_dispositivo: app, p_ip: ip };
   const so = /iPhone/.test(ua)
     ? "iPhone"
     : /iPad/.test(ua)
@@ -63,7 +74,6 @@ export async function dispositivo() {
           : /Safari/.test(ua)
             ? "Safari"
             : "";
-  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
   return { p_dispositivo: [so, nav].filter(Boolean).join(" · "), p_ip: ip };
 }
 

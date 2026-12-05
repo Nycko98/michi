@@ -1,0 +1,5 @@
+Michi.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
