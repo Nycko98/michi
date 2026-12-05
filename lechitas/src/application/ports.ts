@@ -15,6 +15,8 @@ import type {
 
 export type Miembro = { id: string; nombre: string };
 export type BebeFamilia = Bebe & { miembros: Miembro[]; avisoTomasHoras: number; avisoTurno: number };
+export type ItemBolso = { id: string; texto: string; marcado: boolean; marcadoPor: string | null };
+export type AccionBolso = "marcar" | "desmarcar" | "agregar" | "renombrar" | "borrar" | "reiniciar";
 export type DatosToma = { id: string; tomadaEn: Date; ml: number; aprox: boolean };
 export type Suplemento = {
   id: string;
@@ -67,6 +69,8 @@ export interface LechitasRepositorio {
   terminarActividad(bebeId: string, en: Date): Promise<void>;
   guardarActividad(bebeId: string, a: { id?: string; tipo: TipoActividad; inicio: Date; fin: Date | null; nota: string }): Promise<void>;
   borrarActividad(bebeId: string, id: string): Promise<void>;
+  bolso(bebeId: string): Promise<ItemBolso[]>;
+  accionBolso(bebeId: string, accion: AccionBolso, id?: string, texto?: string): Promise<void>;
   cambiarMiNombre(nombre: string): Promise<void>;
 }
 

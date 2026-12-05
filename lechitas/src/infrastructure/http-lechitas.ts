@@ -289,6 +289,13 @@ export const httpLechitas: LechitasRepositorio = {
   async borrarActividad(bebeId, id) {
     await api(`/api/datos/actividades?bebe=${bebeId}&id=${id}`, enviar("DELETE"));
   },
+  async bolso(bebeId) {
+    const f = await api<{ id: string; texto: string; marcado: boolean; marcado_por: string | null }[]>(`/api/datos/bolso?bebe=${bebeId}`);
+    return f.map((x) => ({ id: x.id, texto: x.texto, marcado: x.marcado, marcadoPor: x.marcado_por }));
+  },
+  async accionBolso(bebeId, accion, id, texto) {
+    await api("/api/datos/bolso", enviar("POST", { bebeId, accion, id, texto }));
+  },
   async cambiarMiNombre(nombre) {
     await api("/api/datos/nombre", enviar("POST", { nombre }));
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
+import { Backpack, Baby, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLechitas, useSesion } from "@/application/use-lechitas";
@@ -35,13 +35,14 @@ import { Hitos } from "./hitos";
 import { Salud } from "./salud";
 import { Sueno } from "./sueno";
 import { Juegos } from "./juegos";
+import { Bolso } from "./bolso";
 import { ComparacionDia } from "./comparacion";
 
-export function LechitasApp() {
+export function LechitasApp({ tabInicial }: { tabInicial?: Tab }) {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
   if (estado === "cargando") return <Centro>Cargando…</Centro>;
   if (estado === "fuera" || !yo) return <Login onEntrar={refrescar} />;
-  return <Registro yo={yo} onSalir={salir} onExpirada={expirada} onCambios={refrescar} />;
+  return <Registro yo={yo} onSalir={salir} onExpirada={expirada} onCambios={refrescar} tabInicial={tabInicial} />;
 }
 
 function Centro({ children }: { children: React.ReactNode }) {
@@ -57,9 +58,9 @@ function useAhora() {
   return ahora;
 }
 
-type RegistroProps = { yo: Yo; onSalir: () => void; onExpirada: () => void; onCambios: () => void };
+type RegistroProps = { yo: Yo; onSalir: () => void; onExpirada: () => void; onCambios: () => void; tabInicial?: Tab };
 
-function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
+function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroProps) {
   const l = useLechitas(onExpirada);
   const ahora = useAhora();
   const tz = l.bebe?.zonaHoraria ?? "America/Santiago";
@@ -73,12 +74,12 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
   const [editando, setEditando] = useState<Toma | null>(null);
   const [ajustes, setAjustes] = useState(false);
   const [diasVisibles, setDiasVisibles] = useState(7);
-  const [tab, setTab] = useState<Tab>(leerTab);
+  const [tab, setTab] = useState<Tab>(() => tabInicial ?? leerTab());
   const cambiarTab = (t: Tab) => {
     setTab(t);
     window.scrollTo({ top: 0 });
     try {
-      localStorage.setItem("michi-tab", t);
+      if (t !== "bolso") localStorage.setItem("michi-tab", t);
     } catch {}
   };
   const ultimaToma = l.tomas.reduce<Toma | undefined>((a, t) => (!a || t.tomadaEn > a.tomadaEn ? t : a), undefined);
@@ -184,6 +185,15 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
               )}
             </>
           )}
+          <Button
+            variant={tab === "bolso" ? "default" : "ghost"}
+            size="icon"
+            className="rounded-full"
+            aria-label="Bolso de Michi"
+            onClick={() => cambiarTab(tab === "bolso" ? leerTab() : "bolso")}
+          >
+            <Backpack />
+          </Button>
           <Button variant="ghost" size="icon" className="rounded-full" aria-label="Ajustes" onClick={() => setAjustes(true)}>
             <Settings />
           </Button>
@@ -216,6 +226,8 @@ function Registro({ yo, onSalir, onExpirada, onCambios }: RegistroProps) {
       )}
 
       {tab === "sueno" && <Sueno hoy={hoy} tz={tz} suenos={l.suenos} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.sueno} />}
+
+      {tab === "bolso" && <Bolso bebeId={bebe.id} nombreBebe={bebe.nombre} onExpirada={onExpirada} />}
 
       {tab === "juegos" && (
         <Juegos hoy={hoy} tz={tz} actividades={l.actividades} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.juego} />
@@ -328,7 +340,7 @@ const minutoDelDia = (hhmm: string) => {
   return h * 60 + m;
 };
 
-type Tab = "tomas" | "panales" | "sueno" | "juegos" | "salud" | "hitos";
+export type Tab = "tomas" | "panales" | "sueno" | "juegos" | "salud" | "hitos" | "bolso";
 const PESTANAS: { id: Tab; texto: string; Icono: typeof Milk }[] = [
   { id: "tomas", texto: "Tomas", Icono: Milk },
   { id: "panales", texto: "Pañales", Icono: Baby },
@@ -342,6 +354,7 @@ const TITULOS: Record<Tab, (n: string) => string> = {
   panales: () => "Pañales",
   sueno: () => "Sueño",
   juegos: () => "Juegos",
+  bolso: (n) => `Bolso de ${n}`,
   salud: (n) => `Salud de ${n}`,
   hitos: (n) => `Hitos de ${n}`,
 };

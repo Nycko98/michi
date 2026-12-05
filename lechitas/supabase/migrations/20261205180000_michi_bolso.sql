@@ -1,0 +1,3 @@
+-- Michi: lista del bolso. Tabla lechitas_bolso (texto, orden, marcado, marcado_por/en) con 15 ítems iniciales.
+-- lechitas_bolso_listar y lechitas_bolso_accion (marcar, desmarcar, agregar, renombrar, borrar, reiniciar).
+-- Cuerpo completo aplicado en Supabase como migración "michi_bolso".
