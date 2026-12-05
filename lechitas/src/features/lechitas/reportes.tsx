@@ -26,7 +26,7 @@ export function Reportes({
     () => (modo === "mes" && nacimiento ? mesDeVida(hoy, nacimiento, offset) : semanaDe(hoy, offset)),
     [modo, hoy, nacimiento, offset],
   );
-  const r = useMemo(() => reporte(periodo, porDia, meta), [periodo, porDia, meta]);
+  const r = useMemo(() => reporte(periodo, porDia, meta, hoy), [periodo, porDia, meta, hoy]);
   const [copiado, setCopiado] = useState<string | null>(null);
 
   const copiar = async () => {
@@ -36,7 +36,7 @@ export function Reportes({
         ? `Promedio diario: ${r.promedio} ml · Días con meta (${meta} ml): ${r.diasConMeta} de ${r.diasConRegistro} · Total: ${r.total} ml · Tomas: ${r.tomas} (${r.mlPorToma} ml promedio)`
         : "Sin tomas anotadas.",
       ...periodo.dias
-        .filter((d) => porDia.get(d)?.length)
+        .filter((d) => d < hoy && porDia.get(d)?.length)
         .map((d) => `${etiquetaCorta(d)}: ${totalMl(porDia.get(d))} ml (${porDia.get(d)!.length} tomas)`),
     ].join("\n");
     try {
@@ -118,7 +118,8 @@ export function Reportes({
       ) : (
         <p className="py-2 text-muted-foreground">Sin tomas anotadas en este periodo.</p>
       )}
-      <BarrasDias dias={periodo.dias.filter((d) => d <= hoy).reverse()} porDia={porDia} meta={meta} hoy={hoy} />
+      {periodo.dias.includes(hoy) && <p className="mb-1 text-xs text-muted-foreground">No incluye hoy, porque el día aún no termina.</p>}
+      <BarrasDias dias={periodo.dias.filter((d) => d < hoy).reverse()} porDia={porDia} meta={meta} hoy={hoy} />
       <Button variant="secondary" className="mt-3 rounded-full" onClick={copiar}>
         <Copy /> {copiado ?? "Copiar reporte"}
       </Button>

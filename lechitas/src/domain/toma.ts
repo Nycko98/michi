@@ -157,8 +157,9 @@ export type Reporte = {
   min: { dia: string; ml: number } | null;
 };
 
-export function reporte(periodo: Periodo, porDia: Map<string, Toma[]>, meta: number): Reporte {
-  const con = periodo.dias.filter((d) => (porDia.get(d)?.length ?? 0) > 0);
+/** Resumen de un periodo. Excluye `hasta` y los días posteriores (el día en curso está incompleto). */
+export function reporte(periodo: Periodo, porDia: Map<string, Toma[]>, meta: number, hasta?: string): Reporte {
+  const con = periodo.dias.filter((d) => (!hasta || d < hasta) && (porDia.get(d)?.length ?? 0) > 0);
   const tots = con.map((d) => ({ dia: d, ml: totalMl(porDia.get(d)) }));
   const total = tots.reduce((s, x) => s + x.ml, 0);
   const tomas = con.reduce((s, d) => s + (porDia.get(d)?.length ?? 0), 0);
