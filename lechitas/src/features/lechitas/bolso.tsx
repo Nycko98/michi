@@ -83,7 +83,7 @@ export function Bolso({ bebeId, nombreBebe, onExpirada }: { bebeId: string; nomb
         {items.map((x) =>
           renombrar?.id === x.id ? (
             <li key={x.id} className="flex gap-2">
-              <Input autoFocus value={renombrar.texto} maxLength={60} onChange={(e) => setRenombrar({ id: x.id, texto: e.target.value })} />
+              <Input value={renombrar.texto} maxLength={60} onChange={(e) => setRenombrar({ id: x.id, texto: e.target.value })} />
               <Button size="icon" aria-label="Guardar" onClick={() => (accion("renombrar", x.id, renombrar.texto), setRenombrar(null))}>
                 <Check />
               </Button>
