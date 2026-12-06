@@ -128,7 +128,7 @@ export function Panales({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Label htmlFor="hora-panal">Hora</Label>
           <Input id="hora-panal" type="time" value={hora} onChange={(e) => setHoraManual(e.target.value)} className="flex-1" />
         </div>

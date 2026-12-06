@@ -71,7 +71,7 @@ export function Teclado({
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <Label htmlFor="hora">Hora</Label>
         <Input id="hora" type="time" value={hora} onChange={(e) => onHora(e.target.value)} className="flex-1" />
         <button

@@ -314,7 +314,7 @@ function Form({
         <Label htmlFor="s-dia">Día en que se durmió</Label>
         <Input id="s-dia" type="date" value={diaIni} onChange={(e) => setDiaIni(e.target.value)} />
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="s-ini">Se durmió</Label>
           <Input id="s-ini" type="time" value={horaIni} onChange={(e) => setHoraIni(e.target.value)} />

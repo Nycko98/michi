@@ -314,7 +314,7 @@ function EtapaVacunas({
             </div>
           ))}
           {pendientes.length > 0 && (
-            <div className="mt-1 flex items-end gap-2">
+            <div className="mt-1 flex items-end gap-3">
               <label className="grid flex-1 gap-1 text-xs font-bold text-muted-foreground">
                 Fecha en que se las pusieron
                 <Input type="date" max={hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} />
@@ -543,7 +543,7 @@ function FormVacunaExtra({
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="vx-fecha">{v.puesta ? "Fecha" : "Para el"}</Label>
           <Input id="vx-fecha" type="date" value={v.fecha} onChange={(e) => set({ fecha: e.target.value })} />
@@ -648,7 +648,7 @@ function FormCita({
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="c-dia">Día</Label>
           <Input id="c-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
@@ -765,7 +765,7 @@ function FormMedicion({
         <Label htmlFor="m-fecha">Fecha</Label>
         <Input id="m-fecha" type="date" max={hoy} min={nacimiento ?? undefined} value={fecha} onChange={(e) => setFecha(e.target.value)} />
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="m-peso">Peso (kg)</Label>
           <Input id="m-peso" inputMode="decimal" placeholder="5,8" value={peso} onChange={(e) => setPeso(e.target.value)} />

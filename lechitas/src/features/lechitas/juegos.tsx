@@ -421,7 +421,7 @@ function Form({
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="a-dia">Día</Label>
           <Input id="a-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value)} className="px-2 text-sm" />

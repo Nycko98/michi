@@ -348,7 +348,7 @@ function BotonIcono({ etiqueta, onClick }: { etiqueta: string; onClick: () => vo
 
 function CamposSuplemento({ d, set }: { d: DatosSuplemento; set: (d: DatosSuplemento) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-3">
       <Input
         aria-label="Nombre"
         placeholder="Nombre"

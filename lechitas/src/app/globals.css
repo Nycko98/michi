@@ -95,3 +95,22 @@
     overflow-x: clip;
   }
 }
+
+/* iOS Safari da a los campos de fecha/hora un ancho mínimo propio que se sale de la columna
+   y se monta sobre el campo vecino. Sin apariencia nativa respetan el ancho (el selector sigue abriéndose). */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  max-width: 100%;
+  line-height: 3rem;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+input::-webkit-datetime-edit {
+  padding: 0;
+}
