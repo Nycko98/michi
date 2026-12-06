@@ -26,7 +26,21 @@ export type ResumenDia = {
   juegos: { tipo: string; n: number; min: number }[];
   suplementos: { nombre: string; dado: boolean; por: string | null; en: string | null }[];
   hitos: string[];
-  miembros: { id: string; nombre: string; tomas: number; ml: number; panales: number; suenos: number; juegos: number; dosis: number }[];
+  miembros: {
+    id: string;
+    nombre: string;
+    tomas: number;
+    ml: number;
+    panales: number;
+    cacas: number;
+    suenos: number;
+    suenoMin: number;
+    juegos: number;
+    actividades: { tipo: string; n: number; min: number }[];
+    dosis: number;
+    suplementos: string[];
+    hitos: string[];
+  }[];
 };
 export type ItemBolso = { id: string; texto: string; marcado: boolean; marcadoPor: string | null };
 export type AccionBolso = "marcar" | "desmarcar" | "agregar" | "renombrar" | "borrar" | "reiniciar";

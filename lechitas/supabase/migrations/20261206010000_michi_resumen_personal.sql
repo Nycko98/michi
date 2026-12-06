@@ -1,0 +1,5 @@
+-- Michi: resumen del día personalizado.
+-- private.lechitas_resumen: cada miembro trae cacas, sueno_min, actividades por tipo, suplementos e hitos que anotó.
+-- private.lechitas_avisos_resumen: un aviso por miembro ("Tu día con <bebé>, <nombre>") solo a sus suscripciones,
+-- con lo que hizo y una línea de total del día. Clave resumen:<bebe>:<dia>:<usuario>.
+-- Cuerpo completo aplicado en Supabase como migración "michi_resumen_personal".

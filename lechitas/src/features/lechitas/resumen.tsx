@@ -15,6 +15,7 @@ export function Resumen({
   tz,
   esHoy,
   nombreBebe,
+  yoId,
   onExpirada,
 }: {
   bebeId: string;
@@ -22,6 +23,7 @@ export function Resumen({
   tz: string;
   esHoy: boolean;
   nombreBebe: string;
+  yoId: string;
   onExpirada: () => void;
 }) {
   const [r, setR] = useState<ResumenDia | null>(null);
@@ -58,11 +60,14 @@ export function Resumen({
     { emoji: "🧸", valor: minJuegos ? duracion(minJuegos) : "–", texto: "de juegos" },
   ];
 
+  const yo = r.miembros.find((m) => m.id === yoId);
+  const otros = r.miembros.filter((m) => m.id !== yoId);
+
   return (
     <div className="grid gap-5">
-      <p className="text-muted-foreground">
-        {esHoy ? `Lo que va del día de ${nombreBebe}.` : `Así fue el día de ${nombreBebe}.`}
-      </p>
+      {yo && <MiDia m={yo} nombreBebe={nombreBebe} esHoy={esHoy} info={info} />}
+
+      <h2 className="-mb-2 text-xl font-black">{esHoy ? `Lo que va del día de ${nombreBebe}` : `El día de ${nombreBebe}`}</h2>
 
       <div className="grid grid-cols-2 gap-2">
         {tarjetas.map((t) => (
@@ -124,9 +129,9 @@ export function Resumen({
       )}
 
       <section>
-        <h2 className="mb-2 text-xl font-black">Quién anotó qué</h2>
+        <h2 className="mb-2 text-xl font-black">{otros.length === 1 ? `Lo que hizo ${otros[0].nombre}` : "Lo que hizo cada uno"}</h2>
         <div className="grid gap-2">
-          {r.miembros.map((m) => (
+          {otros.map((m) => (
             <div key={m.id} className="rounded-2xl border bg-card p-3">
               <div className="mb-1.5 font-black">{m.nombre}</div>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
@@ -149,5 +154,50 @@ function Dato({ n, texto }: { n: number; texto: string }) {
     <span className={cn(n === 0 && "text-muted-foreground")}>
       <b className="text-base font-black tabular-nums">{n}</b> {texto}
     </span>
+  );
+}
+
+/** Lo que hizo quien está mirando, en frases. */
+function MiDia({
+  m,
+  nombreBebe,
+  esHoy,
+  info,
+}: {
+  m: ResumenDia["miembros"][number];
+  nombreBebe: string;
+  esHoy: boolean;
+  info: (t: string) => { emoji: string; texto: string } | undefined;
+}) {
+  const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const lineas: { emoji: string; texto: string }[] = [];
+  if (m.tomas) lineas.push({ emoji: "🍼", texto: `Le diste ${plural(m.tomas, "toma", "tomas")} · ${m.ml} ml` });
+  if (m.panales)
+    lineas.push({ emoji: "🧷", texto: `Cambiaste ${plural(m.panales, "pañal", "pañales")}${m.cacas ? ` · ${m.cacas} con caca` : ""}` });
+  if (m.suenos)
+    lineas.push({ emoji: "😴", texto: `La hiciste dormir ${plural(m.suenos, "vez", "veces")}${m.suenoMin ? ` · ${duracion(m.suenoMin)}` : ""}` });
+  for (const a of m.actividades)
+    lineas.push({ emoji: info(a.tipo)?.emoji ?? "🧸", texto: `${info(a.tipo)?.texto ?? a.tipo} · ${duracion(a.min)}` });
+  if (m.suplementos.length) lineas.push({ emoji: "💧", texto: `Le diste ${m.suplementos.join(", ")}` });
+  for (const h of m.hitos) lineas.push({ emoji: "⭐", texto: h });
+
+  return (
+    <section className="rounded-[28px] bg-primary/10 p-4">
+      <h2 className="mb-2 text-xl font-black">
+        {esHoy ? "Tu día" : "Lo que hiciste"} con {nombreBebe}, {m.nombre}
+      </h2>
+      {lineas.length ? (
+        <ul className="grid gap-1.5">
+          {lineas.map((l) => (
+            <li key={l.texto} className="flex gap-2 text-[15px] font-bold">
+              <span aria-hidden>{l.emoji}</span>
+              {l.texto}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">{esHoy ? "Todavía no anotas nada hoy." : "Ese día no anotaste nada."}</p>
+      )}
+    </section>
   );
 }

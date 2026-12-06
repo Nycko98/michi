@@ -122,8 +122,12 @@ export const httpLechitas: LechitasRepositorio = {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, resumenHora: hora }));
   },
   async resumen(bebeId, dia) {
-    const r = await api<ResumenDia & { meta_ml: number }>(`/api/datos/resumen?bebe=${bebeId}&dia=${dia}`);
-    return { ...r, metaMl: r.meta_ml };
+    type Fila = Omit<ResumenDia, "metaMl" | "miembros"> & {
+      meta_ml: number;
+      miembros: (Omit<ResumenDia["miembros"][number], "suenoMin"> & { sueno_min: number })[];
+    };
+    const r = await api<Fila>(`/api/datos/resumen?bebe=${bebeId}&dia=${dia}`);
+    return { ...r, metaMl: r.meta_ml, miembros: r.miembros.map((m) => ({ ...m, suenoMin: m.sueno_min ?? 0 })) };
   },
   async cambiarLimitePantalla(bebeId, min) {
     await api("/api/datos/bebe", enviar("PATCH", { bebeId, limitePantalla: min }));

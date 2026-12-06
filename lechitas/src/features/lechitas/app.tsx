@@ -238,7 +238,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
       {tab === "sueno" && <Sueno hoy={hoy} tz={tz} suenos={l.suenos} nombreBebe={bebe.nombre} nombres={nombres} acciones={l.sueno} />}
 
       {tab === "resumen" && (
-        <Resumen bebeId={bebe.id} dia={dia} tz={tz} esHoy={esHoy} nombreBebe={bebe.nombre} onExpirada={onExpirada} />
+        <Resumen bebeId={bebe.id} dia={dia} tz={tz} esHoy={esHoy} nombreBebe={bebe.nombre} yoId={yo.id} onExpirada={onExpirada} />
       )}
 
       {tab === "bolso" && <Bolso bebeId={bebe.id} nombreBebe={bebe.nombre} onExpirada={onExpirada} />}
