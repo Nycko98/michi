@@ -56,6 +56,10 @@ export function Sueno({
 }) {
   const ahora = useReloj();
   const enCurso = suenos.find((s) => !s.fin) ?? null;
+  // Desde cuándo está despierta: el último "despertó" anotado.
+  const desperto = enCurso
+    ? null
+    : suenos.reduce<Date | null>((max, s) => (s.fin && (!max || s.fin > max) ? s.fin : max), null);
   const [horaManual, setHoraManual] = useState<string | null>(null);
   const hora = horaManual ?? horaDe(ahora, tz);
   const [ocupado, setOcupado] = useState(false);
@@ -113,7 +117,18 @@ export function Sueno({
             <>
               <Sun className="mx-auto mb-1 size-8 text-primary" />
               <div className="text-lg font-extrabold">{nombreBebe} está despierta</div>
-              <div className="text-sm text-muted-foreground">Hoy durmió {duracion(totHoy.total)}</div>
+              {desperto && (
+                <>
+                  <div className="text-5xl font-black tabular-nums">
+                    {duracion(Math.max(0, (ahora.getTime() - desperto.getTime()) / 60_000))}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    desde las {horaCorta(horaDe(desperto, tz))}
+                    {diaDe(desperto, tz) !== hoy && " de ayer"}
+                  </div>
+                </>
+              )}
+              <div className={cn("text-sm text-muted-foreground", desperto && "mt-1")}>Hoy durmió {duracion(totHoy.total)}</div>
             </>
           )}
         </div>
