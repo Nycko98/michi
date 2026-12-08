@@ -85,39 +85,53 @@ export function Salud({
   const programadas = vacunasExtra.filter((v) => !v.puesta).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const [medicion, setMedicion] = useState<(Omit<Medicion, "id"> & { id?: string }) | null>(null);
 
+  // Citas y vacunas juntas, de la más próxima a la más lejana (las atrasadas quedan arriba).
+  const pendientes: { clave: string; orden: string; icono: React.ReactNode; titulo: string; detalle: string; alerta?: boolean }[] = [
+    ...proximas.map((c) => {
+      const d = diaDe(c.fechaHora, tz);
+      const h = horaDe(c.fechaHora, tz);
+      return {
+        clave: `cita-${c.id}`,
+        orden: `${d}T${h}`,
+        icono: <CalendarClock className="size-5" />,
+        titulo: c.titulo,
+        detalle: `${fechaLarga(d)} a las ${horaCorta(h)} · ${enDias(diasHasta(hoy, d))}${c.lugar ? ` · ${c.lugar}` : ""}`,
+      };
+    }),
+    ...(siguiente
+      ? [
+          {
+            clave: `pni-${siguiente.meses}`,
+            orden: `${siguiente.fecha}T00:00`,
+            icono: <Syringe className="size-5" />,
+            titulo: `Vacunas de ${etapaVacuna(siguiente.meses).toLowerCase()}`,
+            detalle: `${fechaLarga(siguiente.fecha)} · ${enDias(diasHasta(hoy, siguiente.fecha))} · ${siguiente.vacunas
+              .filter((v) => !v.puestaEn)
+              .map((v) => v.nombre)
+              .join(", ")}`,
+            alerta: diasHasta(hoy, siguiente.fecha) < 0,
+          },
+        ]
+      : []),
+    ...programadas.map((v) => ({
+      clave: `vx-${v.id}`,
+      orden: `${v.fecha}T00:00`,
+      icono: <Syringe className="size-5" />,
+      titulo: `${v.nombre}${v.dosis ? ` · ${v.dosis}` : ""}`,
+      detalle: `${fechaLarga(v.fecha)} · ${enDias(diasHasta(hoy, v.fecha))} · complementaria`,
+      alerta: diasHasta(hoy, v.fecha) < 0,
+    })),
+  ].sort((a, b) => a.orden.localeCompare(b.orden));
+
   return (
     <div className="grid gap-6">
       {/* Próximo */}
       <section className="grid gap-2 rounded-[28px] bg-muted p-4 md:p-6">
         <h2 className="text-lg font-black">Próximamente</h2>
-        {proximas[0] && (
-          <Tarjeta
-            icono={<CalendarClock className="size-5" />}
-            titulo={proximas[0].titulo}
-            detalle={`${fechaLarga(diaDe(proximas[0].fechaHora, tz))} a las ${horaCorta(horaDe(proximas[0].fechaHora, tz))} · ${enDias(diasHasta(hoy, diaDe(proximas[0].fechaHora, tz)))}${proximas[0].lugar ? ` · ${proximas[0].lugar}` : ""}`}
-          />
-        )}
-        {siguiente && (
-          <Tarjeta
-            icono={<Syringe className="size-5" />}
-            titulo={`Vacunas de ${etapaVacuna(siguiente.meses).toLowerCase()}`}
-            detalle={`${fechaLarga(siguiente.fecha)} · ${enDias(diasHasta(hoy, siguiente.fecha))} · ${siguiente.vacunas
-              .filter((v) => !v.puestaEn)
-              .map((v) => v.nombre)
-              .join(", ")}`}
-            alerta={diasHasta(hoy, siguiente.fecha) < 0}
-          />
-        )}
-        {programadas.map((v) => (
-          <Tarjeta
-            key={v.id}
-            icono={<Syringe className="size-5" />}
-            titulo={`${v.nombre}${v.dosis ? ` · ${v.dosis}` : ""}`}
-            detalle={`${fechaLarga(v.fecha)} · ${enDias(diasHasta(hoy, v.fecha))} · complementaria`}
-            alerta={diasHasta(hoy, v.fecha) < 0}
-          />
+        {pendientes.map((p) => (
+          <Tarjeta key={p.clave} icono={p.icono} titulo={p.titulo} detalle={p.detalle} alerta={p.alerta} />
         ))}
-        {!proximas[0] && !siguiente && !programadas.length && <p className="text-muted-foreground">Nada pendiente.</p>}
+        {!pendientes.length && <p className="text-muted-foreground">Nada pendiente.</p>}
         <Button variant="secondary" onClick={() => setCita({ fechaHora: instanteDe(hoy, "10:00", tz), titulo: "", lugar: "", nota: "" })}>
           <Plus /> Agendar control o cita
         </Button>
