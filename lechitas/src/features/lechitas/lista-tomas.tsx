@@ -18,9 +18,11 @@ export function ListaTomas({
 }) {
   if (!tomas.length) return <p className="py-2 text-muted-foreground">Sin tomas anotadas este día.</p>;
   const total = totalMl(tomas);
+  // La más reciente arriba.
+  const ordenadas = [...tomas].sort((a, b) => b.tomadaEn.getTime() - a.tomadaEn.getTime());
   return (
     <ul>
-      {tomas.map((t) => {
+      {ordenadas.map((t) => {
         const quien = t.registradoPor ? nombres.get(t.registradoPor) : undefined;
         return (
           <li key={t.id} className="flex items-center gap-2 border-b border-border py-1.5">
