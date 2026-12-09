@@ -1,0 +1,2 @@
+-- Michi: tipos de actividad 'gorjeos' y 'estimulacion' (check de lechitas_actividades) y sus nombres en el resumen diario.
+-- Aplicado en Supabase como migración "michi_juegos_gorjeos_estimulacion".

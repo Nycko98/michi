@@ -453,7 +453,7 @@ export function compararDia(dia: string, porDia: Map<string, Toma[]>, tz: string
 
 /* ---------- juegos y actividades ---------- */
 
-export type TipoActividad = "tummy" | "gimnasio" | "lectura" | "musica" | "bano" | "paseo" | "piel" | "pantalla" | "otro";
+export type TipoActividad = "tummy" | "gimnasio" | "lectura" | "musica" | "bano" | "paseo" | "piel" | "gorjeos" | "estimulacion" | "pantalla" | "otro";
 export type Actividad = { id: string; tipo: TipoActividad; inicio: Date; fin: Date | null; nota: string; registradoPor: string | null };
 
 export const ACTIVIDADES: { id: TipoActividad; texto: string; emoji: string }[] = [
@@ -464,6 +464,8 @@ export const ACTIVIDADES: { id: TipoActividad; texto: string; emoji: string }[] 
   { id: "bano", texto: "Baño", emoji: "🛁" },
   { id: "paseo", texto: "Paseo", emoji: "🌳" },
   { id: "piel", texto: "Piel a piel", emoji: "🤱" },
+  { id: "gorjeos", texto: "Gorjeos", emoji: "🗣️" },
+  { id: "estimulacion", texto: "Estimulación", emoji: "🌈" },
   { id: "pantalla", texto: "Pantalla", emoji: "📺" },
   { id: "otro", texto: "Otro juego", emoji: "✨" },
 ];
