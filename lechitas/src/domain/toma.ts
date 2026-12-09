@@ -395,6 +395,14 @@ export function minutosSueno(suenos: Sueno[], dia: string, tz: string, ahora: Da
   return { total: Math.round(siesta + noche), siesta: Math.round(siesta), noche: Math.round(noche) };
 }
 
+/** Minutos despierta en un día: lo transcurrido del día (hasta ahora si es hoy) menos lo dormido. */
+export function minutosDespierta(suenos: Sueno[], dia: string, tz: string, ahora: Date) {
+  const desde = instanteDe(dia, "00:00", tz).getTime();
+  const hasta = Math.min(instanteDe(sumarDias(dia, 1), "00:00", tz).getTime(), ahora.getTime());
+  if (hasta <= desde) return 0;
+  return Math.max(0, Math.round((hasta - desde) / 60_000) - minutosSueno(suenos, dia, tz, ahora).total);
+}
+
 export function duracion(min: number) {
   const m = Math.max(0, Math.round(min));
   const h = Math.floor(m / 60);

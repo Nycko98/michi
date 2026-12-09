@@ -16,6 +16,7 @@ import {
   horaCorta,
   horaDe,
   instanteDe,
+  minutosDespierta,
   minutosSueno,
   sumarDias,
   suenosDelDia,
@@ -66,6 +67,7 @@ export function Sueno({
   const [editando, setEditando] = useState<{ id?: string; inicio: Date; fin: Date | null } | null>(null);
 
   const totHoy = minutosSueno(suenos, hoy, tz, ahora);
+  const despiertaHoy = minutosDespierta(suenos, hoy, tz, ahora);
   const deHoy = suenosDelDia(suenos, hoy, tz, ahora);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(hoy, -i));
   const maxDia = Math.max(60 * 14, ...dias.map((d) => minutosSueno(suenos, d, tz, ahora).total));
@@ -128,7 +130,7 @@ export function Sueno({
                   </div>
                 </>
               )}
-              <div className={cn("text-sm text-muted-foreground", desperto && "mt-1")}>Hoy durmió {duracion(totHoy.total)}</div>
+              <div className={cn("text-sm text-muted-foreground", desperto && "mt-1")}>Hoy durmió {duracion(totHoy.total)} · despierta {duracion(despiertaHoy)}</div>
             </>
           )}
         </div>
@@ -156,9 +158,10 @@ export function Sueno({
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <div className="grid grid-cols-2 gap-2 text-center">
         {[
-          ["Hoy en total", totHoy.total],
+          ["Dormida hoy", totHoy.total],
+          ["Despierta hoy", despiertaHoy],
           ["Siestas", totHoy.siesta],
           ["Noche", totHoy.noche],
         ].map(([t, m]) => (
