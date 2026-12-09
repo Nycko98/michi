@@ -1,0 +1,5 @@
+-- Michi: exámenes en Salud.
+-- Tabla lechitas_examenes (nombre, fecha, realizado|programado, resultado, nota); RLS sin políticas.
+-- RPC lechitas_examenes_listar / lechitas_examen_guardar / lechitas_examen_borrar.
+-- private.lechitas_avisos_examenes(): aviso 3 días antes y el mismo día (desde 10:00) de los programados,
+-- agregado a lechitas_avisos_pendientes. Cuerpo completo aplicado en Supabase como migración "michi_examenes".

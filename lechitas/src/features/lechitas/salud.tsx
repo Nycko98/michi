@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarClock, Check, ChevronDown, MapPin, Plus, Ruler, Syringe, Trash2 } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, FlaskConical, MapPin, Plus, Ruler, Syringe, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,6 +24,8 @@ import {
   type Vacuna,
   type VacunaExtra,
   VACUNAS_SUGERIDAS,
+  type Examen,
+  EXAMENES_SUGERIDOS,
 } from "@/domain/toma";
 
 type Acciones = {
@@ -34,7 +36,10 @@ type Acciones = {
   borrarCita: (id: string) => Promise<void>;
   guardarVacunaExtra: (v: Omit<VacunaExtra, "id" | "registradoPor"> & { id?: string }) => Promise<void>;
   borrarVacunaExtra: (id: string) => Promise<void>;
+  guardarExamen: (e: Omit<Examen, "id" | "registradoPor"> & { id?: string }) => Promise<void>;
+  borrarExamen: (id: string) => Promise<void>;
 };
+type BorradorExamen = Omit<Examen, "id" | "registradoPor"> & { id?: string };
 type BorradorVacuna = Omit<VacunaExtra, "id" | "registradoPor"> & { id?: string };
 
 const fechaLarga = (d: string) =>
@@ -61,6 +66,7 @@ export function Salud({
   mediciones,
   vacunas,
   vacunasExtra,
+  examenes,
   nombres,
   citas,
   acciones,
@@ -72,6 +78,7 @@ export function Salud({
   mediciones: Medicion[];
   vacunas: Vacuna[];
   vacunasExtra: VacunaExtra[];
+  examenes: Examen[];
   nombres: Map<string, string>;
   citas: Cita[];
   acciones: Acciones;
@@ -83,6 +90,7 @@ export function Salud({
   const [cita, setCita] = useState<(Omit<Cita, "id"> & { id?: string }) | null>(null);
   const [vacunaExtra, setVacunaExtra] = useState<BorradorVacuna | null>(null);
   const programadas = vacunasExtra.filter((v) => !v.puesta).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const [examen, setExamen] = useState<BorradorExamen | null>(null);
   const [medicion, setMedicion] = useState<(Omit<Medicion, "id"> & { id?: string }) | null>(null);
 
   // Citas y vacunas juntas, de la más próxima a la más lejana (las atrasadas quedan arriba).
@@ -121,6 +129,16 @@ export function Salud({
       detalle: `${fechaLarga(v.fecha)} · ${enDias(diasHasta(hoy, v.fecha))} · complementaria`,
       alerta: diasHasta(hoy, v.fecha) < 0,
     })),
+    ...examenes
+      .filter((e) => !e.realizado)
+      .map((e) => ({
+        clave: `ex-${e.id}`,
+        orden: `${e.fecha}T00:00`,
+        icono: <FlaskConical className="size-5" />,
+        titulo: e.nombre,
+        detalle: `${fechaLarga(e.fecha)} · ${enDias(diasHasta(hoy, e.fecha))} · examen`,
+        alerta: diasHasta(hoy, e.fecha) < 0,
+      })),
   ].sort((a, b) => a.orden.localeCompare(b.orden));
 
   return (
@@ -197,6 +215,49 @@ export function Salud({
         </Button>
       </section>
 
+      {/* Exámenes */}
+      <section>
+        <h2 className="mb-1 text-xl font-black">Exámenes</h2>
+        <p className="mb-3 text-sm text-muted-foreground">Ecografías, sangre, orina… con su resultado, o programados.</p>
+        {examenes.length > 0 && (
+          <ul className="mb-2 grid gap-2">
+            {examenes.map((e) => (
+              <li key={e.id}>
+                <button
+                  onClick={() => setExamen(e)}
+                  className="flex w-full cursor-pointer items-start gap-3 rounded-2xl bg-card p-3 text-left ring-1 ring-border"
+                >
+                  <span
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-full",
+                      e.realizado ? "bg-ok text-white" : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {e.realizado ? <Check className="size-5" /> : <FlaskConical className="size-5" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-black">{e.nombre}</span>
+                    <span className="block text-sm text-muted-foreground first-letter:uppercase">
+                      {e.realizado ? `Realizado el ${fechaLarga(e.fecha)}` : `Programado: ${fechaLarga(e.fecha)} · ${enDias(diasHasta(hoy, e.fecha))}`}
+                      {e.registradoPor && nombres.get(e.registradoPor) ? ` · ${nombres.get(e.registradoPor)}` : ""}
+                    </span>
+                    {e.resultado && (
+                      <span className="mt-1 block text-sm whitespace-pre-line">
+                        <b>Resultado:</b> {e.resultado}
+                      </span>
+                    )}
+                    {e.nota && <span className="mt-1 block text-sm whitespace-pre-line text-muted-foreground">{e.nota}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button variant="secondary" onClick={() => setExamen({ nombre: "", fecha: hoy, realizado: true, resultado: "", nota: "" })}>
+          <Plus /> Agregar examen
+        </Button>
+      </section>
+
       {/* Controles */}
       <section>
         <h2 className="mb-2 text-xl font-black">Controles y citas</h2>
@@ -241,6 +302,11 @@ export function Salud({
           {vacunaExtra && (
             <FormVacunaExtra key={vacunaExtra.id ?? "nueva"} inicial={vacunaExtra} hoy={hoy} onCerrar={() => setVacunaExtra(null)} acciones={acciones} />
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!examen} onOpenChange={(o) => !o && setExamen(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          {examen && <FormExamen key={examen.id ?? "nuevo"} inicial={examen} hoy={hoy} onCerrar={() => setExamen(null)} acciones={acciones} />}
         </DialogContent>
       </Dialog>
       <EditorCita cita={cita} tz={tz} onCerrar={() => setCita(null)} acciones={acciones} />
@@ -495,6 +561,113 @@ function Grafico({
 /* ---------- editores ---------- */
 
 const SUGERIDOS_CITA = ["Control niño sano", "Pediatra", "Vacunatorio", "Enfermera", "Nutricionista"];
+
+function FormExamen({
+  inicial,
+  hoy,
+  onCerrar,
+  acciones,
+}: {
+  inicial: BorradorExamen;
+  hoy: string;
+  onCerrar: () => void;
+  acciones: Acciones;
+}) {
+  const [e, setE] = useState(inicial);
+  const set = (c: Partial<BorradorExamen>) => setE((x) => ({ ...x, ...c }));
+  const guardar = async () => {
+    if (!e.nombre.trim()) return toast.error("Escribe qué examen es.");
+    if (e.realizado && e.fecha > hoy) return toast.error("Si ya se hizo, la fecha no puede ser futura.");
+    if (await intentar(() => acciones.guardarExamen(e), e.realizado ? "Examen registrado" : "Examen programado")) onCerrar();
+  };
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{inicial.id ? "Editar examen" : "Nuevo examen"}</DialogTitle>
+        <DialogDescription>Si lo programas, les avisamos 3 días antes y el mismo día.</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-1.5">
+        <Label htmlFor="ex-nombre">Examen</Label>
+        <Input id="ex-nombre" value={e.nombre} maxLength={80} onChange={(ev) => set({ nombre: ev.target.value })} placeholder="Ecografía de caderas" />
+        <div className="flex flex-wrap gap-1.5">
+          {EXAMENES_SUGERIDOS.map((n) => (
+            <button
+              key={n}
+              onClick={() => set({ nombre: n })}
+              className={cn(
+                "h-8 cursor-pointer rounded-full border px-3 text-xs font-extrabold",
+                e.nombre === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+              )}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Estado">
+        {[
+          { realizado: true, texto: "Ya se hizo" },
+          { realizado: false, texto: "Programar" },
+        ].map((o) => (
+          <button
+            key={o.texto}
+            role="radio"
+            aria-checked={e.realizado === o.realizado}
+            onClick={() => set({ realizado: o.realizado })}
+            className={cn(
+              "cursor-pointer rounded-lg py-1.5 text-sm font-extrabold",
+              e.realizado === o.realizado ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+            )}
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="ex-fecha">{e.realizado ? "Fecha" : "Para el"}</Label>
+        <Input id="ex-fecha" type="date" value={e.fecha} onChange={(ev) => set({ fecha: ev.target.value })} />
+      </div>
+      {e.realizado && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="ex-res">Resultado (opcional)</Label>
+          <textarea
+            id="ex-res"
+            rows={3}
+            maxLength={1000}
+            value={e.resultado}
+            onChange={(ev) => set({ resultado: ev.target.value })}
+            placeholder="Normal, valores, lo que dijo el doctor…"
+            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
+          />
+        </div>
+      )}
+      <div className="grid gap-1.5">
+        <Label htmlFor="ex-nota">Notas (opcional)</Label>
+        <textarea
+          id="ex-nota"
+          rows={2}
+          maxLength={300}
+          value={e.nota}
+          onChange={(ev) => set({ nota: ev.target.value })}
+          placeholder={e.realizado ? "Lugar, quién lo pidió…" : "Ayuno, orden médica, lugar…"}
+          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
+        />
+      </div>
+      <Button size="lg" onClick={guardar}>
+        Guardar
+      </Button>
+      {inicial.id && (
+        <Button
+          variant="ghost"
+          className="text-destructive"
+          onClick={async () => (await intentar(() => acciones.borrarExamen(inicial.id!), "Examen eliminado")) && onCerrar()}
+        >
+          <Trash2 /> Eliminar
+        </Button>
+      )}
+    </>
+  );
+}
 
 function FormVacunaExtra({
   inicial,

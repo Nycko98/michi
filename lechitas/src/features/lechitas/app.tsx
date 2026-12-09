@@ -260,6 +260,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
           mediciones={l.mediciones}
           vacunas={l.vacunas}
           vacunasExtra={l.vacunasExtra}
+          examenes={l.examenes}
           nombres={nombres}
           citas={l.citas}
           acciones={l.salud}

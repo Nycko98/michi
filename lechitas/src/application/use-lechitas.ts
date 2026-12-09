@@ -14,6 +14,7 @@ import {
   type Medicion,
   type Vacuna,
   type VacunaExtra,
+  type Examen,
   type DetalleCaca,
   type Hito,
   type Panal,
@@ -78,6 +79,7 @@ export function useLechitas(onExpirada: () => void) {
   const [vacunas, setVacunas] = useState<Vacuna[]>([]);
   const [citas, setCitas] = useState<Cita[]>([]);
   const [vacunasExtra, setVacunasExtra] = useState<VacunaExtra[]>([]);
+  const [examenes, setExamenes] = useState<Examen[]>([]);
   const [suenos, setSuenos] = useState<Sueno[]>([]);
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const ocupado = useRef(0); // evita que el polling pise cambios en curso
@@ -119,8 +121,9 @@ export function useLechitas(onExpirada: () => void) {
         repo.suenos(bebeId),
         repo.actividades(bebeId),
         repo.vacunasExtra(bebeId),
+        repo.examenes(bebeId),
       ])
-        .then(([ts, sups, pans, hs, meds, vacs, cits, sues, acts, vex]) => {
+        .then(([ts, sups, pans, hs, meds, vacs, cits, sues, acts, vex, exs]) => {
           if (!vivo || ocupado.current > 0) return;
           setTomas(ts);
           setSuplementos(sups);
@@ -132,6 +135,7 @@ export function useLechitas(onExpirada: () => void) {
           setSuenos(sues);
           setActividades(acts);
           setVacunasExtra(vex);
+          setExamenes(exs);
           setSincronizado(true);
           setError(null);
         })
@@ -386,6 +390,7 @@ export function useLechitas(onExpirada: () => void) {
   );
   const recMed = useCallback(async (id: string) => setMediciones(await repo.mediciones(id)), []);
   const recVac = useCallback(async (id: string) => setVacunas(await repo.vacunas(id)), []);
+  const recEx = useCallback(async (id: string) => setExamenes(await repo.examenes(id)), []);
   const recVex = useCallback(async (id: string) => setVacunasExtra(await repo.vacunasExtra(id)), []);
   const recCit = useCallback(async (id: string) => setCitas(await repo.citas(id)), []);
   const salud = useMemo(
@@ -395,10 +400,12 @@ export function useLechitas(onExpirada: () => void) {
       marcarVacunas: conRecarga(repo.marcarVacunas, recVac),
       guardarVacunaExtra: conRecarga(repo.guardarVacunaExtra, recVex),
       borrarVacunaExtra: conRecarga(repo.borrarVacunaExtra, recVex),
+      guardarExamen: conRecarga(repo.guardarExamen, recEx),
+      borrarExamen: conRecarga(repo.borrarExamen, recEx),
       guardarCita: conRecarga(repo.guardarCita, recCit),
       borrarCita: conRecarga(repo.borrarCita, recCit),
     }),
-    [conRecarga, recMed, recVac, recVex, recCit],
+    [conRecarga, recMed, recVac, recVex, recEx, recCit],
   );
 
   const recargarSuenos = useCallback(async () => {
@@ -467,6 +474,7 @@ export function useLechitas(onExpirada: () => void) {
     mediciones,
     vacunas,
     vacunasExtra,
+    examenes,
     citas,
     salud,
     suenos,

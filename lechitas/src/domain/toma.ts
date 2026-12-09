@@ -341,6 +341,10 @@ export type Vacuna = {
 export type VacunaExtra = { id: string; nombre: string; dosis: string; fecha: string; puesta: boolean; nota: string; registradoPor: string | null };
 export const VACUNAS_SUGERIDAS = ["Meningococo B", "Rotavirus", "Influenza", "Varicela", "Hepatitis A", "COVID-19", "Nirsevimab (VRS)"];
 
+/** Examen médico. `realizado: false` = programado para `fecha`. */
+export type Examen = { id: string; nombre: string; fecha: string; realizado: boolean; resultado: string; nota: string; registradoPor: string | null };
+export const EXAMENES_SUGERIDOS = ["Ecografía de caderas", "Radiografía de pelvis", "Hemograma", "Examen de orina", "Screening auditivo", "Ecografía cerebral", "Ferritina"];
+
 export type Cita = { id: string; fechaHora: Date; titulo: string; lugar: string; nota: string };
 
 export const formatoPeso = (g: number) =>
