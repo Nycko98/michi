@@ -88,11 +88,13 @@ Generado con **XcodeGen** (`ios/project.yml`). El `.xcodeproj` no se versiona: s
   - `TomasView.swift`: anillo de progreso hacia la meta, lista de hoy, editor con cantidades rápidas, stepper, hora y "aprox".
   - `AtajosMichi.swift`: frases de Siri.
   - Assets (el ícono está vacío).
-- `Widget/`: **vacío, falta hacerlo** (ver próximos pasos).
+- `Widget/MichiWidget.swift`: widget pequeño, mediano (con botones +60/+90/+120 que usan `RegistrarTomaIntent`) y de pantalla bloqueada. Lee `Instantanea` y refresca cada ~15 min.
 
 Bundle IDs: `cl.nycko.michi` (app) y `cl.nycko.michi.widget`. iOS 17+. Solo vertical.
 
 ## Cómo abrirlo en el Mac
+
+Guía completa paso a paso (con explicaciones, errores comunes y flujo de trabajo): [`ios/GUIA_XCODE.md`](ios/GUIA_XCODE.md).
 
 1. Xcode 16 o más nuevo (App Store). Después: `xcode-select --install`.
 2. `brew install xcodegen`
