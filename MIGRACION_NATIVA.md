@@ -132,7 +132,9 @@ Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass
    - Sueño: barras por día de noche más siestas.
    - Juegos: tummy time y pantalla por día, esta última con su límite.
    - Salud: curva de peso, talla y cabeza con bandas OMS (tablas reales, no ilustrativas).
-6. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
+6. **Inicio = "Hoy con Michi"** (propuesta 1, elegida por Nico): fecha y título, aviso para activar notificaciones, tarjeta rosada de leche con anillo y %, botón "Anotar toma", 4 tarjetas (último pañal, despierta hace, BioGaia, juegos), próximo evento y un adelanto de **"El día de Michi"**.
+   - "El día de Michi" es la línea de tiempo del día con todos los registros (tomas, pañales, sueño, juegos, suplementos), filtros por tipo, navegación por días y compartir.
+7. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
 
 Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplicar el fondo y los colores de `Tema.swift` a todas las vistas.
 
