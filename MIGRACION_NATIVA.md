@@ -124,7 +124,15 @@ Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass
    - En las maquetas, todo logo es este.
 3. **Anotar una toma = la calculadora de la web** (teclado numérico + cantidades rápidas 30–130 + hora + aproximada). Nada de cantidades fijas tipo "Repetir 90 ml": Michi toma distinto cada vez.
 4. **Colores** iguales a la web: `ios/App/Tema.swift` (michiPrimario, michiOk, michiFondo, michiTexto, michiTenue, michiBorde, michiSuave). Más adelante, los temas de la web (Lavanda, Menta, Cielo, Durazno, Grafito).
-5. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
+5. **Gráficos = los de la web, con Swift Charts** (maquetas "Tomas · gráficos" y "Gráficos: Sueño, Juegos y Crecimiento"):
+   - Tomas, debajo de la calculadora:
+     - **Hoy vs ayer**: leche acumulada por hora; hoy en línea rosada, ayer punteado y promedio de 7 días en gris, con la meta como línea verde (`comparacion.tsx`).
+     - **Últimos días**: barras horizontales con la marca de la meta, verdes si se cumplió (`barras-dias.tsx`).
+     - **Reportes**: Semana / Mes de vida (`reportes.tsx`).
+   - Sueño: barras por día de noche más siestas.
+   - Juegos: tummy time y pantalla por día, esta última con su límite.
+   - Salud: curva de peso, talla y cabeza con bandas OMS (tablas reales, no ilustrativas).
+6. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
 
 Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplicar el fondo y los colores de `Tema.swift` a todas las vistas.
 
