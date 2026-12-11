@@ -345,6 +345,28 @@ export const VACUNAS_SUGERIDAS = ["Meningococo B", "Rotavirus", "Influenza", "Va
 export type Examen = { id: string; nombre: string; fecha: string; realizado: boolean; resultado: string; nota: string; registradoPor: string | null };
 export const EXAMENES_SUGERIDOS = ["Ecografía de caderas", "Radiografía de pelvis", "Hemograma", "Examen de orina", "Screening auditivo", "Ecografía cerebral", "Ferritina"];
 
+/** Entrada del diario: qué pasó (un llanto, una noche difícil…) y qué funcionó. */
+export type EntradaDiario = {
+  id: string;
+  fecha: string;
+  hora: string | null;
+  etiquetas: string[];
+  quePaso: string;
+  queFunciono: string;
+  registradoPor: string | null;
+};
+export const ETIQUETAS_DIARIO = [
+  { id: "llanto", texto: "Llanto" },
+  { id: "colicos", texto: "Cólicos" },
+  { id: "gases", texto: "Gases" },
+  { id: "sueno", texto: "Sueño" },
+  { id: "alimentacion", texto: "Alimentación" },
+  { id: "piel", texto: "Piel" },
+  { id: "fiebre", texto: "Fiebre" },
+  { id: "animo", texto: "Ánimo" },
+  { id: "otro", texto: "Otro" },
+] as const;
+
 export type Cita = { id: string; fechaHora: Date; titulo: string; lugar: string; nota: string };
 
 export const formatoPeso = (g: number) =>

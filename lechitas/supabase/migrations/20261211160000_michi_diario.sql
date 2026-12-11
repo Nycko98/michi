@@ -1,0 +1,4 @@
+-- Michi: diario (qué pasó un día y qué funcionó).
+-- Tabla lechitas_diario (fecha, hora opcional, etiquetas, que_paso, que_funciono); RLS sin políticas.
+-- RPC lechitas_diario_listar / lechitas_diario_guardar / lechitas_diario_borrar.
+-- Cuerpo completo aplicado en Supabase como migración "michi_diario".

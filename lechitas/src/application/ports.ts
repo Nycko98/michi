@@ -13,6 +13,7 @@ import type {
   Vacuna,
   VacunaExtra,
   Examen,
+  EntradaDiario,
 } from "@/domain/toma";
 
 export type Miembro = { id: string; nombre: string };
@@ -93,6 +94,9 @@ export interface LechitasRepositorio {
   examenes(bebeId: string): Promise<Examen[]>;
   guardarExamen(bebeId: string, e: Omit<Examen, "id" | "registradoPor"> & { id?: string }): Promise<void>;
   borrarExamen(bebeId: string, id: string): Promise<void>;
+  diario(bebeId: string): Promise<EntradaDiario[]>;
+  guardarDiario(bebeId: string, e: Omit<EntradaDiario, "id" | "registradoPor"> & { id?: string }): Promise<void>;
+  borrarDiario(bebeId: string, id: string): Promise<void>;
   citas(bebeId: string): Promise<Cita[]>;
   guardarCita(bebeId: string, c: Omit<Cita, "id"> & { id?: string }): Promise<void>;
   borrarCita(bebeId: string, id: string): Promise<void>;

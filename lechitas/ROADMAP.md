@@ -64,6 +64,7 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Resumen del día: vista (ícono de portapapeles) y aviso diario a la hora elegida con totales y quién anotó qué.
 - Vacunas complementarias en Salud: registrar puestas o programarlas, con aviso 3 días antes y el mismo día.
 - Exámenes en Salud: realizados con resultado o programados (con aviso), también en Próximamente.
+- Diario: entradas por día con tema, qué pasó y qué funcionó (ícono de libro en el encabezado, /diario).
 
 ## Siguiente
 

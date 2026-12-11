@@ -9,6 +9,6 @@ const App = dynamic(() => import("@/features/lechitas/app").then((m) => m.Lechit
   loading: () => <Cargando />,
 });
 
-export function Cliente({ tabInicial }: { tabInicial?: "bolso" | "resumen" }) {
+export function Cliente({ tabInicial }: { tabInicial?: "bolso" | "resumen" | "diario" }) {
   return <App tabInicial={tabInicial} />;
 }
