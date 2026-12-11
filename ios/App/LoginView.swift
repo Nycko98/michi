@@ -10,9 +10,10 @@ struct LoginView: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Image(systemName: "heart.circle.fill")
-                .font(.system(size: 72))
-                .foregroundStyle(Color.accentColor)
+            Image("Logo")
+                .resizable()
+                .frame(width: 96, height: 96)
+                .accessibilityHidden(true)
             Text("Michi").font(.largeTitle.weight(.black))
             VStack(spacing: 12) {
                 TextField("Usuario", text: $usuario)

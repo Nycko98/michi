@@ -66,24 +66,11 @@ private struct Resumen: View {
     let ultima: Toma?
 
     var body: some View {
-        let progreso = min(1, Double(total) / Double(max(1, bebe.metaMl)))
-        let faltan = max(0, bebe.metaMl - total)
-        VStack(spacing: 8) {
-            ZStack {
-                Circle().stroke(Color.accentColor.opacity(0.15), lineWidth: 16)
-                Circle().trim(from: 0, to: progreso)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 16, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
-                    Text("\(total)").font(.system(size: 44, weight: .black)).monospacedDigit()
-                    Text("de \(bebe.metaMl) ml").font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: 170, height: 170)
-            Text(faltan > 0 ? "Faltan \(faltan) ml" : "¡Meta cumplida! 🎉").font(.headline)
+        VStack(spacing: 10) {
+            Anillo(total: total, meta: bebe.metaMl)
             if let ultima {
                 Text("Última: \(Dia.hora(ultima.tomadaEn, zona: bebe.zona)) · \(ultima.ml) ml · hace \(Dia.hace(ultima.tomadaEn))")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Color.michiTenue)
             }
         }
         .frame(maxWidth: .infinity)

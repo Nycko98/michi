@@ -105,6 +105,29 @@ Guía completa paso a paso (con explicaciones, errores comunes y flujo de trabaj
 
 Después de cambiar `project.yml` o de agregar o mover archivos, hay que volver a correr `xcodegen`.
 
+## Decisiones de diseño para la app nativa (acordadas con Nico)
+
+Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass** (15 pantallas). Reglas que mandan sobre las maquetas:
+
+1. **Anillo de la meta = el de la web** (`lechitas/src/features/lechitas/anillo.tsx`).
+   - Pista del color del borde (`#f3d3de` claro / `#46303b` oscuro).
+   - Trazo grueso (8 % del ancho) con punta redondeada, que parte arriba.
+   - Rosado `#e5577e` mientras falta; verde `#3baa7e` al cumplir la meta.
+   - Al centro, tres líneas:
+     - total grande + "ml" chico y tenue;
+     - "Faltan X ml" o "Meta cumplida (+N ml)", en el color del anillo;
+     - "Meta: 600 ml", tenue.
+   - En iOS ya está hecho: `ios/App/Tema.swift → Anillo`. Se usa en Tomas y en Hoy; en el widget va una versión chica.
+2. **Ícono y logo = los de la web** (`lechitas/src/app/icon.svg`): M blanca con corazón sobre fondo rosado. En modo oscuro: fondo `#1c1218` con la M rosada.
+   - Ícono de la app: `AppIcon.appiconset`, con variante oscura.
+   - Logo dentro de la app: `Logo.imageset`, usado en la pantalla de entrar.
+   - En las maquetas, todo logo es este.
+3. **Anotar una toma = la calculadora de la web** (teclado numérico + cantidades rápidas 30–130 + hora + aproximada). Nada de cantidades fijas tipo "Repetir 90 ml": Michi toma distinto cada vez.
+4. **Colores** iguales a la web: `ios/App/Tema.swift` (michiPrimario, michiOk, michiFondo, michiTexto, michiTenue, michiBorde, michiSuave). Más adelante, los temas de la web (Lavanda, Menta, Cielo, Durazno, Grafito).
+5. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
+
+Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplicar el fondo y los colores de `Tema.swift` a todas las vistas.
+
 ## Próximos pasos (en orden)
 
 1. **Compilar el esqueleto** en Xcode y corregir errores (se escribió sin compilador). Probar el login contra producción con el usuario `nycko`.
