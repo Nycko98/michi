@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: "5.10"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Pon aquí tu Team ID de Apple Developer (o elígelo en Xcode > Signing & Capabilities).
-    DEVELOPMENT_TEAM: ""
+    # Team de firma de Nico (Personal Team). Queda guardado aquí para que xcodegen no lo borre.
+    DEVELOPMENT_TEAM: 7BZU9MBZ47
     CODE_SIGN_STYLE: Automatic
 targets:
   Michi:
