@@ -1,5 +1,7 @@
 "use client";
 
+import { Cargando } from "./logo";
+
 import { useEffect, useMemo, useState } from "react";
 import { Backpack, Baby, ClipboardList, ChevronLeft, ChevronRight, HeartPulse, Milk, Moon, Puzzle, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -41,7 +43,7 @@ import { ComparacionDia } from "./comparacion";
 
 export function LechitasApp({ tabInicial }: { tabInicial?: Tab }) {
   const { yo, estado, refrescar, salir, expirada } = useSesion();
-  if (estado === "cargando") return <Centro>Cargando…</Centro>;
+  if (estado === "cargando") return <Cargando />;
   if (estado === "fuera" || !yo) return <Login onEntrar={refrescar} />;
   return <Registro yo={yo} onSalir={salir} onExpirada={expirada} onCambios={refrescar} tabInicial={tabInicial} />;
 }
@@ -97,7 +99,7 @@ function Registro({ yo, onSalir, onExpirada, onCambios, tabInicial }: RegistroPr
   };
 
   if (l.error && l.bebe === undefined) return <Centro>No se pudo cargar: {l.error}</Centro>;
-  if (l.bebe === undefined) return <Centro>Cargando…</Centro>;
+  if (l.bebe === undefined) return <Cargando />;
   if (!l.bebe)
     return (
       <Centro>

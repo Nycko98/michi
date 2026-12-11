@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Cargando } from "@/features/lechitas/logo";
 
 // Todo depende de la sesión y la hora del teléfono: se renderiza solo en el cliente.
 const App = dynamic(() => import("@/features/lechitas/app").then((m) => m.LechitasApp), {
   ssr: false,
-  loading: () => <main className="grid min-h-dvh place-items-center text-muted-foreground">Cargando…</main>,
+  loading: () => <Cargando />,
 });
 
 export function Cliente({ tabInicial }: { tabInicial?: "bolso" | "resumen" }) {
