@@ -12,7 +12,7 @@ struct MichiApp: App {
                 switch modelo.estado {
                 case .cargando: ProgressView()
                 case .sinSesion: LoginView()
-                case .listo: TomasView()
+                case .listo: RaizView()
                 }
             }
             .environment(modelo)
