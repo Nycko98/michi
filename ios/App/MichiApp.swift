@@ -36,6 +36,11 @@ final class Modelo {
     var tomas: [Toma] = []
     var error: String?
     private var sondeo: Task<Void, Never>?
+    private let repo: any RepositorioMichi
+    
+    init(repo: any RepositorioMichi = Repositorios.actual) {
+        self.repo = repo
+    }
 
     func iniciar() async {
         if let i = Instantanea.leer(), Llavero.token != nil {
@@ -47,7 +52,7 @@ final class Modelo {
     }
 
     func entrar(usuario: String, password: String) async throws {
-        try await API.compartida.login(usuario: usuario, password: password)
+        try await repo.login(usuario: usuario, password: password)
         estado = .cargando
         await recargar()
         sondear()
@@ -55,7 +60,7 @@ final class Modelo {
 
     func salir() async {
         sondeo?.cancel()
-        await API.compartida.logout()
+        await repo.logout()
         Instantanea.borrar()
         bebe = nil; tomas = []; estado = .sinSesion
     }
@@ -63,10 +68,10 @@ final class Modelo {
     func recargar() async {
         guard Llavero.token != nil else { estado = .sinSesion; return }
         do {
-            guard let b = try await API.compartida.bebe() else {
+            guard let b = try await repo.bebe() else {
                 error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
             }
-            let t = try await API.compartida.tomas(bebeId: b.id)
+            let t = try await repo.tomas(bebeId: b.id)
             bebe = b; tomas = t; error = nil; estado = .listo
             Instantanea.guardar(bebe: b, tomas: t)
         } catch ErrorAPI.sesionExpirada {
@@ -101,7 +106,7 @@ final class Modelo {
         tomas.removeAll { $0.id == tid }
         tomas.append(Toma(id: tid, tomadaEn: en, ml: ml, aprox: aprox, registradoPor: nil))
         do {
-            let t = try await API.compartida.guardarToma(bebeId: b.id, id: tid, en: en, ml: ml, aprox: aprox, nueva: nueva)
+            let t = try await repo.guardarToma(bebeId: b.id, id: tid, en: en, ml: ml, aprox: aprox, nueva: nueva)
             tomas.removeAll { $0.id == tid }
             tomas.append(t)
             Instantanea.guardar(bebe: b, tomas: tomas)
@@ -116,7 +121,7 @@ final class Modelo {
         let previa = tomas
         tomas.removeAll { $0.id == t.id }
         do {
-            try await API.compartida.borrarToma(bebeId: b.id, id: t.id)
+            try await repo.borrarToma(bebeId: b.id, id: t.id)
             Instantanea.guardar(bebe: b, tomas: tomas)
         } catch {
             tomas = previa

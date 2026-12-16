@@ -11,7 +11,9 @@ struct HoyView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     encabezado
-                    tarjetaLeche
+                    if let bebe = modelo.bebe {
+                        tarjetaLeche(bebe)
+                    }
                     botonAnotar
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                         TarjetaDato(titulo: "Último pañal", valor: "—", detalle: "Muy pronto")
@@ -41,7 +43,7 @@ struct HoyView: View {
                 Text(fechaHoy)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.michiTenue)
-                Text("Hoy con \(nombre)")
+                Text(nombre.map { "Hoy con \($0)" } ?? "Hoy")
                     .font(.system(size: 32, weight: .heavy, design: .rounded))
                     .foregroundStyle(Color.michiTexto)
             }
@@ -50,8 +52,8 @@ struct HoyView: View {
         .padding(.top, 8)
     }
     
-    private var tarjetaLeche: some View {
-        let meta = modelo.bebe?.metaMl ?? 600
+    private func tarjetaLeche(_ bebe: Bebe) -> some View {
+        let meta = bebe.metaMl
         let total = modelo.totalHoy
         let cumplida = total >= meta
         
@@ -91,7 +93,7 @@ struct HoyView: View {
     private var adelantoDia: some View {
         TarjetaVidrio {
             VStack(alignment: .leading, spacing: 10) {
-                Text("El día de \(nombre)").font(.headline)
+                Text(nombre.map { "El día de \($0)" } ?? "El día").font(.headline)
                 if modelo.deHoy.isEmpty {
                     Text("Todavía no hay registros hoy.")
                         .foregroundStyle(Color.michiTenue)
@@ -115,7 +117,7 @@ struct HoyView: View {
     
     // MARK: Datos calculados
     
-    private var nombre: String { modelo.bebe?.nombre ?? "Michi" }
+    private var nombre: String? { modelo.bebe?.nombre }
     private var zona: TimeZone {modelo.bebe?.zona ?? Config.zona}
     
     private var lineaUltima: String {
@@ -134,5 +136,5 @@ struct HoyView: View {
 }
 
 #Preview {
-    HoyView().environment(Modelo())
+    HoyView().environment(Modelo.demo())
 }

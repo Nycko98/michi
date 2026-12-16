@@ -24,7 +24,7 @@ struct RegistrarTomaIntent: AppIntent {
         if inst == nil { inst = try await Instantanea.refrescar() }
         guard let bebe = inst?.bebe else { throw ErrorAPI.servidor("No encontré a la bebé.") }
 
-        try await API.compartida.guardarToma(bebeId: bebe.id, id: UUID().uuidString.lowercased(), en: .now, ml: ml, nueva: true)
+        try await Repositorios.actual.guardarToma(bebeId: bebe.id, id: UUID().uuidString.lowercased(), en: .now, ml: ml, aprox: false, nueva: true)
         let ahora = try await Instantanea.refrescar()
         let total = ahora?.totalHoy ?? 0
         let faltan = ahora?.faltan ?? 0

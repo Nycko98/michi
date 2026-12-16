@@ -32,8 +32,8 @@ struct Instantanea: Codable {
     /// Trae datos frescos del servidor y actualiza la instantánea.
     @discardableResult
     static func refrescar() async throws -> Instantanea? {
-        guard Llavero.token != nil, let bebe = try await API.compartida.bebe() else { return nil }
-        let tomas = try await API.compartida.tomas(bebeId: bebe.id)
+        guard Llavero.token != nil, let bebe = try await Repositorios.actual.bebe() else { return nil }
+        let tomas = try await Repositorios.actual.tomas(bebeId: bebe.id)
         guardar(bebe: bebe, tomas: tomas)
         return leer()
     }
