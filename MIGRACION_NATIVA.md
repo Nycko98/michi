@@ -1,15 +1,51 @@
 # Migración de Michi a apps nativas (iOS + Android)
 
 Guía de traspaso para seguir la migración en otra sesión (Claude Code en el Mac o en la nube).
-Léela completa antes de tocar código. Estado al 5 de diciembre de 2026.
+Léela completa antes de tocar código. Estado al 15 de diciembre de 2026.
 
 ## Objetivo
 
 - Reemplazar la web app (PWA en Vercel) por **apps nativas**: **SwiftUI** en iOS y **Kotlin + Jetpack Compose** en Android.
 - La razón es aprovechar lo nativo: widgets, Siri/Atajos, Live Activities (cronómetro de sueño o juego en la pantalla bloqueada), push nativo, Face ID y modo offline.
 - **El backend no se reescribe.** Las apps nativas consumen las mismas rutas `/api/*` de Next.js en Vercel, que llaman a Supabase. La web sigue funcionando en paralelo durante la migración.
-- Primera versión: solo la familia (Nico y Fernanda, una bebé). Se instala por TestFlight y por la prueba interna de Google Play. Multi-familia y publicación en tiendas van después (ver el plan de lanzamiento en Claude Docs: "Michi — Plan de lanzamiento iOS y Android").
-- Orden: **iOS primero** (ellos usan iPhone y Face ID), Android después, copiando la misma estructura.
+- Meta final: **publicar en la App Store y venderla a otras familias**. Hoy la usan solo Nico y Fernanda.
+- **Primera versión (v1): solo iOS y solo la familia**, por TestFlight. Ver "Reglas y alcance de la v1" más abajo.
+- **Android va después**, solo si otras familias pagan y se quedan. Se hará en Kotlin + Compose copiando la misma estructura.
+
+## Reglas y alcance de la v1 (acordado con Nico el 15 dic 2026)
+
+Fuente: documento "Michi iOS: contexto para Claude". Estas reglas mandan sobre el resto de esta guía.
+
+### Cómo trabajamos
+- Claude guía paso a paso en Xcode y explica el porqué; Nico escribe el código.
+- **Antes de cambiar el esquema de la base o el login**, Claude muestra la propuesta y espera el visto bueno de Nico.
+- **El rediseño de tablas para varias familias viene después de la v1.** No empezarlo antes.
+
+### Las 4 reglas (para no rehacer la app cuando cambien las tablas)
+1. **Aislar los datos.** Las vistas y el `Modelo` hablan con un protocolo (p. ej. `RepositorioTomas`), nunca directo con la API concreta ni con Supabase.
+   - Estado al 15 dic: ❌ el `Modelo`, el widget y el intent llaman a `API.compartida` directo. Es el próximo paso.
+2. **Nada de la bebé fijo en el código.** Siempre un `bebeId`; el nombre y la meta (hoy 600 ml) vienen de los datos.
+   - Estado: ✅, salvo los respaldos `?? 600` y `?? "Michi"` en `HoyView` (se quitan).
+3. **UUID y fechas con zona horaria.** UUID generados en el cliente, fechas ISO 8601 UTC, el día según `zona_horaria`.
+   - Estado: ✅.
+4. **Nunca la service_role key en la app.**
+   - Estado: ✅. La app no tiene ninguna clave de Supabase: solo habla con Vercel con su token Bearer.
+
+### Alcance de la v1
+- Iniciar sesión, registrar una toma, ver el total del día y sincronizar entre dos teléfonos.
+- Ya hecho: login, tomas, total, sondeo de 15 s, widget, pestañas y la pantalla Hoy.
+- La pestaña se sigue llamando **Tomas** (decisión de Nico).
+- Todo lo demás (pañales, sueño, push nativo, Face ID, resto de pestañas, offline) es **v1.1 o posterior**.
+- Hitos: **solo texto**, sin fotos ni videos.
+
+### Después de la v1 (en este orden)
+1. Rediseñar las tablas para varias familias: familias, miembros, invitaciones y bebés, con RLS por familia.
+2. Mover Michi a un proyecto Supabase propio, separado de las otras apps.
+3. Abrir el registro de usuarios y definir cómo se recupera una cuenta.
+4. Borrar la cuenta desde la app (Apple lo exige), exportar datos y consentimiento de los padres.
+5. Activar Supabase Pro y probar un mes con 10 a 20 familias por TestFlight.
+6. Agregar el cobro y publicar en la App Store.
+7. Android, si la gente paga y se queda.
 
 ## Estructura del repo
 
@@ -72,7 +108,7 @@ Reglas de negocio que hay que portar desde `src/domain/toma.ts`:
 - Minutos de sueño y de juegos cortados a medianoche.
 - Cronómetro.
 
-## Estado actual de `ios/` (esqueleto, **todavía no compilado**)
+## Estado actual de `ios/` (compila y corre en el simulador y en el iPhone de Nico)
 
 Generado con **XcodeGen** (`ios/project.yml`). El `.xcodeproj` no se versiona: se genera.
 
@@ -84,10 +120,14 @@ Generado con **XcodeGen** (`ios/project.yml`). El `.xcodeproj` no se versiona: s
   - `RegistrarTomaIntent.swift`: AppIntent "Registrar X ml", para los botones del widget y Siri.
 - `App/`:
   - `MichiApp.swift`: `@main` y `Modelo` (`@Observable`: sesión, sondeo de 15 s, guardar y borrar optimistas).
+  - `RaizView.swift`: las 5 pestañas (Hoy, Tomas, Pañales, Sueño, Más); las que faltan muestran `PantallaPendiente`.
+  - `Hoy/HoyView.swift`: "Hoy con Michi" con la tarjeta de leche, el botón Anotar toma, las 4 tarjetas (por ahora con "—") y el adelanto del día.
+  - `Componentes/`: `FondoMichi`, `TarjetaVidrio`, `TarjetaDato`, `AnilloPorcentaje`.
+  - `Tema.swift`: colores de la web y el `Anillo` de la meta.
   - `LoginView.swift`.
   - `TomasView.swift`: anillo de progreso hacia la meta, lista de hoy, editor con cantidades rápidas, stepper, hora y "aprox".
   - `AtajosMichi.swift`: frases de Siri.
-  - Assets (el ícono está vacío).
+  - Assets: ícono y logo de la web.
 - `Widget/MichiWidget.swift`: widget pequeño, mediano (con botones +60/+90/+120 que usan `RegistrarTomaIntent`) y de pantalla bloqueada. Lee `Instantanea` y refresca cada ~15 min.
 
 Bundle IDs: `cl.nycko.michi` (app) y `cl.nycko.michi.widget`. iOS 17+. Solo vertical.
@@ -140,34 +180,23 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 
 ## Próximos pasos (en orden)
 
-1. **Compilar el esqueleto** en Xcode y corregir errores (se escribió sin compilador). Probar el login contra producción con el usuario `nycko`.
-2. **Widget** (`Widget/MichiWidget.swift` + `@main WidgetBundle`):
-   - Small: total de hoy / meta y hace cuánto fue la última toma.
-   - Medium: lo mismo más botones interactivos `Button(intent: RegistrarTomaIntent(ml: 60/90/120))`.
-   - Accesorios para la pantalla bloqueada: circular con el progreso y rectangular con la última toma.
-   - Timeline: leer `Instantanea`, intentar `Instantanea.refrescar()` y programar el siguiente refresco en unos 15 min.
-3. **Face ID** al abrir la app (LocalAuthentication), activable en Ajustes.
-4. **Push nativo**:
-   - iOS: capability Push Notifications y registro APNs, que manda el token a una ruta nueva `/api/push/nativo`.
-   - Backend: columna `plataforma` y token en las suscripciones, y envío APNs (clave .p8 en variables de Vercel) y FCM.
-   - El cron no cambia.
-5. **Resto de pestañas** en este orden, usando como guía visual la UI web de `src/features/lechitas/*.tsx`:
-   - Pañales.
-   - Sueño, con Live Activity del cronómetro.
-   - Juegos (tummy time y pantalla, con límite y Live Activity).
-   - Suplementos (BioGaia) en Tomas.
-   - Salud.
-   - Hitos.
-   - Bolso.
-   - Ajustes: meta, avisos, nombre, contraseña, sesiones y cerrar sesión.
-   - Reportes y comparación de días (Swift Charts).
-6. **Offline**: cola local de cambios (SwiftData) que se envía al recuperar la red.
-7. **Android** (`android/`, Kotlin + Compose + Retrofit/Ktor + Glance para widgets + WorkManager), con la misma estructura.
-8. TestFlight y prueba interna de Play para la familia.
+### v1 (alcance corto)
+1. **Regla 1:** protocolo `RepositorioTomas` (y el de la bebé y la sesión) que `API` implementa; el `Modelo` lo recibe por su `init`. El widget y el intent usan el mismo protocolo.
+2. **Regla 2:** quitar los respaldos fijos de `HoyView`; no mostrar la tarjeta de leche hasta que cargue la bebé.
+3. Probar la sincronización entre el iPhone de Nico y el de Fernanda (anotar en uno y verlo en el otro en menos de 15 s).
+4. TestFlight para la familia (necesita el Apple Developer Program, USD 99 al año).
+
+### v1.1 y después (antes de abrir a otras familias, ver "Después de la v1")
+- `EditorToma` con la calculadora y aviso arriba con "Deshacer".
+- Pañales, Sueño (con Live Activity), Suplementos (BioGaia), Juegos, Salud, Hitos (solo texto), Bolso, Ajustes.
+- Face ID local al abrir (LocalAuthentication). Las passkeys existen solo en la web; cualquier cambio de login se propone antes.
+- Push nativo (APNs): ruta `/api/push/nativo` y columna `plataforma` en las suscripciones. Es un cambio de esquema: proponer antes.
+- Gráficos con Swift Charts, modo oscuro y temas, y offline con una cola local.
+- Android: después de validar con familias que pagan.
 
 ## Convenciones
 
 - Todo el texto de la UI va en español de Chile. Paleta rosada: primario `#e5577e`, ok `#3baa7e`.
 - Los mensajes de error de la API vienen listos para mostrar en `{ error }`.
 - No exponer `LECHITAS_SERVER_KEY` ni llamar a Supabase desde las apps.
-- Commits con prefijo `Michi:`. Vercel despliega `main` automáticamente al hacer push.
+- Commits con prefijo `Michi:` (los de Nico desde el Mac pueden ir con `iOS:`). Vercel despliega `main` automáticamente al hacer push.

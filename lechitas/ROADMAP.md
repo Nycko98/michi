@@ -66,29 +66,16 @@ Ideas acordadas el 3 dic 2026, ordenadas por prioridad.
 - Exámenes en Salud: realizados con resultado o programados (con aviso), también en Próximamente.
 - Diario: entradas por día con tema, qué pasó y qué funcionó (ícono de libro en el encabezado, /diario).
 
-## Siguiente
+## Siguiente (actualizado 15 dic 2026)
 
-### 5. Pañales
-- Pipí / caca con un toque, conteo diario.
+Lo de la lista anterior (pañales, hitos, peso y talla, vacunas y controles, sueño) ya está hecho en la web.
+Decidido: los hitos son **solo texto**, sin fotos ni videos.
 
-### 6. Hitos de Michi
-- Registro: primera carcajada, se da vuelta, primer diente, primeras palabras, hitos propios.
-- Fecha, nota y opcionalmente **foto o video corto** (Supabase Storage, 1 GB en plan gratis). Pendiente: confirmar si incluir fotos/videos.
-- Línea de tiempo con la edad de Michi en cada hito.
-- Sugerencias de hitos típicos según la edad.
-- Pendiente: fecha de la primera carcajada para registrarla como primer hito.
-
-### 7. Peso y talla
-- Registro con fecha + gráfico de curva de crecimiento.
-
-### 8. Vacunas y controles
-- Calendario PNI Chile, lo puesto y lo que viene, con recordatorios.
-
-### 9. Exportar a PDF
-- Reporte semanal / mensual para llevar al control.
-
-### 10. Más adelante
-- Sueño (siestas y noche).
+### Web
+- Exportar a PDF: reporte semanal o mensual para llevar al control.
 - Notas y medicamentos puntuales (cólicos, vómitos, etc.).
-- Modo offline con sincronización posterior.
-- Aviso al salir de casa para revisar el bolso (ubicación): pendiente, se verá más adelante.
+- Aviso al salir de casa para revisar el bolso (ubicación): se verá más adelante.
+
+### App nativa
+- El plan y el alcance de la v1 de iOS están en `MIGRACION_NATIVA.md` → "Reglas y alcance de la v1".
+- Modo offline con sincronización posterior: en la app nativa, después de la v1.
