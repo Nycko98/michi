@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// Inicio: "Hoy con Michi". Resumen del día con la leche, accesos rápidos y el adelanto del día.
+struct HoyView: View {
+    @Environment(Modelo.self) private var modelo
+    @State private var anotando = false
+    
+    var body: some View {
+        ZStack {
+            FondoMichi()
+            ScrollView {
+                VStack(spacing: 14) {
+                    encabezado
+                    tarjetaLeche
+                    botonAnotar
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                        TarjetaDato(titulo: "Último pañal", valor: "—", detalle: "Muy pronto")
+                        TarjetaDato(titulo: "Despierta hace", valor: "—", detalle: "Muy pronto", oscura: true)
+                        TarjetaDato(titulo: "BioGaia", valor: "—", detalle: "Muy pronto", destacado: true)
+                        TarjetaDato(titulo: "Juegos hoy", valor: "—", detalle: "Muy pronto")
+                    }
+                    adelantoDia
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .refreshable {
+                await modelo.recargar()
+            }
+        }
+        .sheet(isPresented: $anotando) {
+            EditorToma(toma: nil).presentationDetents([.medium, .large])
+        }
+    }
+    
+    // MARK: Partes de la pantalla
+    
+    private var encabezado: some View {
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(fechaHoy)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.michiTenue)
+                Text("Hoy con \(nombre)")
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Color.michiTexto)
+            }
+            Spacer()
+        }
+        .padding(.top, 8)
+    }
+    
+    private var tarjetaLeche: some View {
+        let meta = modelo.bebe?.metaMl ?? 600
+        let total = modelo.totalHoy
+        let cumplida = total >= meta
+        
+        return HStack(spacing: 16) {
+            AnilloPorcentaje(progreso: Double(total) / Double(max(meta, 1)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Leche de hoy")
+                    .font(.subheadline.weight(.bold))
+                    .opacity(0.9)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(total)")
+                        .font(.system(size: 34, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                    Text("de \(meta) ml").font(.callout.weight(.bold))
+                }
+                Text(lineaUltima).font(.footnote.weight(.bold))
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(18)
+        .background(cumplida ? Color.michiOk : Color.michiPrimario, in: .rect(cornerRadius: 28))
+        .shadow(color: Color.michiPrimario.opacity(0.3), radius: 16, y: 8)
+    }
+    
+    private var botonAnotar: some View {
+        Button { anotando = true } label: {
+            Label("Anotar toma", systemImage: "plus.circle.fill")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .foregroundStyle(Color.michiPrimario)
+        .background(.ultraThinMaterial, in: .capsule)
+        .overlay { Capsule().strokeBorder(.white.opacity(0.6)) }
+    }
+    
+    private var adelantoDia: some View {
+        TarjetaVidrio {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("El día de \(nombre)").font(.headline)
+                if modelo.deHoy.isEmpty {
+                    Text("Todavía no hay registros hoy.")
+                        .foregroundStyle(Color.michiTenue)
+                }
+                ForEach(modelo.deHoy.prefix(3)) { toma in
+                    HStack(spacing: 10) {
+                        Text(Dia.hora(toma.tomadaEn, zona: zona))
+                            .font(.subheadline.weight(.bold))
+                            .monospacedDigit()
+                        Circle().fill(Color.michiPrimario).frame(width: 10, height: 10)
+                        Text("Toma \(toma.ml) ml").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        if let quien = modelo.bebe?.nombreDe(toma.registradoPor) {
+                            Text(quien).font(.caption).foregroundStyle(Color.michiTenue)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: Datos calculados
+    
+    private var nombre: String { modelo.bebe?.nombre ?? "Michi" }
+    private var zona: TimeZone {modelo.bebe?.zona ?? Config.zona}
+    
+    private var lineaUltima: String {
+        guard let ultima = modelo.deHoy.first else { return "Aún no hay tomas hoy" }
+        return "Última hace \(Dia.hace(ultima.tomadaEn)) · \(ultima.ml) ml"
+    }
+    
+    private var fechaHoy: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_CL")
+        f.timeZone = zona
+        f.dateFormat = "EEEE d 'de' MMMM"
+        let texto = f.string(from: .now)
+        return texto.prefix(1).uppercased() + texto.dropFirst()
+    }
+}
+
+#Preview {
+    HoyView().environment(Modelo())
+}

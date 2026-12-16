@@ -7,7 +7,7 @@ struct RaizView: View {
     
     var body: some View {
         TabView(selection: $pestana) {
-            PantallaPendiente(titulo: "Hoy con Michi", icono: "house.fill")
+            HoyView()
                 .tabItem { Label("Hoy", systemImage: "house") }
                 .tag(Pestana.hoy)
             
