@@ -23,9 +23,9 @@ Fuente: documento "Michi iOS: contexto para Claude". Estas reglas mandan sobre e
 
 ### Las 4 reglas (para no rehacer la app cuando cambien las tablas)
 1. **Aislar los datos.** Las vistas y el `Modelo` hablan con un protocolo (p. ej. `RepositorioTomas`), nunca directo con la API concreta ni con Supabase.
-   - Estado al 15 dic: ❌ el `Modelo`, el widget y el intent llaman a `API.compartida` directo. Es el próximo paso.
+   - Estado al 16 dic: ✅ cumplida.
 2. **Nada de la bebé fijo en el código.** Siempre un `bebeId`; el nombre y la meta (hoy 600 ml) vienen de los datos.
-   - Estado: ✅, salvo los respaldos `?? 600` y `?? "Michi"` en `HoyView` (se quitan).
+   - Estado: ✅ (16 dic).
 3. **UUID y fechas con zona horaria.** UUID generados en el cliente, fechas ISO 8601 UTC, el día según `zona_horaria`.
    - Estado: ✅.
 4. **Nunca la service_role key en la app.**
@@ -145,6 +145,10 @@ Guía completa paso a paso (con explicaciones, errores comunes y flujo de trabaj
 
 Después de cambiar `project.yml` o de agregar o mover archivos, hay que volver a correr `xcodegen`.
 
+Notas del 16 dic:
+- Para correr en el iPhone se usa el esquema **Michi**, no MichiWidget. MichiWidget es solo para depurar el widget.
+- El iPhone de Nico tiene iOS 27.3 y Xcode es 26.6: conviene actualizar a Xcode 27 antes de TestFlight.
+
 ## Decisiones de diseño para la app nativa (acordadas con Nico)
 
 Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass** (15 pantallas). Reglas que mandan sobre las maquetas:
@@ -181,9 +185,9 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 ## Próximos pasos (en orden)
 
 ### v1 (alcance corto)
-1. **Regla 1:** protocolo `RepositorioTomas` (y el de la bebé y la sesión) que `API` implementa; el `Modelo` lo recibe por su `init`. El widget y el intent usan el mismo protocolo.
-2. **Regla 2:** quitar los respaldos fijos de `HoyView`; no mostrar la tarjeta de leche hasta que cargue la bebé.
-3. Probar la sincronización entre el iPhone de Nico y el de Fernanda (anotar en uno y verlo en el otro en menos de 15 s).
+1. ✅ **Regla 1** (16 dic): `Shared/Repositorios.swift` con `RepositorioSesion`, `RepositorioBebe` y `RepositorioTomas`; `Repositorios.actual` es el único lugar que conoce a `API`. El `Modelo` lo recibe por su `init`; el widget y el intent lo usan. Previews con `RepositorioDePrueba` y `Modelo.demo()`.
+2. ✅ **Regla 2** (16 dic): `HoyView` sin respaldos fijos.
+3. Sincronización: ✅ probada en el iPhone de Nico contra la web (16 dic): anotar, widget +60 y ver tomas de la web en menos de 15 s. Falta instalar en el iPhone de Fernanda y probar entre los dos.
 4. TestFlight para la familia (necesita el Apple Developer Program, USD 99 al año).
 
 ### v1.1 y después (antes de abrir a otras familias, ver "Después de la v1")
