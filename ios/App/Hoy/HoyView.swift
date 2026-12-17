@@ -31,7 +31,7 @@ struct HoyView: View {
             }
         }
         .sheet(isPresented: $anotando) {
-            EditorToma(toma: nil).presentationDetents([.medium, .large])
+            EditorToma(toma: nil).presentationDetents([.large])
         }
     }
     

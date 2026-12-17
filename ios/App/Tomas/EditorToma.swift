@@ -1,0 +1,108 @@
+import SwiftUI
+
+struct EditorToma: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.dismiss) private var cerrar
+    
+    let toma: Toma?
+    
+    @State private var valor: String
+    @State private var hora: Date
+    @State private var aprox: Bool
+    @State private var guardando = false
+    @State private var error: String?
+    
+    init(toma: Toma?) {
+        self.toma = toma
+        _valor = State(initialValue: toma.map { String($0.ml) } ?? "")
+        _hora = State(initialValue: toma?.tomadaEn ?? .now)
+        _aprox = State(initialValue: toma?.aprox ?? false)
+    }
+    
+    private var ml: Int { Int(valor) ?? 0 }
+    private var editando: Bool { toma != nil }
+    
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    TecladoMl(valor: $valor)
+                    
+                    HStack(spacing: 12) {
+                        DatePicker("Hora", selection: $hora, in: ...Date.now, displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
+                            .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
+                        Toggle("~ Aprox", isOn: $aprox)
+                            .toggleStyle(.button)
+                            .tint(.michiPrimario)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    
+                    if let error {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                    }
+                    
+                    Button { Task { await guardar() } } label: {
+                        Text(editando ? "Guardar cambios" : "Anotar toma")
+                            .font(.title3.weight(.black))
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle(radius: 18))
+                    .tint(.michiPrimario)
+                    .disabled(ml == 0 || guardando)
+                    
+                    if let toma {
+                        Button("Borrar toma", role: .destructive) {
+                            Task { await borrar(toma) }
+                        }
+                        .font(.headline)
+                        .padding(.top, 4)
+                    }
+                }
+                .padding()
+            }
+            .background(FondoMichi())
+            .navigationTitle(editando ? "Editar toma": "Nueva toma")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") {
+                        cerrar()
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: Acciones
+    
+    private func guardar() async {
+        guardando = true
+        defer { guardando = false }
+        do {
+            try await modelo.guardar(id: toma?.id, en: hora, ml: ml, aprox: aprox)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            cerrar()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+    
+    private func borrar(_ toma: Toma) async {
+        do {
+            try await modelo.borrar(toma)
+            cerrar()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+#Preview("Nueva") {
+    EditorToma(toma: nil).environment(Modelo.demo())
+}
+
+#Preview("Editar") {
+    let modelo = Modelo.demo()
+    EditorToma(toma: modelo.tomas.first).environment(modelo)
+}

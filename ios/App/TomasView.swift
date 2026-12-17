@@ -30,11 +30,14 @@ struct TomasView: View {
                                 }
                         }
                     }
+                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
                 }
                 if let e = error ?? modelo.error {
                     Text(e).font(.footnote).foregroundStyle(.red)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(FondoMichi())
             .navigationTitle("Tomas")
             .refreshable { await modelo.recargar() }
             .toolbar {
@@ -48,7 +51,7 @@ struct TomasView: View {
                 }
             }
             .sheet(item: $editando) { e in
-                EditorToma(toma: e.toma).presentationDetents([.medium, .large])
+                EditorToma(toma: e.toma).presentationDetents([.large])
             }
         }
     }
@@ -90,72 +93,6 @@ private struct Fila: View {
             if let quien = bebe.nombreDe(toma.registradoPor) {
                 Text(quien).font(.caption).foregroundStyle(.secondary)
             }
-        }
-    }
-}
-
-/// Agregar o editar una toma: cantidades rápidas, ajuste fino y hora.
-struct EditorToma: View {
-    @Environment(Modelo.self) private var modelo
-    @Environment(\.dismiss) private var cerrar
-    let toma: Toma?
-    @State private var ml: Int
-    @State private var hora: Date
-    @State private var aprox: Bool
-    @State private var guardando = false
-    @State private var error: String?
-
-    private let rapidas = [30, 60, 90, 120, 150]
-
-    init(toma: Toma?) {
-        self.toma = toma
-        _ml = State(initialValue: toma?.ml ?? 90)
-        _hora = State(initialValue: toma?.tomadaEn ?? .now)
-        _aprox = State(initialValue: toma?.aprox ?? false)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text("\(ml) ml").font(.system(size: 48, weight: .black)).monospacedDigit().frame(maxWidth: .infinity)
-                    HStack {
-                        ForEach(rapidas, id: \.self) { v in
-                            Button("\(v)") { ml = v }
-                                .buttonStyle(.bordered)
-                                .tint(ml == v ? .accentColor : .secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    Stepper("Ajustar de a 5 ml", value: $ml, in: 5...1000, step: 5)
-                }
-                Section {
-                    DatePicker("Hora", selection: $hora, in: ...Date.now)
-                        .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
-                    Toggle("Cantidad aproximada", isOn: $aprox)
-                }
-                if let error { Text(error).foregroundStyle(.red) }
-            }
-            .navigationTitle(toma == nil ? "Nueva toma" : "Editar toma")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Task { await guardar() } }.bold().disabled(guardando)
-                }
-            }
-        }
-    }
-
-    private func guardar() async {
-        guardando = true
-        defer { guardando = false }
-        do {
-            try await modelo.guardar(id: toma?.id, en: hora, ml: ml, aprox: aprox)
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            cerrar()
-        } catch {
-            self.error = error.localizedDescription
         }
     }
 }
