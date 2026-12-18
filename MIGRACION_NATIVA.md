@@ -191,7 +191,7 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 4. TestFlight para la familia (necesita el Apple Developer Program, USD 99 al año).
 
 ### v1.1 y después (antes de abrir a otras familias, ver "Después de la v1")
-- `EditorToma` con la calculadora y aviso arriba con "Deshacer".
+- ✅ (18 dic) `EditorToma` con la calculadora (`Componentes/TecladoMl`, `Tomas/EditorToma`), fondo de Michi en Tomas y aviso arriba con "Deshacer" (`Componentes/AvisoArriba`, `Modelo.aviso`, `restaurar`).
 - Pañales, Sueño (con Live Activity), Suplementos (BioGaia), Juegos, Salud, Hitos (solo texto), Bolso, Ajustes.
 - Face ID local al abrir (LocalAuthentication). Las passkeys existen solo en la web; cualquier cambio de login se propone antes.
 - Push nativo (APNs): ruta `/api/push/nativo` y columna `plataforma` en las suscripciones. Es un cambio de esquema: proponer antes.
