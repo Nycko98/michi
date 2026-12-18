@@ -35,6 +35,16 @@ final class Modelo {
     var bebe: Bebe?
     var tomas: [Toma] = []
     var error: String?
+    
+    struct Aviso: Identifiable {
+        let id = UUID()
+        let texto: String
+        var esError = false
+        var deshacer: (() async throws -> Void)?
+    }
+    
+    var aviso: Aviso?
+    
     private var sondeo: Task<Void, Never>?
     private let repo: any RepositorioMichi
     
@@ -97,7 +107,7 @@ final class Modelo {
     var deHoy: [Toma] { bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
     var totalHoy: Int { Dia.total(deHoy) }
 
-    func guardar(id: String?, en: Date, ml: Int, aprox: Bool) async throws {
+    func guardar(id: String?, en: Date, ml: Int, aprox: Bool, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
         let nueva = id == nil
         let tid = id ?? UUID().uuidString.lowercased()
@@ -110,22 +120,43 @@ final class Modelo {
             tomas.removeAll { $0.id == tid }
             tomas.append(t)
             Instantanea.guardar(bebe: b, tomas: tomas)
+            
+            if !silencioso {
+                if let antes = previa.first(where: { $0.id == tid }) {
+                    aviso = Aviso(texto: "Toma de las \(Dia.hora(antes.tomadaEn, zona: b.zona)) editada") { [weak self] in
+                        try await self?.restaurar(antes)
+                    }
+                } else {
+                    aviso = Aviso(texto: "Toma de \(ml) ml guardada · van \(totalHoy) ml") { [weak self] in
+                        try await self?.borrar(t, silencioso: true)
+                    }
+                }
+            }
         } catch {
             tomas = previa
             throw error
         }
     }
 
-    func borrar(_ t: Toma) async throws {
+    func borrar(_ t: Toma, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
         let previa = tomas
         tomas.removeAll { $0.id == t.id }
         do {
             try await repo.borrarToma(bebeId: b.id, id: t.id)
             Instantanea.guardar(bebe: b, tomas: tomas)
+            if !silencioso {
+                aviso = Aviso(texto: "Borrada: \(Dia.hora(t.tomadaEn, zona: b.zona)), \(t.ml) ml") { [weak self] in
+                    try await self?.restaurar(t)
+                }
+            }
         } catch {
             tomas = previa
             throw error
         }
+    }
+    
+    func restaurar(_ t: Toma) async throws {
+        try await guardar(id: t.id, en: t.tomadaEn, ml: t.ml, aprox: t.aprox, silencioso: true)
     }
 }

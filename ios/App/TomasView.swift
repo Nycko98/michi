@@ -58,7 +58,7 @@ struct TomasView: View {
 
     private func borrar(_ t: Toma) {
         Task {
-            do { try await modelo.borrar(t) } catch { self.error = error.localizedDescription }
+            do { try await modelo.borrar(t) } catch { modelo.aviso = .init(texto: error.localizedDescription, esError: true) }
         }
     }
 }

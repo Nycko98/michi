@@ -28,6 +28,9 @@ struct RaizView: View {
                 .tag(Pestana.mas)
         }
         .tint(.michiPrimario)
+        .overlay(alignment: .top) {
+            AvisoArriba()
+        }
     }
 }
 
