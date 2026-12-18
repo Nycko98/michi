@@ -15,7 +15,7 @@ struct RaizView: View {
                 .tabItem { Label("Tomas", systemImage: "waterbottle") }
                 .tag(Pestana.tomas)
             
-            PantallaPendiente(titulo: "Pañales", icono: "face.smiling")
+            PanalesView()
                 .tabItem { Label("Pañales", systemImage: "face.smiling") }
                 .tag(Pestana.panales)
             

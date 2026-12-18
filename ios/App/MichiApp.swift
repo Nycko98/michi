@@ -34,6 +34,7 @@ final class Modelo {
     var estado: Estado = .cargando
     var bebe: Bebe?
     var tomas: [Toma] = []
+    var panales: [Panal] = []
     var error: String?
     
     struct Aviso: Identifiable {
@@ -72,7 +73,7 @@ final class Modelo {
         sondeo?.cancel()
         await repo.logout()
         Instantanea.borrar()
-        bebe = nil; tomas = []; estado = .sinSesion
+        bebe = nil; tomas = []; panales = []; estado = .sinSesion
     }
 
     func recargar() async {
@@ -81,9 +82,11 @@ final class Modelo {
             guard let b = try await repo.bebe() else {
                 error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
             }
-            let t = try await repo.tomas(bebeId: b.id)
-            bebe = b; tomas = t; error = nil; estado = .listo
-            Instantanea.guardar(bebe: b, tomas: t)
+            async let t = repo.tomas(bebeId: b.id)
+            async let p = repo.panales(bebeId: b.id)
+            let (tomasNuevas, panalesNuevos) = try await (t, p)
+            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; error = nil; estado = .listo
+            Instantanea.guardar(bebe: b, tomas: tomasNuevas)
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
         } catch {
@@ -158,5 +161,64 @@ final class Modelo {
     
     func restaurar(_ t: Toma) async throws {
         try await guardar(id: t.id, en: t.tomadaEn, ml: t.ml, aprox: t.aprox, silencioso: true)
+    }
+    
+    // MARK: Pañales
+    
+    var panalesDeHoy: [Panal] {
+        guard let b = bebe else { return [] }
+        let cal = Dia.calendario(b.zona)
+        return panales
+            .filter { cal.isDate($0.cambiadoEn, inSameDayAs: .now) }
+            .sorted { $0.cambiadoEn > $1.cambiadoEn }
+    }
+    
+    var ultimoPanal: Panal? { panales.max { $0.cambiadoEn < $1.cambiadoEn } }
+    
+    func guardarPanal(_ panal: Panal, silencioso: Bool = false) async throws {
+        guard let b = bebe else { return }
+        let previa = panales
+        let antes = previa.first { $0.id == panal.id }
+        panales.removeAll { $0.id == panal.id }
+        panales.append(panal)
+        
+        do {
+            let real = try await repo.guardarPanal(bebeId: b.id, panal: panal, nueva: antes == nil && !silencioso)
+            panales.removeAll { $0.id == real.id }
+            panales.append(real)
+            
+            if !silencioso {
+                if let antes {
+                    aviso = Aviso(texto: "Pañal de las \(Dia.hora(antes.cambiadoEn, zona: b.zona)) editado") { [weak self] in
+                        try await self?.guardarPanal(antes, silencioso: true)
+                    }
+                } else {
+                    aviso = Aviso(texto: "Pañal anotado · \(panal.tipo.texto)") { [weak self] in
+                        try await self?.borrarPanal(real, silencioso: true)
+                    }
+                }
+            }
+        } catch {
+            panales = previa
+            throw error
+        }
+    }
+    
+    func borrarPanal(_ panal: Panal, silencioso: Bool = false) async throws {
+        guard let b = bebe else { return }
+        let previa = panales
+        panales.removeAll { $0.id == panal.id }
+        
+        do {
+            try await repo.borrarPanal(bebeId: b.id, id: panal.id)
+            if !silencioso {
+                aviso = Aviso(texto: "Pañal de las \(Dia.hora(panal.cambiadoEn, zona: b.zona)) borrado") { [weak self] in
+                    try await self?.guardarPanal(panal, silencioso: true)
+                }
+            }
+        } catch {
+            panales = previa
+            throw error
+        }
     }
 }

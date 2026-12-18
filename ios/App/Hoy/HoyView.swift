@@ -16,7 +16,7 @@ struct HoyView: View {
                     }
                     botonAnotar
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        TarjetaDato(titulo: "Último pañal", valor: "—", detalle: "Muy pronto")
+                        tarjetaPanal
                         TarjetaDato(titulo: "Despierta hace", valor: "—", detalle: "Muy pronto", oscura: true)
                         TarjetaDato(titulo: "BioGaia", valor: "—", detalle: "Muy pronto", destacado: true)
                         TarjetaDato(titulo: "Juegos hoy", valor: "—", detalle: "Muy pronto")
@@ -112,6 +112,21 @@ struct HoyView: View {
                     }
                 }
             }
+        }
+    }
+    
+    @ViewBuilder
+    private var tarjetaPanal: some View {
+        if let panal = modelo.ultimoPanal {
+            TarjetaDato(
+                titulo: "Último pañal",
+                valor: "hace \(Dia.hace(panal.cambiadoEn))",
+                detalle: [panal.tipo.texto, modelo.bebe?.nombreDe(panal.registradoPor)]
+                    .compactMap { $0 }
+                    .joined(separator: " · ")
+            )
+        } else {
+            TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros")
         }
     }
     

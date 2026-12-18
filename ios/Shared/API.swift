@@ -99,4 +99,29 @@ struct API {
     func borrarToma(bebeId: String, id: String) async throws {
         _ = try await pedir("/api/datos/tomas?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
     }
+    
+    // MARK: Pañales
+    
+    func panales(bebeId: String) async throws -> [Panal] {
+        try decoder.decode([Panal].self, from: try await pedir("/api/datos/panales?bebe=\(bebeId)"))
+    }
+    
+    @discardableResult
+    func guardarPanal(bebeId: String, panal: Panal, nueva: Bool) async throws -> Panal {
+        let data = try await pedir("/api/datos/panales", metodo: "POST", cuerpo: [
+            "bebeId": bebeId,
+            "id": panal.id,
+            "cambiadoEn": iso.string(from: panal.cambiadoEn),
+            "tipo": panal.tipo.rawValue,
+            "consistencia": panal.consistencia?.rawValue,
+            "color": panal.color?.rawValue,
+            "mucosidad": panal.mucosidad,
+            "nueva": nueva,
+        ])
+        return try decoder.decode(Panal.self, from: data)
+    }
+    
+    func borrarPanal(bebeId: String, id: String) async throws {
+        _ = try await pedir("/api/datos/panales?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
+    }
 }

@@ -15,6 +15,13 @@ final class RepositorioDePrueba: RepositorioMichi {
     )
 
     var guardadas: [Toma]
+    
+    var panalesGuardados: [Panal] = [
+        Panal(id: UUID().uuidString.lowercased(), cambiadoEn: .now.addingTimeInterval(-55 * 60),
+              tipo: .pipi, consistencia: nil, color: nil, mucosidad: false, registradoPor: "u2"),
+        Panal(id: UUID().uuidString.lowercased(), cambiadoEn: .now.addingTimeInterval(-3 * 3600),
+              tipo: .ambos, consistencia: .blanda, color: .amarilla, mucosidad: false, registradoPor: "u1"),
+    ]
 
     init() {
         let ahora = Date.now
@@ -40,6 +47,18 @@ final class RepositorioDePrueba: RepositorioMichi {
     func borrarToma(bebeId: String, id: String) async throws {
         guardadas.removeAll { $0.id == id }
     }
+    
+    func panales(bebeId: String) async throws -> [Panal] { panalesGuardados }
+
+    func guardarPanal(bebeId: String, panal: Panal, nueva: Bool) async throws -> Panal {
+        panalesGuardados.removeAll { $0.id == panal.id }
+        panalesGuardados.append(panal)
+        return panal
+    }
+
+    func borrarPanal(bebeId: String, id: String) async throws {
+        panalesGuardados.removeAll { $0.id == id }
+    }
 }
 
 extension Modelo {
@@ -49,6 +68,7 @@ extension Modelo {
         let modelo = Modelo(repo: repo)
         modelo.bebe = RepositorioDePrueba.bebe
         modelo.tomas = repo.guardadas
+        modelo.panales = repo.panalesGuardados
         modelo.estado = .listo
         return modelo
     }

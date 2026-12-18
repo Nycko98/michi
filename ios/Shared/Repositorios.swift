@@ -26,10 +26,17 @@ protocol RepositorioTomas {
     func borrarToma(bebeId: String, id: String) async throws
 }
 
-/// Todo junto: lo que una el modelo de la app.
-typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas
+protocol RepositorioPanales {
+    func panales(bebeId: String) async throws -> [Panal]
+    @discardableResult
+    func guardarPanal(bebeId: String, panal: Panal, nueva: Bool) async throws -> Panal
+    func borrarPanal(bebeId: String, id: String) async throws
+}
 
-extension API: RepositorioSesion, RepositorioBebe, RepositorioTomas {}
+/// Todo junto: lo que una el modelo de la app.
+typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas & RepositorioPanales
+
+extension API: RepositorioSesion, RepositorioBebe, RepositorioTomas, RepositorioPanales {}
 
 enum Repositorios {
     static let actual: any RepositorioMichi = API.compartida
