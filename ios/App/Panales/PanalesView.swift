@@ -10,7 +10,12 @@ struct PanalesView: View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    Section { resumen }
+                    Section { resumen } header: {
+                        Encabezado(titulo: "Pañales", subtitulo: "Hoy · \(modelo.panalesDeHoy.count) \(modelo.panalesDeHoy.count == 1 ? "cambio" : "cambios")") {
+                            BotonVidrio(icono: "plus", etiqueta: "Anotar con detalle") { nuevo = .caca }
+                        }
+                        .encabezadoLista()
+                    }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                     
@@ -40,15 +45,10 @@ struct PanalesView: View {
             }
             .scrollContentBackground(.hidden)
             .background(FondoMichi())
-            .navigationTitle("Pañales")
             .refreshable { await modelo.recargar() }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { nuevo = .caca } label: {
-                        Label("Anotar con detalle", systemImage: "plus.circle.fill")
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .listSectionSpacing(.compact)
+            .margenesComoHoy()
             .sheet(item: $editando) { panal in
                 EditorPanal(panal: panal).presentationDetents([.large])
             }

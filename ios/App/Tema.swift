@@ -76,7 +76,8 @@ func elastico(_ exceso: CGFloat, dimension: CGFloat, constante: CGFloat = 0.55) 
 }
 
 extension View {
-    /// Fondo de vidrio que pasa a sólido si el iPhone tiene "Reducir transparencia" (§14 Accesibilidad).
+    /// Fondo de vidrio: Liquid Glass en iOS 26 o más nuevo, material en iOS 17–18,
+    /// y sólido si el iPhone tiene "Reducir transparencia" (§14 Accesibilidad).
     func fondoVidrio<S: Shape>(_ material: Material = .ultraThinMaterial, en forma: S) -> some View {
         modifier(FondoVidrio(material: material, forma: forma))
     }
@@ -92,7 +93,12 @@ private struct FondoVidrio<S: Shape>: ViewModifier {
         if sinTransparencia {
             content.background(Color(.secondarySystemGroupedBackground), in: forma)
         } else {
-            content.background(material, in: forma)
+            if #available(iOS 26, *) {
+                // Liquid Glass de verdad, el mismo material de la barra de pestañas.
+                content.glassEffect(.regular, in: forma)
+            } else {
+                content.background(material, in: forma)
+            }
         }
     }
 }

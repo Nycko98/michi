@@ -38,16 +38,7 @@ struct HoyView: View {
     // MARK: Partes de la pantalla
     
     private var encabezado: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(fechaHoy)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.michiTenue)
-                Text(nombre.map { "Hoy con \($0)" } ?? "Hoy")
-                    .font(.system(size: 32, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color.michiTexto)
-            }
-            Spacer()
+        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy) {
             // Cuenta: el único lugar con "Cerrar sesión" (en la v1.1 pasa a Más → Ajustes).
             Menu {
                 Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
@@ -60,7 +51,6 @@ struct HoyView: View {
             }
             .accessibilityLabel("Cuenta")
         }
-        .padding(.top, 8)
     }
     
     private func tarjetaLeche(_ bebe: Bebe) -> some View {
@@ -97,8 +87,7 @@ struct HoyView: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
         .foregroundStyle(Color.michiPrimario)
-        .background(.ultraThinMaterial, in: .capsule)
-        .overlay { Capsule().strokeBorder(.white.opacity(0.6)) }
+        .fondoVidrio(en: Capsule())
     }
     
     private var adelantoDia: some View {

@@ -10,11 +10,6 @@ struct TarjetaVidrio<Contenido: View>: View {
             .padding(relleno)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fondoVidrio(en: .rect(cornerRadius: 24))
-            .overlay {
-                RoundedRectangle(cornerRadius: 24)
-                    .strokeBorder(.white.opacity(0.6), lineWidth: 1)
-            }
-            .shadow(color: Color.michiPrimario.opacity(0.08), radius: 12, y: 6)
     }
 }
 

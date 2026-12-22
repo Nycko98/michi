@@ -14,7 +14,12 @@ struct TomasView: View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    Section { Resumen(bebe: bebe, total: modelo.totalHoy, ultima: modelo.tomas.max { $0.tomadaEn < $1.tomadaEn }) }
+                    Section { Resumen(bebe: bebe, total: modelo.totalHoy, ultima: modelo.tomas.max { $0.tomadaEn < $1.tomadaEn }) } header: {
+                        Encabezado(titulo: "Tomas", subtitulo: "Hoy · \(modelo.deHoy.count) \(modelo.deHoy.count == 1 ? "toma" : "tomas")") {
+                            BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
+                        }
+                        .encabezadoLista()
+                    }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
 
@@ -38,16 +43,10 @@ struct TomasView: View {
             }
             .scrollContentBackground(.hidden)
             .background(FondoMichi())
-            .navigationTitle("Tomas")
             .refreshable { await modelo.recargar() }
-            .toolbar {
-                // Mismo botón que en Pañales: Label + .primaryAction, el sistema le da el tamaño.
-                ToolbarItem(placement: .primaryAction) {
-                    Button { editando = Edicion(toma: nil) } label: {
-                        Label("Anotar toma", systemImage: "plus.circle.fill")
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .listSectionSpacing(.compact)
+            .margenesComoHoy()
             .sheet(item: $editando) { e in
                 EditorToma(toma: e.toma).presentationDetents([.large])
             }

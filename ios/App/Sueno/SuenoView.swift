@@ -13,7 +13,12 @@ struct SuenoView: View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    Section { tarjetaPrincipal(bebe) }
+                    Section { tarjetaPrincipal(bebe) } header: {
+                        Encabezado(titulo: "Sueño", subtitulo: "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))") {
+                            BotonVidrio(icono: "plus", etiqueta: "Anotar sueño") { anotando = true }
+                        }
+                        .encabezadoLista()
+                    }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
 
@@ -47,15 +52,10 @@ struct SuenoView: View {
             }
             .scrollContentBackground(.hidden)
             .background(FondoMichi())
-            .navigationTitle("Sueño")
             .refreshable { await modelo.recargar() }
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { anotando = true } label: {
-                        Label("Anotar sueño", systemImage: "plus.circle.fill")
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .listSectionSpacing(.compact)
+            .margenesComoHoy()
             .sheet(item: $editando) { s in
                 EditorSueno(sueno: s).presentationDetents([.medium, .large])
             }

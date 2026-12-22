@@ -30,10 +30,6 @@ struct TarjetaDato: View {
                 Color.clear.fondoVidrio(en: .rect(cornerRadius: 22))
             }
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 22)
-                .strokeBorder(.white.opacity(oscura ? 0 : 0.6))
-        }
     }
 }
 
