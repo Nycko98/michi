@@ -2,6 +2,9 @@ import SwiftUI
 
 struct PanalesView: View {
     @Environment(Modelo.self) private var modelo
+    @State private var editando: Panal?
+    /// Tipo con que se abre el editor para anotar uno nuevo (nil = cerrado).
+    @State private var nuevo: TipoPanal?
     
     var body: some View {
         NavigationStack {
@@ -21,6 +24,10 @@ struct PanalesView: View {
                         }
                         ForEach(modelo.panalesDeHoy) { panal in
                             FilaPanal(panal: panal, bebe: bebe)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    editando = panal
+                                }
                                 .swipeActions {
                                     Button(role: .destructive) { borrar(panal) } label: {
                                         Label("Borrar", systemImage: "trash")
@@ -35,6 +42,19 @@ struct PanalesView: View {
             .background(FondoMichi())
             .navigationTitle("Pañales")
             .refreshable { await modelo.recargar() }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { nuevo = .caca } label: {
+                        Label("Anotar con detalle", systemImage: "plus.circle.fill")
+                    }
+                }
+            }
+            .sheet(item: $editando) { panal in
+                EditorPanal(panal: panal).presentationDetents([.large])
+            }
+            .sheet(item: $nuevo) { tipo in
+                EditorPanal(panal: nil, tipo: tipo).presentationDetents([.large])
+            }
         }
     }
     
@@ -54,10 +74,16 @@ struct PanalesView: View {
     private var botonesRapidos: some View {
         HStack(spacing: 8) {
             ForEach(TipoPanal.allCases) { tipo in
-                Button { anotar(tipo) } label: {
-                    Label(tipo.texto, systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                Button {
+                    // Pipí se anota al tiro; Caca y Ambos abren el detalle (color y consistencia).
+                    if tipo == .pipi { anotar(tipo) } else { nuevo = tipo }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus")
+                        Text(tipo.texto)
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
@@ -70,11 +96,11 @@ struct PanalesView: View {
     // MARK: Acciones
     
     private func anotar(_ tipo: TipoPanal) {
-        let nuevo = Panal(id: UUID().uuidString.lowercased(), cambiadoEn: .now, tipo: tipo,
+        let panal = Panal(id: UUID().uuidString.lowercased(), cambiadoEn: .now, tipo: tipo,
                           consistencia: nil, color: nil, mucosidad: false, registradoPor: nil)
         Task {
             do {
-                try await modelo.guardarPanal(nuevo)
+                try await modelo.guardarPanal(panal)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             } catch {
                 modelo.aviso = .init(texto: error.localizedDescription, esError: true)
@@ -107,6 +133,11 @@ private struct FilaPanal: View {
                 if let detalle {
                     Text(detalle).font(.caption).foregroundStyle(Color.michiTenue)
                 }
+            }
+            if let alerta = panal.alerta {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(alerta.nivel == .atento ? Color.blue : (alerta.nivel == .consultar ? Color.orange : Color.red))
+                    .accessibilityLabel(alerta.titulo)
             }
             Spacer()
             if let quien = bebe.nombreDe(panal.registradoPor) {

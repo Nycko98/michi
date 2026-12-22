@@ -74,3 +74,47 @@ struct Panal: Codable, Identifiable, Hashable {
         case registradoPor = "registrado_por"
     }
 }
+
+struct AlertaCaca: Equatable {
+    enum Nivel { case urgente, consultar, atento }
+    
+    let nivel: Nivel
+    let titulo: String
+    let texto: String
+}
+
+extension Panal {
+    static func evaluar(consistencia: Consistencia?, color: ColorCaca?, mucosidad: Bool, diarreasHoy: Int = 0) -> AlertaCaca? {
+        switch color {
+        case .blanca:
+            return AlertaCaca(nivel: .urgente, titulo: "Caca blanca, gris o muy pálida", texto: "Es una señal de alerta: puede indicar un problema del hígado o de la bilis. Consulta hoy mismo con el pediatra o en un servicio de urgencia.")
+            
+        case .roja:
+            return AlertaCaca(nivel: .urgente, titulo: "Caca roja o con sangre",
+                              texto: "Puede ser sangre. Consulta hoy con el pediatra; si hay bastante sangre, tiene fiebre o está decaída, ve a urgencia. (Algunos remedios, como la amoxicilina, también pueden teñirla de rojo.)")
+        case .negra:
+            return AlertaCaca(nivel: .urgente, titulo: "Caca negra",
+                              texto: "Pasados los primeros días de vida puede ser sangre digerida. Consulta hoy con el pediatra.")
+        default:
+            break
+        }
+        
+        if consistencia == .liquida {
+            let muchas = diarreasHoy >= 3
+            return AlertaCaca(nivel: muchas ? .urgente : .consultar,
+                              titulo: muchas ? "Diarrea: ya van \(diarreasHoy) hoy" : "Diarrea",
+                              texto: "En guaguas pequeñas la diarrea puede deshidratar. Consulta hoy si se repite, tiene fiebre, vomita, moja menos pañales, tiene la boca seca, llora sin lágrimas o está decaída.")
+        }
+        
+        if mucosidad {
+            return AlertaCaca(nivel: .atento, titulo: "Caca con mucosidad",
+                              texto: "Suele no ser grave. Si se repite, o viene con sangre, fiebre o diarrea, coméntalo con el pediatra.")
+        }
+        
+        return nil
+    }
+    
+    var alerta: AlertaCaca? {
+        tieneCaca ? Panal.evaluar(consistencia: consistencia, color: color, mucosidad: mucosidad) : nil
+    }
+}

@@ -31,7 +31,7 @@ struct TecladoMl: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: .rect(cornerRadius: 18))
+        .fondoVidrio(en: .rect(cornerRadius: 18))
     }
     
     private var cantidadesRepetidas: some View {
@@ -41,9 +41,9 @@ struct TecladoMl: View {
                     Text("\(n)")
                         .font(.subheadline.weight(.heavy))
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(.ultraThinMaterial, in: .capsule)
+                        .fondoVidrio(en: .capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(EstiloPresion())
             }
         }
     }
@@ -61,9 +61,9 @@ struct TecladoMl: View {
                     }
                     .font(.title2.weight(.heavy))
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(.ultraThinMaterial, in: .rect(cornerRadius: 16))
+                    .fondoVidrio(en: .rect(cornerRadius: 16))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(EstiloPresion())
                 .accessibilityLabel(tecla == "⌫" ? "Borrar" : tecla == "C" ? "Limpiar" : tecla)
             }
         }
@@ -82,7 +82,7 @@ struct TecladoMl: View {
     
     private func poner(_ nuevo: String) {
         let sinCeros = nuevo.drop { $0 == "0" }
-        withAnimation(.snappy) {
+        withAnimation(.spring(duration: 0.25, bounce: 0)) {
             valor = String(sinCeros.prefix(4))
         }
     }

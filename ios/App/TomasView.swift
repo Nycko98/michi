@@ -41,13 +41,11 @@ struct TomasView: View {
             .navigationTitle("Tomas")
             .refreshable { await modelo.recargar() }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
-                    } label: { Image(systemName: "gearshape") }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { editando = Edicion(toma: nil) } label: { Image(systemName: "plus.circle.fill").font(.title2) }
+                // Mismo botón que en Pañales: Label + .primaryAction, el sistema le da el tamaño.
+                ToolbarItem(placement: .primaryAction) {
+                    Button { editando = Edicion(toma: nil) } label: {
+                        Label("Anotar toma", systemImage: "plus.circle.fill")
+                    }
                 }
             }
             .sheet(item: $editando) { e in

@@ -56,3 +56,43 @@ struct Anillo: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+
+// MARK: - Sensación nativa (skill apple-design)
+
+/// Botón que responde en cuanto lo tocas: se achica un poco mientras está presionado (§1 Respuesta).
+struct EstiloPresion: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(duration: 0.2, bounce: 0), value: configuration.isPressed)
+    }
+}
+
+/// Rubber-band: cuanto más pasas el límite, menos te sigue (§9 Límites suaves).
+func elastico(_ exceso: CGFloat, dimension: CGFloat, constante: CGFloat = 0.55) -> CGFloat {
+    (exceso * dimension * constante) / (dimension + constante * abs(exceso))
+}
+
+extension View {
+    /// Fondo de vidrio que pasa a sólido si el iPhone tiene "Reducir transparencia" (§14 Accesibilidad).
+    func fondoVidrio<S: Shape>(_ material: Material = .ultraThinMaterial, en forma: S) -> some View {
+        modifier(FondoVidrio(material: material, forma: forma))
+    }
+}
+
+private struct FondoVidrio<S: Shape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var sinTransparencia
+    let material: Material
+    let forma: S
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if sinTransparencia {
+            content.background(Color(.secondarySystemGroupedBackground), in: forma)
+        } else {
+            content.background(material, in: forma)
+        }
+    }
+}

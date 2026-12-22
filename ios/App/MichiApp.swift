@@ -175,6 +175,10 @@ final class Modelo {
     
     var ultimoPanal: Panal? { panales.max { $0.cambiadoEn < $1.cambiadoEn } }
     
+    var diarreasDeHoy: Int {
+        panalesDeHoy.filter { $0.tieneCaca && $0.consistencia == .liquida }.count
+    }
+    
     func guardarPanal(_ panal: Panal, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
         let previa = panales

@@ -27,7 +27,7 @@ struct TarjetaDato: View {
             if oscura {
                 RoundedRectangle(cornerRadius: 22).fill(Color(hex: 0x2B2340))
             } else {
-                RoundedRectangle(cornerRadius: 22).fill(.ultraThinMaterial)
+                Color.clear.fondoVidrio(en: .rect(cornerRadius: 22))
             }
         }
         .overlay {

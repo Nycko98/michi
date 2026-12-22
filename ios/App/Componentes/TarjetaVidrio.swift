@@ -9,7 +9,7 @@ struct TarjetaVidrio<Contenido: View>: View {
         contenido
             .padding(relleno)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: .rect(cornerRadius: 24))
+            .fondoVidrio(en: .rect(cornerRadius: 24))
             .overlay {
                 RoundedRectangle(cornerRadius: 24)
                     .strokeBorder(.white.opacity(0.6), lineWidth: 1)

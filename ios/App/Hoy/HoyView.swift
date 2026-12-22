@@ -48,6 +48,17 @@ struct HoyView: View {
                     .foregroundStyle(Color.michiTexto)
             }
             Spacer()
+            // Cuenta: el único lugar con "Cerrar sesión" (en la v1.1 pasa a Más → Ajustes).
+            Menu {
+                Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
+            } label: {
+                Image(systemName: "person.crop.circle")
+                    .font(.title2)
+                    .foregroundStyle(Color.michiTexto)
+                    .frame(width: 44, height: 44)
+                    .fondoVidrio(en: Circle())
+            }
+            .accessibilityLabel("Cuenta")
         }
         .padding(.top, 8)
     }
