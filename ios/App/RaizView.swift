@@ -19,7 +19,7 @@ struct RaizView: View {
                 .tabItem { Label("Pañales", systemImage: "face.smiling") }
                 .tag(Pestana.panales)
             
-            PantallaPendiente(titulo: "Sueño", icono: "moon.fill")
+            SuenoView()
                 .tabItem { Label("Sueño", systemImage: "moon") }
                 .tag(Pestana.sueno)
             

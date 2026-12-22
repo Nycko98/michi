@@ -59,6 +59,32 @@ final class RepositorioDePrueba: RepositorioMichi {
     func borrarPanal(bebeId: String, id: String) async throws {
         panalesGuardados.removeAll { $0.id == id }
     }
+    
+    var suenosGuardados: [Sueno] = [
+        Sueno(id: UUID().uuidString.lowercased(), inicio: .now.addingTimeInterval(-84 * 60), fin: nil, registradoPor: nil),
+        Sueno(id: UUID().uuidString.lowercased(), inicio: .now.addingTimeInterval(-5 * 3600),
+              fin: .now.addingTimeInterval(-4 * 3600), registradoPor: nil),
+    ]
+
+    func suenos(bebeId: String) async throws -> [Sueno] { suenosGuardados }
+
+    func marcarSueno(bebeId: String, accion: String, en: Date) async throws -> Sueno {
+        if accion == "iniciar" {
+            let s = Sueno(id: UUID().uuidString.lowercased(), inicio: en, fin: nil, registradoPor: nil)
+            suenosGuardados.append(s); return s
+        }
+        guard let i = suenosGuardados.firstIndex(where: \.enCurso) else { throw ErrorAPI.servidor("No hay un sueño en curso.") }
+        suenosGuardados[i].fin = en
+        return suenosGuardados[i]
+    }
+
+    func guardarSueno(bebeId: String, id: String?, inicio: Date, fin: Date?) async throws -> Sueno {
+        let s = Sueno(id: id ?? UUID().uuidString.lowercased(), inicio: inicio, fin: fin, registradoPor: nil)
+        suenosGuardados.removeAll { $0.id == s.id }
+        suenosGuardados.append(s); return s
+    }
+
+    func borrarSueno(bebeId: String, id: String) async throws { suenosGuardados.removeAll { $0.id == id } }
 }
 
 extension Modelo {
@@ -69,6 +95,7 @@ extension Modelo {
         modelo.bebe = RepositorioDePrueba.bebe
         modelo.tomas = repo.guardadas
         modelo.panales = repo.panalesGuardados
+        modelo.suenos = repo.suenosGuardados
         modelo.estado = .listo
         return modelo
     }

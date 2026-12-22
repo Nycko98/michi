@@ -35,6 +35,7 @@ final class Modelo {
     var bebe: Bebe?
     var tomas: [Toma] = []
     var panales: [Panal] = []
+    var suenos: [Sueno] = []
     var error: String?
     
     struct Aviso: Identifiable {
@@ -73,7 +74,7 @@ final class Modelo {
         sondeo?.cancel()
         await repo.logout()
         Instantanea.borrar()
-        bebe = nil; tomas = []; panales = []; estado = .sinSesion
+        bebe = nil; tomas = []; panales = []; suenos = []; estado = .sinSesion
     }
 
     func recargar() async {
@@ -84,8 +85,9 @@ final class Modelo {
             }
             async let t = repo.tomas(bebeId: b.id)
             async let p = repo.panales(bebeId: b.id)
-            let (tomasNuevas, panalesNuevos) = try await (t, p)
-            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; error = nil; estado = .listo
+            async let s = repo.suenos(bebeId: b.id)
+            let (tomasNuevas, panalesNuevos, suenosNuevos) = try await (t, p, s)
+            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; suenos = suenosNuevos;  error = nil; estado = .listo
             Instantanea.guardar(bebe: b, tomas: tomasNuevas)
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
@@ -222,6 +224,96 @@ final class Modelo {
             }
         } catch {
             panales = previa
+            throw error
+        }
+    }
+    
+    // MARK: Sueño
+
+    var suenoEnCurso: Sueno? { suenos.first(where: \.enCurso) }
+    var ultimoSueno: Sueno? { suenos.filter { !$0.enCurso }.max { ($0.fin ?? .now) < ($1.fin ?? .now) } }
+    var suenoHoy: (total: Int, siesta: Int, noche: Int) {
+        bebe.map { Dia.minutosSueno(suenos, zona: $0.zona) } ?? (0, 0, 0)
+    }
+
+    /// Sueños que tocan el día de hoy (también el de anoche que terminó hoy), del más reciente al más antiguo.
+    var suenosDeHoy: [Sueno] {
+        guard let b = bebe else { return [] }
+        let desde = Dia.calendario(b.zona).startOfDay(for: .now)
+        return suenos.filter { ($0.fin ?? .now) > desde }.sorted { $0.inicio > $1.inicio }
+    }
+
+    /// Minutos despierta hoy: lo que va del día menos lo dormido.
+    var despiertaHoy: Int {
+        guard let b = bebe else { return 0 }
+        let desde = Dia.calendario(b.zona).startOfDay(for: .now)
+        return max(0, Int(Date.now.timeIntervalSince(desde) / 60) - suenoHoy.total)
+    }
+
+    func seDurmio() async throws {
+        guard let b = bebe else { return }
+        do {
+            let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: .now)
+            suenos.append(s)
+            aviso = Aviso(texto: "\(b.nombre) se durmió · \(Dia.hora(s.inicio, zona: b.zona))") { [weak self] in
+                try await self?.borrarSueno(s, silencioso: true)
+            }
+        } catch {
+            // Puede que el otro teléfono ya lo haya anotado: traemos lo último antes de mostrar el error.
+            await recargar()
+            throw error
+        }
+    }
+
+    func desperto() async throws {
+        guard let b = bebe else { return }
+        do {
+            let s = try await repo.marcarSueno(bebeId: b.id, accion: "terminar", en: .now)
+            suenos.removeAll { $0.id == s.id }
+            suenos.append(s)
+            let minutos = Int((s.fin ?? .now).timeIntervalSince(s.inicio) / 60)
+            aviso = Aviso(texto: "\(b.nombre) despertó · durmió \(Dia.duracion(minutos: minutos))") { [weak self] in
+                // Deshacer = volver a dejarlo abierto.
+                try await self?.guardarSueno(id: s.id, inicio: s.inicio, fin: nil, silencioso: true)
+            }
+        } catch {
+            await recargar()
+            throw error
+        }
+    }
+
+    func guardarSueno(id: String?, inicio: Date, fin: Date?, silencioso: Bool = false) async throws {
+        guard let b = bebe else { return }
+        let antes = suenos.first { $0.id == id }
+        let s = try await repo.guardarSueno(bebeId: b.id, id: id, inicio: inicio, fin: fin)
+        suenos.removeAll { $0.id == s.id }
+        suenos.append(s)
+        guard !silencioso else { return }
+        if let antes {
+            aviso = Aviso(texto: "Sueño de las \(Dia.hora(antes.inicio, zona: b.zona)) editado") { [weak self] in
+                try await self?.guardarSueno(id: antes.id, inicio: antes.inicio, fin: antes.fin, silencioso: true)
+            }
+        } else {
+            aviso = Aviso(texto: "Sueño anotado · \(Dia.duracion(minutos: Int((s.fin ?? .now).timeIntervalSince(s.inicio) / 60)))") { [weak self] in
+                try await self?.borrarSueno(s, silencioso: true)
+            }
+        }
+    }
+
+    func borrarSueno(_ s: Sueno, silencioso: Bool = false) async throws {
+        guard let b = bebe else { return }
+        let previa = suenos
+        suenos.removeAll { $0.id == s.id }
+        do {
+            try await repo.borrarSueno(bebeId: b.id, id: s.id)
+            if !silencioso {
+                aviso = Aviso(texto: "Sueño de las \(Dia.hora(s.inicio, zona: b.zona)) borrado") { [weak self] in
+                    // El servidor le da un id nuevo; a la vista le da lo mismo.
+                    try await self?.guardarSueno(id: nil, inicio: s.inicio, fin: s.fin, silencioso: true)
+                }
+            }
+        } catch {
+            suenos = previa
             throw error
         }
     }

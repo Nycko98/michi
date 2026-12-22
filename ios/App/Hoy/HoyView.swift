@@ -17,7 +17,7 @@ struct HoyView: View {
                     botonAnotar
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                         tarjetaPanal
-                        TarjetaDato(titulo: "Despierta hace", valor: "—", detalle: "Muy pronto", oscura: true)
+                        tarjetaSueno
                         TarjetaDato(titulo: "BioGaia", valor: "—", detalle: "Muy pronto", destacado: true)
                         TarjetaDato(titulo: "Juegos hoy", valor: "—", detalle: "Muy pronto")
                     }
@@ -126,6 +126,21 @@ struct HoyView: View {
         }
     }
     
+    /// "Duerme hace" o "Despierta hace", se actualiza cada minuto.
+    private var tarjetaSueno: some View {
+        TimelineView(.everyMinute) { ctx in
+            if let s = modelo.suenoEnCurso {
+                TarjetaDato(titulo: "Duerme hace", valor: Dia.hace(s.inicio, ahora: ctx.date),
+                            detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true)
+            } else if let fin = modelo.ultimoSueno?.fin {
+                TarjetaDato(titulo: "Despierta hace", valor: Dia.hace(fin, ahora: ctx.date),
+                            detalle: "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true)
+            } else {
+                TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true)
+            }
+        }
+    }
+
     @ViewBuilder
     private var tarjetaPanal: some View {
         if let panal = modelo.ultimoPanal {

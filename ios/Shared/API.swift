@@ -124,4 +124,34 @@ struct API {
     func borrarPanal(bebeId: String, id: String) async throws {
         _ = try await pedir("/api/datos/panales?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
     }
+    
+    // MARK: Sueño
+    
+    func suenos(bebeId: String) async throws -> [Sueno] {
+        try decoder.decode([Sueno].self, from: try await pedir("/api/datos/suenos?bebe=\(bebeId)"))
+    }
+    
+    @discardableResult
+    func marcarSueno(bebeId: String, accion: String, en: Date) async throws -> Sueno {
+        let data = try await pedir("/api/datos/suenos", metodo: "POST", cuerpo: [
+            "bebeId": bebeId, "accion": accion, "en": iso.string(from: en),
+        ])
+        return try decoder.decode(Sueno.self, from: data)
+    }
+    
+    @discardableResult
+    func guardarSueno(bebeId: String, id: String?, inicio: Date, fin: Date?) async throws -> Sueno {
+        let data = try await pedir("/api/datos/suenos", metodo: "POST", cuerpo: [
+            "bebeId": bebeId,
+            "accion": "guardar",
+            "id": id,
+            "inicio": iso.string(from: inicio),
+            "fin": fin.map { iso.string(from: $0) as Any } ?? NSNull(),
+        ])
+        return try decoder.decode(Sueno.self, from: data)
+    }
+    
+    func borrarSueno(bebeId: String, id: String) async throws {
+        _ = try await pedir("/api/datos/suenos?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
+    }
 }
