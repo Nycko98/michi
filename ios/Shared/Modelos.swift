@@ -19,15 +19,18 @@ struct Bebe: Codable, Hashable {
     var metaMl: Int
     let zonaHoraria: String
     let miembros: [Miembro]
+    /// "AAAA-MM-DD" o nil. Lo usa el reporte por mes de vida.
+    var nacimiento: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, nombre, miembros
+        case id, nombre, miembros, nacimiento
         case metaMl = "meta_ml"
         case zonaHoraria = "zona_horaria"
     }
 
-    init(id: String, nombre: String, metaMl: Int, zonaHoraria: String, miembros: [Miembro]) {
+    init(id: String, nombre: String, metaMl: Int, zonaHoraria: String, miembros: [Miembro], nacimiento: String? = nil) {
         self.id = id; self.nombre = nombre; self.metaMl = metaMl; self.zonaHoraria = zonaHoraria; self.miembros = miembros
+        self.nacimiento = nacimiento
     }
 
     init(from decoder: Decoder) throws {
@@ -37,6 +40,7 @@ struct Bebe: Codable, Hashable {
         metaMl = try c.decode(Int.self, forKey: .metaMl)
         zonaHoraria = (try? c.decode(String.self, forKey: .zonaHoraria)) ?? "America/Santiago"
         miembros = (try? c.decodeIfPresent([Miembro].self, forKey: .miembros)) ?? []
+        nacimiento = (try? c.decodeIfPresent(String.self, forKey: .nacimiento)) ?? nil
     }
 
     var zona: TimeZone { TimeZone(identifier: zonaHoraria) ?? Config.zona }

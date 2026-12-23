@@ -88,29 +88,84 @@ struct HoyView: View {
         .fondoVidrio(en: Capsule())
     }
     
+    /// "El día de Michi": lo último del día, con tomas, pañales y sueños juntos (más adelante, juegos).
     private var adelantoDia: some View {
-        TarjetaVidrio {
+        let eventos = eventosDeHoy
+        return TarjetaVidrio {
             VStack(alignment: .leading, spacing: 10) {
                 Text(nombre.map { "El día de \($0)" } ?? "El día").font(.headline)
-                if modelo.deHoy.isEmpty {
+                if eventos.isEmpty {
                     Text("Todavía no hay registros hoy.")
                         .foregroundStyle(Color.michiTenue)
                 }
-                ForEach(modelo.deHoy.prefix(3)) { toma in
-                    HStack(spacing: 10) {
-                        Text(Dia.hora(toma.tomadaEn, zona: zona))
-                            .font(.subheadline.weight(.bold))
-                            .monospacedDigit()
-                        Circle().fill(Color.michiPrimario).frame(width: 10, height: 10)
-                        Text("Toma \(toma.ml) ml").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        if let quien = modelo.bebe?.nombreDe(toma.registradoPor) {
-                            Text(quien).font(.caption).foregroundStyle(Color.michiTenue)
+                // Todo el día, en una caja de alto fijo que se desliza por dentro:
+                // la tarjeta mide siempre lo mismo, haya 2 o 20 registros.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(eventos) { e in
+                            HStack(spacing: 10) {
+                                Text(Dia.hora(e.hora, zona: zona))
+                                    .font(.subheadline.weight(.bold))
+                                    .monospacedDigit()
+                                Circle().fill(e.color).frame(width: 10, height: 10)
+                                Text(e.texto).font(.subheadline.weight(.semibold))
+                                Spacer()
+                                if let quien = e.quien {
+                                    Text(quien).font(.caption).foregroundStyle(Color.michiTenue)
+                                }
+                            }
                         }
                     }
+                    .padding(.vertical, 6)
+                }
+                .frame(height: 170)
+                .scrollIndicators(.hidden)   // sin barrita: el desvanecido de abajo ya avisa que hay más
+                .scrollBounceBehavior(.basedOnSize)
+                // Se desvanece arriba y abajo para que se note que hay más al deslizar.
+                .mask {
+                    LinearGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.06),
+                        .init(color: .black, location: 0.9),
+                        .init(color: .clear, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
                 }
             }
         }
+        .animation(.spring(duration: 0.3, bounce: 0), value: eventos.map(\.id))
+    }
+
+    /// Un registro del día. El id lleva el tipo delante porque una toma y un pañal podrían tener el mismo id.
+    private struct EventoDia: Identifiable {
+        let id: String
+        let hora: Date
+        let texto: String
+        let color: Color
+        let quien: String?
+    }
+
+    private var eventosDeHoy: [EventoDia] {
+        guard let b = modelo.bebe else { return [] }
+        let tomas = modelo.deHoy.map { t in
+            EventoDia(id: "t-\(t.id)", hora: t.tomadaEn, texto: "Toma \(t.aprox ? "~" : "")\(t.ml) ml",
+                      color: .michiPrimario, quien: b.nombreDe(t.registradoPor))
+        }
+        let panales = modelo.panalesDeHoy.map { p in
+            EventoDia(id: "p-\(p.id)", hora: p.cambiadoEn, texto: "Pañal · \(p.tipo.texto.lowercased())",
+                      color: p.color.map { Color(hex: $0.hex) } ?? Color(hex: 0xD9A400), quien: b.nombreDe(p.registradoPor))
+        }
+        let suenos = modelo.suenosDeHoy.map { s in
+            let tipo = s.esNoche(zona: b.zona) ? "Noche" : "Siesta"
+            let texto: String
+            if let fin = s.fin {
+                texto = "\(tipo) · \(Dia.duracion(minutos: Int(fin.timeIntervalSince(s.inicio) / 60)))"
+            } else {
+                texto = "\(tipo) · durmiendo"
+            }
+            return EventoDia(id: "s-\(s.id)", hora: s.inicio, texto: texto, color: .michiSueno, quien: b.nombreDe(s.registradoPor))
+        }
+        // Juegos: se suman aquí cuando esté la pestaña.
+        return (tomas + panales + suenos).sorted { $0.hora > $1.hora }
     }
     
     /// "Duerme hace" o "Despierta hace", se actualiza cada minuto.

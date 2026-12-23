@@ -1,0 +1,174 @@
+import Foundation
+
+/// Días, comparación y reportes de las tomas. Espejo de lechitas/src/domain/toma.ts
+/// (diaDe, agruparPorDia, compararDia, semanaDe, mesDeVida, reporte).
+/// Un día se guarda como texto "AAAA-MM-DD" en la zona horaria del bebé, igual que en la web.
+extension Dia {
+    private static let utc: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    /// "2026-12-23": el día de ese instante en la zona del bebé.
+    static func clave(_ d: Date, zona: TimeZone) -> String {
+        let c = calendario(zona).dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    /// Mediodía UTC de ese día: sirve para sumar días y para las etiquetas sin líos de horario.
+    static func fecha(_ clave: String) -> Date {
+        let p = clave.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return .now }
+        return utc.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) ?? .now
+    }
+
+    static func sumar(_ clave: String, dias n: Int) -> String {
+        let d = utc.date(byAdding: .day, value: n, to: fecha(clave)) ?? fecha(clave)
+        return Self.clave(d, zona: utc.timeZone)
+    }
+
+    /// 0 = lunes … 6 = domingo.
+    static func diaSemana(_ clave: String) -> Int { (utc.component(.weekday, from: fecha(clave)) + 5) % 7 }
+
+    /// Las tomas agrupadas por día, cada día ordenado de la más temprana a la más tarde.
+    static func porDia(_ tomas: [Toma], zona: TimeZone) -> [String: [Toma]] {
+        Dictionary(grouping: tomas) { clave($0.tomadaEn, zona: zona) }
+            .mapValues { $0.sorted { $0.tomadaEn < $1.tomadaEn } }
+    }
+
+    private static func formato(_ f: String) -> DateFormatter {
+        let d = DateFormatter()
+        d.locale = Locale(identifier: "es_CL")
+        d.timeZone = utc.timeZone
+        d.dateFormat = f
+        return d
+    }
+
+    /// "23 dic"
+    static func etiquetaCorta(_ clave: String) -> String {
+        formato("d MMM").string(from: fecha(clave)).replacingOccurrences(of: ".", with: "")
+    }
+
+    /// "Hoy", "Ayer" o "Lun 21 dic".
+    static func etiquetaDia(_ clave: String, hoy: String) -> String {
+        if clave == hoy { return "Hoy" }
+        if clave == sumar(hoy, dias: -1) { return "Ayer" }
+        let t = formato("EEE d MMM").string(from: fecha(clave)).replacingOccurrences(of: ".", with: "")
+        return t.prefix(1).uppercased() + t.dropFirst()
+    }
+
+    static func minutoDelDia(_ d: Date, zona: TimeZone) -> Int {
+        let c = calendario(zona).dateComponents([.hour, .minute], from: d)
+        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+    }
+
+    /// ml tomados en el día hasta cierto minuto (0–1440).
+    static func acumuladoHasta(_ tomas: [Toma], zona: TimeZone, minuto: Int) -> Int {
+        tomas.reduce(0) { $0 + (minutoDelDia($1.tomadaEn, zona: zona) <= minuto ? $1.ml : 0) }
+    }
+}
+
+/// "A esta hora": un día contra el anterior y contra el promedio de los 7 días previos con registro.
+struct Comparacion {
+    let corte: Int             // minuto del día usado para comparar
+    let hoy: Int
+    let ayer: Int?
+    let promedio: Int?
+    let diasPromedio: Int
+    let curvaHoy: [Int]        // ml acumulados cada 30 min: 49 puntos (0:00 … 24:00)
+    let curvaAyer: [Int]?
+    let curvaPromedio: [Int]?
+
+    static func del(_ dia: String, porDia: [String: [Toma]], zona: TimeZone, corte: Int) -> Comparacion {
+        let pasos = (0...48).map { $0 * 30 }
+        func curva(_ d: String) -> [Int] { pasos.map { Dia.acumuladoHasta(porDia[d] ?? [], zona: zona, minuto: $0) } }
+        let ayerClave = Dia.sumar(dia, dias: -1)
+        let tieneAyer = !(porDia[ayerClave] ?? []).isEmpty
+        let previos = (1...7).map { Dia.sumar(dia, dias: -$0) }.filter { !(porDia[$0] ?? []).isEmpty }
+        let curvasPrevias = previos.map(curva)
+        let promedioCurva: [Int]? = curvasPrevias.isEmpty ? nil : pasos.indices.map { i in
+            Int((Double(curvasPrevias.reduce(0) { $0 + $1[i] }) / Double(curvasPrevias.count)).rounded())
+        }
+        let promedio: Int? = previos.isEmpty ? nil : Int((Double(previos.reduce(0) {
+            $0 + Dia.acumuladoHasta(porDia[$1] ?? [], zona: zona, minuto: corte)
+        }) / Double(previos.count)).rounded())
+        return Comparacion(
+            corte: corte,
+            hoy: Dia.acumuladoHasta(porDia[dia] ?? [], zona: zona, minuto: corte),
+            ayer: tieneAyer ? Dia.acumuladoHasta(porDia[ayerClave] ?? [], zona: zona, minuto: corte) : nil,
+            promedio: promedio,
+            diasPromedio: previos.count,
+            curvaHoy: curva(dia),
+            curvaAyer: tieneAyer ? curva(ayerClave) : nil,
+            curvaPromedio: promedioCurva
+        )
+    }
+}
+
+/// Un periodo de días para los reportes: una semana (lunes a domingo) o un mes de vida.
+struct Periodo {
+    let dias: [String]
+    let titulo: String
+
+    static func semana(hoy: String, offset: Int) -> Periodo {
+        let lunes = Dia.sumar(hoy, dias: -Dia.diaSemana(hoy) + 7 * offset)
+        let dias = (0..<7).map { Dia.sumar(lunes, dias: $0) }
+        return Periodo(dias: dias, titulo: "Semana del \(Dia.etiquetaCorta(dias[0])) al \(Dia.etiquetaCorta(dias[6]))")
+    }
+
+    /// Del día de nacimiento de un mes al día anterior del mes siguiente.
+    static func mesDeVida(hoy: String, nacimiento: String, offset: Int) -> Periodo {
+        let n0 = nacimiento.split(separator: "-").compactMap { Int($0) }
+        let h = hoy.split(separator: "-").compactMap { Int($0) }
+        guard n0.count == 3, h.count == 3 else { return semana(hoy: hoy, offset: offset) }
+        var n = (h[0] - n0[0]) * 12 + (h[1] - n0[1]) - (h[2] < n0[2] ? 1 : 0) + offset
+        if n < 0 { n = 0 }
+        let inicio = fechaMes(n0[0], mesIdx: n0[1] - 1 + n, dia: n0[2])
+        let fin = Dia.sumar(fechaMes(n0[0], mesIdx: n0[1] + n, dia: n0[2]), dias: -1)
+        var dias: [String] = []
+        var d = inicio
+        while d <= fin { dias.append(d); d = Dia.sumar(d, dias: 1) }
+        return Periodo(dias: dias, titulo: "Mes \(n + 1) de vida (\(Dia.etiquetaCorta(inicio)) – \(Dia.etiquetaCorta(fin)))")
+    }
+
+    /// El día `dia` del mes (año, mes desde 0; puede pasarse de 11), o el último si ese mes es más corto.
+    private static func fechaMes(_ y: Int, mesIdx: Int, dia: Int) -> String {
+        let total = y * 12 + mesIdx
+        let anio = total / 12, mes = total % 12 + 1
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        let primero = cal.date(from: DateComponents(year: anio, month: mes, day: 1, hour: 12)) ?? .now
+        let ultimo = cal.range(of: .day, in: .month, for: primero)?.count ?? 28
+        return String(format: "%04d-%02d-%02d", anio, mes, min(dia, ultimo))
+    }
+}
+
+/// Resumen de un periodo. No cuenta `hasta` ni los días posteriores (el día en curso está incompleto).
+struct Reporte {
+    let diasConRegistro: Int
+    let promedio: Int
+    let diasConMeta: Int
+    let total: Int
+    let tomas: Int
+    let mlPorToma: Int
+    let max: (dia: String, ml: Int)?
+    let min: (dia: String, ml: Int)?
+
+    static func de(_ periodo: Periodo, porDia: [String: [Toma]], meta: Int, hasta: String?) -> Reporte {
+        let con = periodo.dias.filter { d in (hasta.map { d < $0 } ?? true) && !(porDia[d] ?? []).isEmpty }
+        let tots = con.map { (dia: $0, ml: Dia.total(porDia[$0] ?? [])) }
+        let total = tots.reduce(0) { $0 + $1.ml }
+        let tomas = con.reduce(0) { $0 + (porDia[$1]?.count ?? 0) }
+        return Reporte(
+            diasConRegistro: con.count,
+            promedio: con.isEmpty ? 0 : Int((Double(total) / Double(con.count)).rounded()),
+            diasConMeta: tots.filter { $0.ml >= meta }.count,
+            total: total,
+            tomas: tomas,
+            mlPorToma: tomas == 0 ? 0 : Int((Double(total) / Double(tomas)).rounded()),
+            max: tots.max { $0.ml < $1.ml },
+            min: tots.min { $0.ml < $1.ml }
+        )
+    }
+}
