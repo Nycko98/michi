@@ -199,6 +199,10 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 - Gráficos con Swift Charts, modo oscuro y temas, y offline con una cola local.
 - Android: después de validar con familias que pagan.
 
+## Pendientes de diseño
+
+- **Lactancia materna (cuando la app se abra a otras familias):** hoy toda toma es de mamadera y en las listas lleva el ícono `waterbottle.fill` (iOS). Para familias que dan pecho, las tomas de pecho llevarán otro ícono (y probablemente lado izquierdo/derecho y duración en vez de ml). Es un cambio de datos: proponer antes.
+
 ## Convenciones
 
 - Todo el texto de la UI va en español de Chile. Paleta rosada: primario `#e5577e`, ok `#3baa7e`.
