@@ -85,6 +85,25 @@ final class RepositorioDePrueba: RepositorioMichi {
     }
 
     func borrarSueno(bebeId: String, id: String) async throws { suenosGuardados.removeAll { $0.id == id } }
+    
+    var suplementosGuardados: [Suplemento] = [
+        Suplemento(id: UUID().uuidString.lowercased(), nombre: "BioGaia", dosis: "5 gotas", activo: true,
+                   horaAviso: "19:00", horaLimite: "20:00", dadoEn: nil, dadoPor: nil),
+    ]
+
+    func suplementos(bebeId: String) async throws -> [Suplemento] { suplementosGuardados }
+
+    func darDosis(bebeId: String, id: String) async throws {
+        guard let i = suplementosGuardados.firstIndex(where: { $0.id == id }) else { return }
+        suplementosGuardados[i].dadoEn = .now
+        suplementosGuardados[i].dadoPor = "Nico"
+    }
+
+    func deshacerDosis(bebeId: String, id: String) async throws {
+        guard let i = suplementosGuardados.firstIndex(where: { $0.id == id }) else { return }
+        suplementosGuardados[i].dadoEn = nil
+        suplementosGuardados[i].dadoPor = nil
+    }
 }
 
 extension Modelo {
@@ -96,6 +115,7 @@ extension Modelo {
         modelo.tomas = repo.guardadas
         modelo.panales = repo.panalesGuardados
         modelo.suenos = repo.suenosGuardados
+        modelo.suplementos = repo.suplementosGuardados
         modelo.estado = .listo
         return modelo
     }

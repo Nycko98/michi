@@ -4,6 +4,7 @@ import SwiftUI
 struct HoyView: View {
     @Environment(Modelo.self) private var modelo
     @State private var anotando = false
+    @State private var suplementoAbierto: Suplemento?
     
     var body: some View {
         ZStack {
@@ -18,7 +19,7 @@ struct HoyView: View {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                         tarjetaPanal
                         tarjetaSueno
-                        TarjetaDato(titulo: "BioGaia", valor: "—", detalle: "Muy pronto", destacado: true)
+                        tarjetaSuplemento
                         TarjetaDato(titulo: "Juegos hoy", valor: "—", detalle: "Muy pronto")
                     }
                     adelantoDia
@@ -32,6 +33,9 @@ struct HoyView: View {
         }
         .sheet(isPresented: $anotando) {
             EditorToma(toma: nil).presentationDetents([.large])
+        }
+        .sheet(item: $suplementoAbierto) { s in
+            HojaSuplemento(suplementoId: s.id).presentationDetents([.medium])
         }
     }
     
@@ -143,6 +147,30 @@ struct HoyView: View {
         } else {
             TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros")
         }
+    }
+    
+    @ViewBuilder
+    private var tarjetaSuplemento: some View {
+        if let s = modelo.suplementosActivos.first {
+            Button { suplementoAbierto = s } label: {
+                TarjetaDato(
+                    titulo: s.nombre,
+                    valor: s.dado ? "Dado" : "Pendiente",
+                    detalle: detalleSuplemento(s),
+                    destacado: !s.dado
+                )
+            }
+            .buttonStyle(EstiloPresion())
+        } else {
+            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: "Sin suplementos")
+        }
+    }
+
+    private func detalleSuplemento(_ s: Suplemento) -> String {
+        if let en = s.dadoEn {
+            return [s.dadoPor, Dia.hora(en, zona: zona)].compactMap { $0 }.joined(separator: " · ")
+        }
+        return s.toca(zona: zona) ? "Ya toca" : "Toca \(s.horaAviso.prefix(5))–\(s.horaLimite.prefix(5))"
     }
     
     // MARK: Datos calculados

@@ -36,6 +36,7 @@ final class Modelo {
     var tomas: [Toma] = []
     var panales: [Panal] = []
     var suenos: [Sueno] = []
+    var suplementos: [Suplemento] = []
     var error: String?
     
     struct Aviso: Identifiable {
@@ -74,7 +75,7 @@ final class Modelo {
         sondeo?.cancel()
         await repo.logout()
         Instantanea.borrar()
-        bebe = nil; tomas = []; panales = []; suenos = []; estado = .sinSesion
+        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; estado = .sinSesion
     }
 
     func recargar() async {
@@ -86,8 +87,10 @@ final class Modelo {
             async let t = repo.tomas(bebeId: b.id)
             async let p = repo.panales(bebeId: b.id)
             async let s = repo.suenos(bebeId: b.id)
-            let (tomasNuevas, panalesNuevos, suenosNuevos) = try await (t, p, s)
-            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; suenos = suenosNuevos;  error = nil; estado = .listo
+            async let su = repo.suplementos(bebeId: b.id)
+            let (tomasNuevas, panalesNuevos, suenosNuevos, suplementosNuevos) = try await (t, p, s, su)
+            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; suenos = suenosNuevos; suplementos = suplementosNuevos
+            error = nil; estado = .listo
             Instantanea.guardar(bebe: b, tomas: tomasNuevas)
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
@@ -316,5 +319,51 @@ final class Modelo {
             suenos = previa
             throw error
         }
+    }
+    
+    // MARK: Suplementos
+
+    var suplementosActivos: [Suplemento] { suplementos.filter(\.activo) }
+
+    func darDosis(_ s: Suplemento) async throws {
+        guard let b = bebe else { return }
+        let previa = suplementos
+        cambiarDosis(s.id, en: .now)               // se ve al tiro
+        do {
+            try await repo.darDosis(bebeId: b.id, id: s.id)
+            aviso = Aviso(texto: "\(s.nombre) dado · \(Dia.hora(.now, zona: b.zona))") { [weak self] in
+                try await self?.deshacerDosis(s, silencioso: true)
+            }
+            await refrescarSuplementos()           // trae el nombre de quién lo dio
+        } catch {
+            suplementos = previa
+            await recargar()                       // puede que el otro teléfono ya lo haya dado
+            throw error
+        }
+    }
+
+    func deshacerDosis(_ s: Suplemento, silencioso: Bool = false) async throws {
+        guard let b = bebe else { return }
+        let previa = suplementos
+        cambiarDosis(s.id, en: nil)
+        do {
+            try await repo.deshacerDosis(bebeId: b.id, id: s.id)
+            if !silencioso { aviso = Aviso(texto: "Dosis de \(s.nombre) deshecha") }
+            await refrescarSuplementos()
+        } catch {
+            suplementos = previa
+            throw error
+        }
+    }
+
+    private func cambiarDosis(_ id: String, en fecha: Date?) {
+        guard let i = suplementos.firstIndex(where: { $0.id == id }) else { return }
+        suplementos[i].dadoEn = fecha
+        suplementos[i].dadoPor = nil
+    }
+
+    private func refrescarSuplementos() async {
+        guard let b = bebe, let nuevos = try? await repo.suplementos(bebeId: b.id) else { return }
+        suplementos = nuevos
     }
 }

@@ -154,4 +154,22 @@ struct API {
     func borrarSueno(bebeId: String, id: String) async throws {
         _ = try await pedir("/api/datos/suenos?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
     }
+    
+    // MARK: Suplementos
+
+    func suplementos(bebeId: String) async throws -> [Suplemento] {
+        try decoder.decode([Suplemento].self, from: try await pedir("/api/datos/suplementos?bebe=\(bebeId)"))
+    }
+
+    func darDosis(bebeId: String, id: String) async throws {
+        _ = try await pedir("/api/datos/suplementos", metodo: "POST", cuerpo: [
+            "bebeId": bebeId, "id": id, "accion": "dar",
+        ])
+    }
+
+    func deshacerDosis(bebeId: String, id: String) async throws {
+        _ = try await pedir("/api/datos/suplementos", metodo: "POST", cuerpo: [
+            "bebeId": bebeId, "id": id, "accion": "deshacer",
+        ])
+    }
 }
