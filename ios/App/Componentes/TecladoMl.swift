@@ -43,7 +43,7 @@ struct TecladoMl: View {
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .fondoVidrio(en: .capsule)
                 }
-                .buttonStyle(EstiloPresion())
+                .buttonStyle(EstiloTecla(forma: Capsule()))
             }
         }
     }
@@ -63,7 +63,7 @@ struct TecladoMl: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .fondoVidrio(en: .rect(cornerRadius: 16))
                 }
-                .buttonStyle(EstiloPresion())
+                .buttonStyle(EstiloTecla(forma: RoundedRectangle(cornerRadius: 16)))
                 .accessibilityLabel(tecla == "⌫" ? "Borrar" : tecla == "C" ? "Limpiar" : tecla)
             }
         }
@@ -85,6 +85,23 @@ struct TecladoMl: View {
         withAnimation(.spring(duration: 0.25, bounce: 0)) {
             valor = String(sinCeros.prefix(4))
         }
+    }
+}
+
+/// Tecla de la calculadora: todo el recuadro responde al toque (no solo el número),
+/// y mientras lo presionas se tiñe de rosado y se achica un poco, al instante (apple-design §1).
+private struct EstiloTecla<S: Shape>: ButtonStyle {
+    let forma: S
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay {
+                forma.fill(Color.michiPrimario.opacity(configuration.isPressed ? 0.22 : 0))
+                    .allowsHitTesting(false)
+            }
+            .contentShape(forma)   // el área del toque es el recuadro entero
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(duration: 0.15, bounce: 0), value: configuration.isPressed)
     }
 }
 
