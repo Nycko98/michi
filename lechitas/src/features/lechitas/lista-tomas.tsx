@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import { horaCorta, horaDe, totalMl, type Toma } from "@/domain/toma";
+import { horaCorta, horaDe, quienLoHizo, totalMl, type Toma } from "@/domain/toma";
 
 export function ListaTomas({
   tomas,
@@ -23,7 +23,7 @@ export function ListaTomas({
   return (
     <ul>
       {ordenadas.map((t) => {
-        const quien = t.registradoPor ? nombres.get(t.registradoPor) : undefined;
+        const quien = quienLoHizo(t, nombres);
         return (
           <li key={t.id} className="flex items-center gap-2 border-b border-border py-1.5">
             <button

@@ -1,7 +1,7 @@
 import { rpc } from "@/server/db";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
-import { bebeDe, bebeEId, UUID } from "@/server/validar";
+import { bebeDe, bebeEId, quienDe, UUID } from "@/server/validar";
 
 const ERRORES: Record<string, string> = {
   ya_durmiendo: "Ya está anotado que se durmió.",
@@ -26,17 +26,22 @@ export const POST = manejar(async (req: Request) => {
   if (!UUID.test(b.bebeId ?? "") || (b.id && !UUID.test(b.id))) return error("Datos inválidos.");
   const fecha = (v: unknown) => (typeof v === "string" && !Number.isNaN(new Date(v).getTime()) ? new Date(v).toISOString() : null);
   const base = { p_usuario: s.usuario_id, p_bebe: b.bebeId };
+  const quien = quienDe(b.quien);
+  if (quien === false) return error("Revisa quién lo hizo (máximo 30 letras).");
   let r: { error?: string; sueno?: unknown };
   if (b.accion === "iniciar" || b.accion === "terminar") {
     const en = fecha(b.en);
     if (!en) return error("Hora inválida.");
     if (new Date(en).getTime() > Date.now() + 5 * 60_000) return error("La hora no puede ser en el futuro.");
-    r = await rpc(b.accion === "iniciar" ? "lechitas_sueno_iniciar" : "lechitas_sueno_terminar", { ...base, p_en: en });
+    r = await rpc(
+      b.accion === "iniciar" ? "lechitas_sueno_iniciar" : "lechitas_sueno_terminar",
+      b.accion === "iniciar" ? { ...base, p_en: en, p_quien: quien } : { ...base, p_en: en },
+    );
   } else if (b.accion === "guardar") {
     const inicio = fecha(b.inicio);
     const fin = b.fin === null ? null : fecha(b.fin);
     if (!inicio || (b.fin !== null && !fin)) return error("Horas inválidas.");
-    r = await rpc("lechitas_sueno_guardar", { ...base, p_id: b.id ?? null, p_inicio: inicio, p_fin: fin });
+    r = await rpc("lechitas_sueno_guardar", { ...base, p_id: b.id ?? null, p_inicio: inicio, p_fin: fin, p_quien: quien });
   } else return error("Acción inválida.");
   if (r.error) return error(ERRORES[r.error] ?? "No se pudo guardar.", 409);
   return json(r.sueno);

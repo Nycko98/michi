@@ -3,6 +3,7 @@ import { rpc } from "@/server/db";
 import { enviar, type Aviso } from "@/server/push";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
+import { quienDe } from "@/server/validar";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -21,6 +22,8 @@ export const POST = manejar(async (req: Request) => {
   if (!UUID.test(b.bebeId ?? "") || (b.id && !UUID.test(b.id))) return error("Datos inválidos.");
   if (Number.isNaN(fecha.getTime())) return error("Hora inválida.");
   if (!Number.isInteger(b.ml) || b.ml <= 0 || b.ml > 1000) return error("Cantidad entre 1 y 1000 ml.");
+  const quien = quienDe(b.quien);
+  if (quien === false) return error("Revisa quién lo hizo (máximo 30 letras).");
   const fila = await rpc("lechitas_toma_guardar", {
     p_usuario: s.usuario_id,
     p_bebe: b.bebeId,
@@ -28,6 +31,7 @@ export const POST = manejar(async (req: Request) => {
     p_tomada_en: fecha.toISOString(),
     p_ml: b.ml,
     p_aprox: !!b.aprox,
+    p_quien: quien,
   });
   if (b.nueva === true) {
     after(async () => {

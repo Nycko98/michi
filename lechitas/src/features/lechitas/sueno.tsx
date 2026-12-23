@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
+  quienLoHizo,
   diaDe,
   duracion,
   esNoche,
@@ -187,7 +188,7 @@ export function Sueno({
           {deHoy.length ? (
             <ul>
               {deHoy.map((s) => {
-                const quien = s.registradoPor ? nombres.get(s.registradoPor) : undefined;
+                const quien = quienLoHizo(s, nombres);
                 return (
                   <li key={s.id}>
                     <button

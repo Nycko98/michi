@@ -1,5 +1,16 @@
 // Dominio de Lechitas: sin dependencias de framework ni de Supabase.
 
+/** Quién lo hizo, si no fue quien lo anotó: alguien de la familia (hechoPor) o de fuera (hechoPorNombre). */
+export type QuienLoHizo = { hechoPor?: string | null; hechoPorNombre?: string | null };
+
+/** "Fernanda", o "Abuela · anotó Nico" cuando lo anotó otra persona. */
+export function quienLoHizo(r: { registradoPor: string | null } & QuienLoHizo, nombres: Map<string, string>): string | undefined {
+  const anoto = r.registradoPor ? nombres.get(r.registradoPor) : undefined;
+  const hizo = r.hechoPorNombre ?? (r.hechoPor ? nombres.get(r.hechoPor) : undefined);
+  if (!hizo) return anoto;
+  return anoto && hizo !== anoto ? `${hizo} · anotó ${anoto}` : hizo;
+}
+
 export type Toma = {
   id: string;
   bebeId: string;
@@ -7,7 +18,7 @@ export type Toma = {
   ml: number;
   aprox: boolean;
   registradoPor: string | null;
-};
+} & QuienLoHizo;
 
 export type Bebe = {
   id: string;
@@ -198,7 +209,7 @@ export type TipoPanal = "pipi" | "caca" | "ambos";
 export type Consistencia = "liquida" | "blanda" | "pastosa" | "dura";
 export type ColorCaca = "amarilla" | "verde" | "cafe" | "negra" | "roja" | "blanca";
 export type DetalleCaca = { consistencia: Consistencia | null; color: ColorCaca | null; mucosidad: boolean };
-export type Panal = { id: string; bebeId: string; cambiadoEn: Date; tipo: TipoPanal; registradoPor: string | null } & DetalleCaca;
+export type Panal = { id: string; bebeId: string; cambiadoEn: Date; tipo: TipoPanal; registradoPor: string | null } & DetalleCaca & QuienLoHizo;
 
 export const CONSISTENCIAS: { id: Consistencia; texto: string }[] = [
   { id: "liquida", texto: "Líquida / diarrea" },
@@ -392,7 +403,7 @@ export function etapasVacunas(vacunas: Vacuna[]) {
 
 /* ---------- sueño ---------- */
 
-export type Sueno = { id: string; inicio: Date; fin: Date | null; registradoPor: string | null };
+export type Sueno = { id: string; inicio: Date; fin: Date | null; registradoPor: string | null } & QuienLoHizo;
 
 /** Noche: los sueños que empiezan entre las 19:00 y las 05:59. El resto son siestas. */
 export const esNoche = (s: Sueno, tz: string) => {

@@ -4,6 +4,7 @@ import { enviar, type Aviso, type Sub } from "@/server/push";
 import { evaluarCaca, horaCorta, horaDe, type ColorCaca, type Consistencia } from "@/domain/toma";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
+import { quienDe } from "@/server/validar";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const TIPOS = ["pipi", "caca", "ambos"];
@@ -26,6 +27,8 @@ export const POST = manejar(async (req: Request) => {
   const consistencia: Consistencia | null = CONSISTENCIAS.includes(b.consistencia) ? b.consistencia : null;
   const color: ColorCaca | null = COLORES.includes(b.color) ? b.color : null;
   const mucosidad = b.mucosidad === true;
+  const quien = quienDe(b.quien);
+  if (quien === false) return error("Revisa quién lo hizo (máximo 30 letras).");
   const fila = await rpc("lechitas_panal_guardar", {
     p_usuario: s.usuario_id,
     p_bebe: b.bebeId,
@@ -35,6 +38,7 @@ export const POST = manejar(async (req: Request) => {
     p_consistencia: consistencia,
     p_color: color,
     p_mucosidad: mucosidad,
+    p_quien: quien,
   });
   // Si la caca tiene una señal de alerta, avisa también al resto de la familia.
   const alerta = b.tipo !== "pipi" ? evaluarCaca({ consistencia, color, mucosidad }) : null;

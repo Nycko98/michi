@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
+  quienLoHizo,
   COLORES,
   CONSISTENCIAS,
   conteoPanales,
@@ -140,7 +141,7 @@ export function Panales({
           {deHoy.length ? (
             <ul>
               {[...deHoy].reverse().map((p) => {
-                const quien = p.registradoPor ? nombres.get(p.registradoPor) : undefined;
+                const quien = quienLoHizo(p, nombres);
                 return (
                   <li key={p.id} className="flex items-center gap-2.5 border-b border-border py-2">
                     <span className="w-14 font-extrabold tabular-nums">{horaCorta(horaDe(p.cambiadoEn, tz))}</span>

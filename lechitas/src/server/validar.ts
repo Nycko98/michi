@@ -18,3 +18,17 @@ export function bebeEId(req: Request) {
 export const texto = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 export const numeroOpc = (v: unknown, min: number, max: number) =>
   v === null || v === undefined || v === "" ? null : typeof v === "number" && v >= min && v <= max ? v : NaN;
+
+/** "Quién lo hizo" en tomas, pañales y sueños. undefined: no se manda (no cambia); {}: yo;
+ *  { id }: alguien de la familia; { nombre }: alguien de fuera. false = inválido. */
+export function quienDe(v: unknown): { id?: string; nombre?: string } | null | false {
+  if (v === undefined) return null;
+  if (v === null || typeof v !== "object") return false;
+  const o = v as { id?: unknown; nombre?: unknown };
+  if (o.id !== undefined) return typeof o.id === "string" && UUID.test(o.id) ? { id: o.id } : false;
+  if (o.nombre !== undefined) {
+    const n = typeof o.nombre === "string" ? o.nombre.trim() : "";
+    return n && n.length <= 30 ? { nombre: n } : false;
+  }
+  return {};
+}

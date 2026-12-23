@@ -21,7 +21,10 @@ const enviar = (method: string, body?: unknown): RequestInit & { body?: string }
   body: body === undefined ? undefined : JSON.stringify(body),
 });
 
-type FilaToma = { id: string; tomada_en: string; ml: number; aprox: boolean; registrado_por: string | null };
+type FilaQuien = { hecho_por?: string | null; hecho_por_nombre?: string | null };
+const aQuien = (f: FilaQuien) => ({ hechoPor: f.hecho_por ?? null, hechoPorNombre: f.hecho_por_nombre ?? null });
+
+type FilaToma = { id: string; tomada_en: string; ml: number; aprox: boolean; registrado_por: string | null } & FilaQuien;
 const aToma = (bebeId: string, r: FilaToma): Toma => ({
   id: r.id,
   bebeId,
@@ -29,6 +32,7 @@ const aToma = (bebeId: string, r: FilaToma): Toma => ({
   ml: r.ml,
   aprox: r.aprox,
   registradoPor: r.registrado_por,
+  ...aQuien(r),
 });
 
 type FilaBebe = {
@@ -48,7 +52,7 @@ type FilaPanal = { id: string; cambiado_en: string; tipo: TipoPanal; registrado_
   consistencia: Consistencia | null;
   color: ColorCaca | null;
   mucosidad: boolean;
-};
+} & FilaQuien;
 const aPanal = (bebeId: string, f: FilaPanal): Panal => ({
   id: f.id,
   bebeId,
@@ -58,14 +62,16 @@ const aPanal = (bebeId: string, f: FilaPanal): Panal => ({
   consistencia: f.consistencia ?? null,
   color: f.color ?? null,
   mucosidad: !!f.mucosidad,
+  ...aQuien(f),
 });
 
-type FilaSueno = { id: string; inicio: string; fin: string | null; registrado_por: string | null };
+type FilaSueno = { id: string; inicio: string; fin: string | null; registrado_por: string | null } & FilaQuien;
 const aSueno = (f: FilaSueno): Sueno => ({
   id: f.id,
   inicio: new Date(f.inicio),
   fin: f.fin ? new Date(f.fin) : null,
   registradoPor: f.registrado_por,
+  ...aQuien(f),
 });
 
 type FilaSuplemento = {
