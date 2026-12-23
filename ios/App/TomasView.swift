@@ -43,27 +43,7 @@ struct TomasView: View {
                     // Cambiar de día y elegir qué ver.
                     Section {
                         VStack(spacing: 12) {
-                            HStack {
-                                Button { cambiarDia(-1, desde: dia, hoy: hoy) } label: {
-                                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
-                                }
-                                .accessibilityLabel("Día anterior")
-                                Spacer()
-                                Text(etiqueta)
-                                    .font(.headline)
-                                    .foregroundStyle(Color.michiTexto)
-                                    .contentTransition(.opacity)
-                                Spacer()
-                                Button { cambiarDia(1, desde: dia, hoy: hoy) } label: {
-                                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
-                                }
-                                .disabled(esHoy)
-                                .accessibilityLabel("Día siguiente")
-                            }
-                            .buttonStyle(EstiloPresion())
-                            .font(.headline)
-                            .foregroundStyle(Color.michiPrimario)
-                            .fondoVidrio(en: Capsule())
+                            SelectorDia(etiqueta: etiqueta, esHoy: esHoy) { cambiarDia($0, desde: dia, hoy: hoy) }
 
                             Picker("Vista", selection: $vista) {
                                 Text("Tomas").tag(Vista.tomas)

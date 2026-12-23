@@ -13,13 +13,14 @@ struct EditorPanal: View {
     @State private var hora: Date
     @State private var guardando = false
     
-    init(panal: Panal?, tipo: TipoPanal = .caca) {
+    /// `hora`: la hora elegida en Pañales antes de tocar Caca o Ambos (por defecto, ahora).
+    init(panal: Panal?, tipo: TipoPanal = .caca, hora: Date = .now) {
         self.panal = panal
         _tipo = State(initialValue: panal?.tipo ?? tipo)
         _color = State(initialValue: panal?.color)
         _consistencia = State(initialValue: panal?.consistencia)
         _mucosidad = State(initialValue: panal?.mucosidad ?? false)
-        _hora = State(initialValue: panal?.cambiadoEn ?? .now)
+        _hora = State(initialValue: panal?.cambiadoEn ?? hora)
     }
     
     private var editando: Bool { panal != nil }
