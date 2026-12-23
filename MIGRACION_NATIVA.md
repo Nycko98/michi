@@ -192,7 +192,8 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 
 ### v1.1 y después (antes de abrir a otras familias, ver "Después de la v1")
 - ✅ (18 dic) `EditorToma` con la calculadora (`Componentes/TecladoMl`, `Tomas/EditorToma`), fondo de Michi en Tomas y aviso arriba con "Deshacer" (`Componentes/AvisoArriba`, `Modelo.aviso`, `restaurar`).
-- Pañales, Sueño (con Live Activity), Suplementos (BioGaia), Juegos, Salud, Hitos (solo texto), Bolso, Ajustes.
+- ✅ (22–23 dic) Pañales (editor con alertas), Sueño (cronómetro, editor manual, tarjeta en Hoy), BioGaia (tarjeta en Hoy y hoja con Deshacer), Más → Ajustes (meta diaria, familia, suplementos: crear, editar, pausar y borrar; cerrar sesión). Encabezado como Hoy en todas las pestañas (`Componentes/Encabezado`) y tarjetas con Liquid Glass (`fondoVidrio` usa `.glassEffect()` en iOS 26).
+- Falta: Live Activity del sueño, Juegos, Salud, Hitos (solo texto), Bolso, Diario y "El día de Michi" completo.
 - Face ID local al abrir (LocalAuthentication). Las passkeys existen solo en la web; cualquier cambio de login se propone antes.
 - Push nativo (APNs): ruta `/api/push/nativo` y columna `plataforma` en las suscripciones. Es un cambio de esquema: proponer antes.
 - Gráficos con Swift Charts, modo oscuro y temas, y offline con una cola local.
