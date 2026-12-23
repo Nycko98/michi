@@ -172,4 +172,12 @@ struct API {
             "bebeId": bebeId, "id": id, "accion": "deshacer",
         ])
     }
+    
+    // MARK: Ajustes
+
+    func guardarMeta(bebeId: String, metaMl: Int) async throws {
+        _ = try await pedir("/api/datos/bebe", metodo: "PATCH", cuerpo: [
+            "bebeId": bebeId, "metaMl": metaMl,
+        ])
+    }
 }

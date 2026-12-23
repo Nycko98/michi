@@ -16,7 +16,7 @@ struct Miembro: Codable, Hashable {
 struct Bebe: Codable, Hashable {
     let id: String
     let nombre: String
-    let metaMl: Int
+    var metaMl: Int
     let zonaHoraria: String
     let miembros: [Miembro]
 

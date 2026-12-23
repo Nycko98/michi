@@ -104,6 +104,8 @@ final class RepositorioDePrueba: RepositorioMichi {
         suplementosGuardados[i].dadoEn = nil
         suplementosGuardados[i].dadoPor = nil
     }
+    
+    func guardarMeta(bebeId: String, metaMl: Int) async throws {}
 }
 
 extension Modelo {

@@ -7,7 +7,7 @@ struct RaizView: View {
     
     var body: some View {
         TabView(selection: $pestana) {
-            HoyView()
+            HoyView(abrirCuenta: { pestana = .mas })
                 .tabItem { Label("Hoy", systemImage: "house") }
                 .tag(Pestana.hoy)
             
@@ -23,7 +23,7 @@ struct RaizView: View {
                 .tabItem { Label("Sueño", systemImage: "moon") }
                 .tag(Pestana.sueno)
             
-            PantallaPendiente(titulo: "Más", icono: "ellipsis.circle")
+            MasView()
                 .tabItem { Label("Más", systemImage: "ellipsis") }
                 .tag(Pestana.mas)
         }

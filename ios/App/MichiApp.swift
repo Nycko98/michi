@@ -328,16 +328,16 @@ final class Modelo {
     func darDosis(_ s: Suplemento) async throws {
         guard let b = bebe else { return }
         let previa = suplementos
-        cambiarDosis(s.id, en: .now)               // se ve al tiro
+        cambiarDosis(s.id, en: .now)
         do {
             try await repo.darDosis(bebeId: b.id, id: s.id)
             aviso = Aviso(texto: "\(s.nombre) dado · \(Dia.hora(.now, zona: b.zona))") { [weak self] in
                 try await self?.deshacerDosis(s, silencioso: true)
             }
-            await refrescarSuplementos()           // trae el nombre de quién lo dio
+            await refrescarSuplementos()
         } catch {
             suplementos = previa
-            await recargar()                       // puede que el otro teléfono ya lo haya dado
+            await recargar()
             throw error
         }
     }
@@ -365,5 +365,27 @@ final class Modelo {
     private func refrescarSuplementos() async {
         guard let b = bebe, let nuevos = try? await repo.suplementos(bebeId: b.id) else { return }
         suplementos = nuevos
+    }
+    
+    // MARK: Ajustes
+
+    func cambiarMeta(_ ml: Int, silencioso: Bool = false) async throws {
+        guard var b = bebe, ml != b.metaMl else { return }
+        let antes = b.metaMl
+        b.metaMl = ml
+        bebe = b
+        do {
+            try await repo.guardarMeta(bebeId: b.id, metaMl: ml)
+            Instantanea.guardar(bebe: b, tomas: tomas) 
+            if !silencioso {
+                aviso = Aviso(texto: "Meta diaria: \(ml) ml") { [weak self] in
+                    try await self?.cambiarMeta(antes, silencioso: true)
+                }
+            }
+        } catch {
+            b.metaMl = antes
+            bebe = b
+            throw error
+        }
     }
 }

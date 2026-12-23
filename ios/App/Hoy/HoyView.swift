@@ -5,6 +5,7 @@ struct HoyView: View {
     @Environment(Modelo.self) private var modelo
     @State private var anotando = false
     @State private var suplementoAbierto: Suplemento?
+    var abrirCuenta: () -> Void = {}
     
     var body: some View {
         ZStack {
@@ -43,17 +44,10 @@ struct HoyView: View {
     
     private var encabezado: some View {
         Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy) {
-            // Cuenta: el único lugar con "Cerrar sesión" (en la v1.1 pasa a Más → Ajustes).
-            Menu {
-                Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
-            } label: {
-                Image(systemName: "person.crop.circle")
-                    .font(.title2)
-                    .foregroundStyle(Color.michiTexto)
-                    .frame(width: 44, height: 44)
-                    .fondoVidrio(en: Circle())
+            
+            BotonVidrio(icono: "person.crop.circle", etiqueta: "Cuenta y ajustes", color: .michiTexto) {
+                abrirCuenta()
             }
-            .accessibilityLabel("Cuenta")
         }
     }
     

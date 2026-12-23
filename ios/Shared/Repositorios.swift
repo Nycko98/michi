@@ -16,6 +16,7 @@ protocol RepositorioSesion {
 /// La bebé de las familia: nombre, meta, zona horaria y miembros.
 protocol RepositorioBebe {
     func bebe() async throws -> Bebe?
+    func guardarMeta(bebeId: String, metaMl: Int) async throws
 }
 
 /// Las tomas de la leche de una bebé.
