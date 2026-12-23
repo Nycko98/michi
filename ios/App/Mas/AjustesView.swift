@@ -5,6 +5,8 @@ struct AjustesView: View {
     @State private var meta = 600
     @State private var guardando = false
     @State private var confirmarSalida = false
+    @State private var editandoSuplemento: Suplemento?
+    @State private var nuevoSuplemento = false
 
     var body: some View {
         List {
@@ -46,18 +48,31 @@ struct AjustesView: View {
                         Text("No hay suplementos.").foregroundStyle(Color.michiTenue)
                     }
                     ForEach(modelo.suplementos) { s in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(s.dosis.isEmpty ? s.nombre : "\(s.nombre) · \(s.dosis)")
-                                .font(.body.weight(.semibold))
-                            Text(s.activo ? "Aviso \(s.horario)" : "Pausado")
-                                .font(.caption)
-                                .foregroundStyle(Color.michiTenue)
+                        Button { editandoSuplemento = s } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(s.dosis.isEmpty ? s.nombre : "\(s.nombre) · \(s.dosis)")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(Color.michiTexto)
+                                    Text(s.activo ? "Aviso \(s.horario)" : "Pausado")
+                                        .font(.caption)
+                                        .foregroundStyle(Color.michiTenue)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
                         }
+                    }
+                    Button { nuevoSuplemento = true } label: {
+                        Label("Agregar suplemento", systemImage: "plus")
+                            .foregroundStyle(Color.michiPrimario)
                     }
                 } header: {
                     Text("Suplementos")
                 } footer: {
-                    Text("Crear y editar suplementos viene en el siguiente paso.")
+                    Text("Cambia para toda la familia.")
                 }
                 .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
@@ -77,6 +92,12 @@ struct AjustesView: View {
         .onAppear { meta = modelo.bebe?.metaMl ?? 600 }
         .sensoryFeedback(.selection, trigger: meta)
         .animation(.spring(duration: 0.3, bounce: 0), value: meta != modelo.bebe?.metaMl)
+        .sheet(item: $editandoSuplemento) { s in
+            EditorSuplemento(suplemento: s)
+        }
+        .sheet(isPresented: $nuevoSuplemento) {
+            EditorSuplemento(suplemento: nil)
+        }
         .confirmationDialog("¿Cerrar sesión en este iPhone?", isPresented: $confirmarSalida, titleVisibility: .visible) {
             Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
         } message: {

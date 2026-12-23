@@ -47,6 +47,9 @@ protocol RepositorioSuplementos {
     func suplementos(bebeId: String) async throws -> [Suplemento]
     func darDosis(bebeId: String, id: String) async throws
     func deshacerDosis(bebeId: String, id: String) async throws
+    func guardarSuplemento(bebeId: String, id: String?, nombre: String, dosis: String,
+                           horaAviso: String, horaLimite: String, activo: Bool) async throws
+    func borrarSuplemento(bebeId: String, id: String) async throws
 }
 
 typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas & RepositorioPanales & RepositorioSuenos & RepositorioSuplementos

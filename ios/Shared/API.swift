@@ -173,6 +173,18 @@ struct API {
         ])
     }
     
+    func guardarSuplemento(bebeId: String, id: String?, nombre: String, dosis: String,
+                           horaAviso: String, horaLimite: String, activo: Bool) async throws {
+        _ = try await pedir("/api/datos/suplementos", metodo: "PUT", cuerpo: [
+            "bebeId": bebeId, "id": id, "nombre": nombre, "dosis": dosis,
+            "horaAviso": horaAviso, "horaLimite": horaLimite, "activo": activo,
+        ])
+    }
+
+    func borrarSuplemento(bebeId: String, id: String) async throws {
+        _ = try await pedir("/api/datos/suplementos?bebe=\(bebeId)&id=\(id)", metodo: "DELETE")
+    }
+
     // MARK: Ajustes
 
     func guardarMeta(bebeId: String, metaMl: Int) async throws {

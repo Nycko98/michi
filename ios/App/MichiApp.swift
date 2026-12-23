@@ -356,6 +356,28 @@ final class Modelo {
         }
     }
 
+    func guardarSuplemento(id: String?, nombre: String, dosis: String,
+                           horaAviso: String, horaLimite: String, activo: Bool) async throws {
+        guard let b = bebe else { return }
+        try await repo.guardarSuplemento(bebeId: b.id, id: id, nombre: nombre, dosis: dosis,
+                                         horaAviso: horaAviso, horaLimite: horaLimite, activo: activo)
+        await refrescarSuplementos()
+        aviso = Aviso(texto: id == nil ? "\(nombre) agregado" : "\(nombre) guardado")
+    }
+
+    func borrarSuplemento(_ s: Suplemento) async throws {
+        guard let b = bebe else { return }
+        let previa = suplementos
+        suplementos.removeAll { $0.id == s.id }    // se va de la lista al tiro
+        do {
+            try await repo.borrarSuplemento(bebeId: b.id, id: s.id)
+            aviso = Aviso(texto: "\(s.nombre) borrado")
+        } catch {
+            suplementos = previa
+            throw error
+        }
+    }
+
     private func cambiarDosis(_ id: String, en fecha: Date?) {
         guard let i = suplementos.firstIndex(where: { $0.id == id }) else { return }
         suplementos[i].dadoEn = fecha

@@ -105,6 +105,18 @@ final class RepositorioDePrueba: RepositorioMichi {
         suplementosGuardados[i].dadoPor = nil
     }
     
+    func guardarSuplemento(bebeId: String, id: String?, nombre: String, dosis: String,
+                           horaAviso: String, horaLimite: String, activo: Bool) async throws {
+        let s = Suplemento(id: id ?? UUID().uuidString.lowercased(), nombre: nombre, dosis: dosis, activo: activo,
+                           horaAviso: horaAviso, horaLimite: horaLimite, dadoEn: nil, dadoPor: nil)
+        suplementosGuardados.removeAll { $0.id == s.id }
+        suplementosGuardados.append(s)
+    }
+
+    func borrarSuplemento(bebeId: String, id: String) async throws {
+        suplementosGuardados.removeAll { $0.id == id }
+    }
+
     func guardarMeta(bebeId: String, metaMl: Int) async throws {}
 }
 
