@@ -1,4 +1,7 @@
+import { after } from "next/server";
 import { rpc } from "@/server/db";
+import { enviar, type Sub } from "@/server/push";
+import { duracion, horaCorta, horaDe } from "@/domain/toma";
 import { exigirSesion } from "@/server/sesion";
 import { error, json, manejar } from "@/server/http";
 import { bebeDe, bebeEId, quienDe, UUID } from "@/server/validar";
@@ -44,6 +47,28 @@ export const POST = manejar(async (req: Request) => {
     r = await rpc("lechitas_sueno_guardar", { ...base, p_id: b.id ?? null, p_inicio: inicio, p_fin: fin, p_quien: quien });
   } else return error("Acción inválida.");
   if (r.error) return error(ERRORES[r.error] ?? "No se pudo guardar.", 409);
+  // Se durmió o despertó: avisa al resto de la familia (la web y la app pasan por aquí).
+  if (b.accion === "iniciar" || b.accion === "terminar") {
+    const sueno = r.sueno as { inicio: string; fin: string | null };
+    after(async () => {
+      const o = await rpc<{ nombre: string; bebe: string; subs: Sub[] }>("lechitas_subs_otros", {
+        p_usuario: s.usuario_id,
+        p_bebe: b.bebeId,
+      });
+      const hora = (iso: string) => horaCorta(horaDe(new Date(iso), "America/Santiago"));
+      const durmio = sueno.fin ? (new Date(sueno.fin).getTime() - new Date(sueno.inicio).getTime()) / 60_000 : 0;
+      await enviar(
+        b.accion === "iniciar"
+          ? { titulo: `😴 ${o.bebe} se durmió`, cuerpo: `A las ${hora(sueno.inicio)}. Lo anotó ${o.nombre}.`, tag: "sueno", subs: o.subs }
+          : {
+              titulo: `☀️ ${o.bebe} despertó`,
+              cuerpo: `Durmió ${duracion(durmio)} (desde las ${hora(sueno.inicio)}). Lo anotó ${o.nombre}.`,
+              tag: "sueno",
+              subs: o.subs,
+            },
+      );
+    });
+  }
   return json(r.sueno);
 });
 
