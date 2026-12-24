@@ -23,7 +23,7 @@ struct TomasView: View {
             List {
                 if let bebe = modelo.bebe {
                     let porDia = Dia.porDia(modelo.tomas, zona: bebe.zona)
-                    let hoy = Dia.clave(.now, zona: bebe.zona)
+                    let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: bebe.zona) : modelo.hoy
                     let dia = diaElegido ?? hoy
                     let esHoy = dia == hoy
                     let delDia = Array((porDia[dia] ?? []).reversed())

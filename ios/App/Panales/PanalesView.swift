@@ -17,7 +17,7 @@ struct PanalesView: View {
             List {
                 if let bebe = modelo.bebe {
                     let porDia = Dictionary(grouping: modelo.panales) { Dia.clave($0.cambiadoEn, zona: bebe.zona) }
-                    let hoy = Dia.clave(.now, zona: bebe.zona)
+                    let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: bebe.zona) : modelo.hoy
                     let dia = diaElegido ?? hoy
                     let esHoy = dia == hoy
                     let delDia = (porDia[dia] ?? []).sorted { $0.cambiadoEn > $1.cambiadoEn }

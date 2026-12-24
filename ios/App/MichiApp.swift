@@ -20,7 +20,7 @@ struct MichiApp: App {
             .task { await modelo.iniciar() }
         }
         .onChange(of: fase) { _, nueva in
-            if nueva == .active { Task { await modelo.recargar() } }
+            if nueva == .active { modelo.revisarDia(); Task { await modelo.recargar() } }
             if nueva == .background { WidgetCenter.shared.reloadAllTimelines() }
         }
     }
@@ -37,6 +37,10 @@ final class Modelo {
     var panales: [Panal] = []
     var suenos: [Sueno] = []
     var suplementos: [Suplemento] = []
+    /// El día de hoy ("AAAA-MM-DD") en la zona de la bebé. Las vistas y los "de hoy" lo leen, así que cuando
+    /// cambia a medianoche (lo revisa el sondeo cada 15 s y al volver a la app) todo se redibuja con el día nuevo.
+    /// Sin esto, si los datos no cambian, SwiftUI no vuelve a dibujar y la app seguía mostrando el día anterior.
+    private(set) var hoy: String = ""
     var error: String?
     
     struct Aviso: Identifiable {
@@ -58,6 +62,7 @@ final class Modelo {
     func iniciar() async {
         if let i = Instantanea.leer(), Llavero.token != nil {
             bebe = i.bebe; tomas = i.tomas; estado = .listo
+            revisarDia()
         }
         guard Llavero.token != nil else { estado = .sinSesion; return }
         await recargar()
@@ -90,6 +95,7 @@ final class Modelo {
             async let su = repo.suplementos(bebeId: b.id)
             let (tomasNuevas, panalesNuevos, suenosNuevos, suplementosNuevos) = try await (t, p, s, su)
             bebe = b; tomas = tomasNuevas; panales = panalesNuevos; suenos = suenosNuevos; suplementos = suplementosNuevos
+            revisarDia()
             error = nil; estado = .listo
             Instantanea.guardar(bebe: b, tomas: tomasNuevas)
         } catch ErrorAPI.sesionExpirada {
@@ -100,11 +106,19 @@ final class Modelo {
         }
     }
 
+    /// Cambia `hoy` solo si de verdad cambió el día (así no redibuja de más).
+    func revisarDia() {
+        guard let b = bebe else { return }
+        let d = Dia.clave(.now, zona: b.zona)
+        if d != hoy { hoy = d }
+    }
+
     private func sondear() {
         sondeo?.cancel()
         sondeo = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
+                self?.revisarDia()          // aunque no haya internet, el día cambia igual
                 await self?.recargar()
             }
         }
@@ -112,7 +126,7 @@ final class Modelo {
 
     // MARK: Tomas
 
-    var deHoy: [Toma] { bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
+    var deHoy: [Toma] { _ = hoy; return bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
     var totalHoy: Int { Dia.total(deHoy) }
 
     func guardar(id: String?, en: Date, ml: Int, aprox: Bool, silencioso: Bool = false) async throws {
@@ -171,6 +185,7 @@ final class Modelo {
     // MARK: Pañales
     
     var panalesDeHoy: [Panal] {
+        _ = hoy   // depende del día: se recalcula a medianoche
         guard let b = bebe else { return [] }
         let cal = Dia.calendario(b.zona)
         return panales
@@ -236,11 +251,13 @@ final class Modelo {
     var suenoEnCurso: Sueno? { suenos.first(where: \.enCurso) }
     var ultimoSueno: Sueno? { suenos.filter { !$0.enCurso }.max { ($0.fin ?? .now) < ($1.fin ?? .now) } }
     var suenoHoy: (total: Int, siesta: Int, noche: Int) {
-        bebe.map { Dia.minutosSueno(suenos, zona: $0.zona) } ?? (0, 0, 0)
+        _ = hoy   // depende del día: se recalcula a medianoche
+        return bebe.map { Dia.minutosSueno(suenos, zona: $0.zona) } ?? (0, 0, 0)
     }
 
     /// Sueños que tocan el día de hoy (también el de anoche que terminó hoy), del más reciente al más antiguo.
     var suenosDeHoy: [Sueno] {
+        _ = hoy   // depende del día: se recalcula a medianoche
         guard let b = bebe else { return [] }
         let desde = Dia.calendario(b.zona).startOfDay(for: .now)
         return suenos.filter { ($0.fin ?? .now) > desde }.sorted { $0.inicio > $1.inicio }
@@ -248,6 +265,7 @@ final class Modelo {
 
     /// Minutos despierta hoy: lo que va del día menos lo dormido.
     var despiertaHoy: Int {
+        _ = hoy   // depende del día: se recalcula a medianoche
         guard let b = bebe else { return 0 }
         let desde = Dia.calendario(b.zona).startOfDay(for: .now)
         return max(0, Int(Date.now.timeIntervalSince(desde) / 60) - suenoHoy.total)
