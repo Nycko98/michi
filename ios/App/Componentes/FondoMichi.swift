@@ -21,6 +21,25 @@ struct FondoMichi: View {
     }
 }
 
+/// El fondo de Sueño mientras la bebé duerme.
+struct FondoNoche: View {
+    var body: some View {
+        Color(hex: 0x17143A)
+            .overlay {
+                ZStack {
+                    Mancha(color: Color(hex: 0x6854CD), fuerza: 0.34, radio: 385)
+                        .offset(x: -120, y: -300)
+                    Mancha(color: Color(hex: 0x3C3282), fuerza: 0.4, radio: 365)
+                        .offset(x: 150, y: -120)
+                    Mancha(color: Color(hex: 0x2B235A), fuerza: 0.6, radio: 420)
+                        .offset(x: 80, y: 320)
+                }
+            }
+            .clipped()
+            .ignoresSafeArea()
+    }
+}
+
 /// Un círculo que se desvanece hacia el borde con la misma curva que deja un desenfoque.
 private struct Mancha: View {
     let color: Color

@@ -351,15 +351,15 @@ final class Modelo {
         return max(0, Int(ahora.timeIntervalSince(desde) / 60) - suenoHoy.total)
     }
 
-    func seDurmio() async throws {
+    func seDurmio(en: Date = .now) async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }
         // Optimista: la pantalla cambia al tiro, y se corrige con la respuesta del servidor.
         let previa = suenos
-        let provisorio = Sueno(id: UUID().uuidString.lowercased(), inicio: .now, fin: nil, registradoPor: nil)
+        let provisorio = Sueno(id: UUID().uuidString.lowercased(), inicio: en, fin: nil, registradoPor: nil)
         suenos.append(provisorio)
         do {
-            let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: provisorio.inicio)
+            let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: en)
             suenos.removeAll { $0.id == provisorio.id || $0.id == s.id }
             suenos.append(s)
             aviso = Aviso(texto: "\(b.nombre) se durmió · \(Dia.hora(s.inicio, zona: b.zona))") { [weak self] in
@@ -373,11 +373,10 @@ final class Modelo {
         }
     }
 
-    func desperto() async throws {
+    func desperto(en: Date = .now) async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }
         let previa = suenos
-        let en = Date.now
         if let i = suenos.firstIndex(where: \.enCurso) { suenos[i].fin = en }
         do {
             let s = try await repo.marcarSueno(bebeId: b.id, accion: "terminar", en: en)

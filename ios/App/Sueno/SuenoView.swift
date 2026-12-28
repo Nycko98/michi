@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Pestaña Sueño: cronómetro mientras duerme, "despierta desde" cuando no, totales de hoy y la lista.
+/// Pestaña Sueño: de noche completa mientras duerme y con sol cuando está despierta.
+/// Cronómetro, botón con su hora, sus 24 horas, totales, la lista de hoy y los últimos 7 días.
 struct SuenoView: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
@@ -8,21 +9,30 @@ struct SuenoView: View {
     @State private var anotando = false
     @State private var ocupado = false
     @State private var exito = 0
+    /// Hora en que se durmió o despertó; nil = ahora. Vuelve a "ahora" después de anotar.
+    @State private var horaManual: Date?
+
+    private var dormida: Bool { modelo.suenoEnCurso != nil }
 
     var body: some View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    Section { tarjetaPrincipal(bebe) } header: {
+                    Section { principal(bebe) } header: {
                         Encabezado(titulo: "Sueño", subtitulo: "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))") {
-                            BotonVidrio(icono: "plus", etiqueta: "Anotar sueño") { anotando = true }
+                            BotonVidrio(icono: "plus", etiqueta: "Anotar sueño", color: dormida ? .michiLuna : .michiPrimario) { anotando = true }
                         }
                         .encabezadoLista()
                     }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
 
-                    Section { totales }
+                    Section {
+                        VStack(spacing: 12) {
+                            Barra24Horas(suenos: modelo.suenosDeHoy, zona: bebe.zona, ahora: modelo.ahora)
+                            totales
+                        }
+                    }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
 
@@ -45,13 +55,23 @@ struct SuenoView: View {
                         }
                     }
                     .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+
+                    Section { GraficoSueno(suenos: modelo.suenos, zona: bebe.zona, ahora: modelo.ahora) }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
                 if let e = modelo.error {
                     Text(e).font(.footnote).foregroundStyle(.red)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(FondoMichi())
+            .background {
+                ZStack {
+                    FondoMichi()
+                    if dormida { FondoNoche().transition(.opacity) }
+                }
+                .animation(.easeInOut(duration: 0.4), value: dormida)
+            }
             .refreshable { await modelo.recargar() }
             .toolbar(.hidden, for: .navigationBar)
             .listSectionSpacing(.compact)
@@ -68,54 +88,88 @@ struct SuenoView: View {
 
     // MARK: Partes
 
-    private func tarjetaPrincipal(_ bebe: Bebe) -> some View {
+    private func principal(_ bebe: Bebe) -> some View {
         let enCurso = modelo.suenoEnCurso
         let desde = enCurso?.inicio ?? modelo.ultimoSueno?.fin
 
-        return VStack(spacing: 8) {
-            Image(systemName: enCurso == nil ? "sun.max.fill" : "moon.stars.fill")
-                .font(.title)
-                .foregroundStyle(Color.michiLuna)
-                .contentTransition(.symbolEffect(.replace))
+        return VStack(spacing: 14) {
+            VStack(spacing: 2) {
+                ZStack {
+                    if dormida { DibujoLuna().transition(.opacity) } else { DibujoSol().transition(.opacity) }
+                }
+                .frame(width: 200, height: 158)
+                .accessibilityHidden(true)
 
-            Text(enCurso == nil ? "\(bebe.nombre) está despierta" : "\(bebe.nombre) está durmiendo")
-                .font(.headline)
-                .foregroundStyle(.white.opacity(0.9))
+                Text(frase(bebe, desde: desde))
+                    .font(.headline)
+                    .foregroundStyle(Color.michiTenue)
 
-            // Se redibuja cada segundo; el resto de la pantalla no.
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(Self.cronometro(desde: desde, ahora: ctx.date))
-                    .font(.system(size: 56, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                // Se redibuja cada segundo; el resto de la pantalla no.
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    Text(Self.cronometro(desde: desde, ahora: ctx.date))
+                        .font(.system(size: 58, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.michiTexto)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
             }
 
-            Text(subtitulo(enCurso: enCurso, zona: bebe.zona))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.75))
-
             Button { Task { await alternar() } } label: {
-                Text(enCurso == nil ? "Se durmió" : "Despertó")
+                Text(dormida ? "Despertó" : "Se durmió")
                     .font(.title3.weight(.black))
-                    .foregroundStyle(Color.michiNoche)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Color.michiLuna, in: .capsule)
+                    .foregroundStyle(dormida ? Color.michiNoche : .white)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(dormida ? Color.michiLuna : Color.michiPrimario, in: .capsule)
+                    .contentShape(.capsule)
             }
             .buttonStyle(EstiloPresion())
             .disabled(ocupado)
-            .padding(.top, 6)
+
+            horaDelCambio(zona: bebe.zona)
         }
-        .padding(20)
         .frame(maxWidth: .infinity)
-        .background(
-            LinearGradient(colors: [Color(hex: 0x3B2A6B), Color.michiNoche], startPoint: .top, endPoint: .bottom),
-            in: .rect(cornerRadius: 28)
-        )
-        .shadow(color: Color.michiNoche.opacity(0.3), radius: 16, y: 8)
-        .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0), value: enCurso?.id)
+        .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0), value: dormida)
+    }
+
+    private func horaDelCambio(zona: TimeZone) -> some View {
+        let titulo = dormida ? "Hora en que despertó" : "Hora en que se durmió"
+        return HStack {
+            Text(titulo)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.michiTexto)
+            Spacer()
+            if horaManual != nil {
+                Button("Ahora") { horaManual = nil }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(dormida ? Color.michiLuna : Color.michiPrimario)
+                    .buttonStyle(.borderless)
+            }
+            DatePicker(titulo, selection: Binding(get: { horaManual ?? modelo.ahora }, set: { horaManual = horaPasada($0) }),
+                       displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .environment(\.timeZone, zona)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 7)
+        .fondoVidrio(en: .rect(cornerRadius: 24))
+    }
+
+    /// Solo se elige la hora, no el día. Si queda en el futuro y fue hace menos de 12 horas,
+    /// es de ayer (a las 00:10, "23:50" es anoche). Si no, se deja en ahora.
+    private func horaPasada(_ elegida: Date) -> Date {
+        let ahora = Date.now
+        guard elegida > ahora else { return elegida }
+        let ayer = elegida.addingTimeInterval(-86_400)
+        return ahora.timeIntervalSince(ayer) <= 12 * 3600 ? ayer : ahora
+    }
+
+    private func frase(_ bebe: Bebe, desde: Date?) -> String {
+        guard let desde else { return "Toca \"Se durmió\" cuando se duerma" }
+        let hora = Dia.hora(desde, zona: bebe.zona)
+        return dormida ? "\(bebe.nombre) duerme desde las \(hora)" : "\(bebe.nombre) está despierta desde las \(hora)"
     }
 
     private var totales: some View {
@@ -131,12 +185,6 @@ struct SuenoView: View {
         .padding(.vertical, 4)
     }
 
-    private func subtitulo(enCurso: Sueno?, zona: TimeZone) -> String {
-        if let enCurso { return "durmiendo desde las \(Dia.hora(enCurso.inicio, zona: zona))" }
-        if let fin = modelo.ultimoSueno?.fin { return "despierta desde las \(Dia.hora(fin, zona: zona))" }
-        return "Toca \"Se durmió\" cuando se duerma"
-    }
-
     /// "1:24:08". Sin hora de inicio: "–:––".
     static func cronometro(desde: Date?, ahora: Date) -> String {
         guard let desde else { return "–:––" }
@@ -150,7 +198,9 @@ struct SuenoView: View {
         ocupado = true
         defer { ocupado = false }
         do {
-            if modelo.suenoEnCurso == nil { try await modelo.seDurmio() } else { try await modelo.desperto() }
+            let en = horaManual ?? .now
+            if modelo.suenoEnCurso == nil { try await modelo.seDurmio(en: en) } else { try await modelo.desperto(en: en) }
+            horaManual = nil
             exito += 1
         } catch {
             modelo.aviso = .init(texto: error.localizedDescription, esError: true)
@@ -165,6 +215,170 @@ struct SuenoView: View {
     }
 }
 
+/// Sus 24 horas: cada sueño de hoy en su lugar del día, violeta la noche y amarillo las siestas.
+private struct Barra24Horas: View {
+    let suenos: [Sueno]
+    let zona: TimeZone
+    let ahora: Date
+
+    var body: some View {
+        let inicio = Dia.calendario(zona).startOfDay(for: ahora)
+
+        TarjetaVidrio {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Sus 24 horas").font(.headline).foregroundStyle(Color.michiTexto)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Color.michiTenue.opacity(0.18)
+                        ForEach(suenos) { s in
+                            let a = parte(s.inicio, desde: inicio)
+                            let b = parte(s.fin ?? ahora, desde: inicio)
+                            RoundedRectangle(cornerRadius: 7)
+                                .fill(s.esNoche(zona: zona) ? Color.suenoNoche : Color.suenoSiesta)
+                                .frame(width: max(4, (b - a) * g.size.width))
+                                .offset(x: a * g.size.width)
+                        }
+                    }
+                }
+                .frame(height: 42)
+                .clipShape(.rect(cornerRadius: 13))
+                HStack {
+                    Text("0 h"); Spacer(); Text("6 h"); Spacer(); Text("12 h"); Spacer(); Text("18 h"); Spacer(); Text("24 h")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.michiTenue)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sus 24 horas: \(suenos.count) \(suenos.count == 1 ? "sueño" : "sueños") hoy")
+    }
+
+    /// Qué parte del día va a esa hora: 0 es la medianoche de hoy y 1 la de mañana.
+    private func parte(_ d: Date, desde inicio: Date) -> CGFloat {
+        min(1, max(0, d.timeIntervalSince(inicio) / 86_400))
+    }
+}
+
+/// Horas dormidas en los últimos 7 días: siestas arriba y noche abajo.
+private struct GraficoSueno: View {
+    let suenos: [Sueno]
+    let zona: TimeZone
+    let ahora: Date
+
+    private struct Barra: Identifiable {
+        let id: Int         // días atrás: 6 … 0
+        let nombre: String
+        let siesta: Int     // minutos
+        let noche: Int
+    }
+
+    private static let nombres = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]
+
+    private var barras: [Barra] {
+        let cal = Dia.calendario(zona)
+        let hoy = cal.startOfDay(for: ahora)
+        return (0..<7).reversed().map { i in
+            let dia = cal.date(byAdding: .day, value: -i, to: hoy) ?? hoy
+            // Los días pasados se miden completos, hasta su último segundo.
+            let corte = i == 0 ? ahora : (cal.date(byAdding: .day, value: 1, to: dia) ?? ahora).addingTimeInterval(-1)
+            let m = Dia.minutosSueno(suenos, zona: zona, ahora: corte)
+            return Barra(id: i, nombre: i == 0 ? "Hoy" : Self.nombres[Dia.diaSemana(Dia.clave(dia, zona: zona))],
+                         siesta: m.siesta, noche: m.noche)
+        }
+    }
+
+    var body: some View {
+        let dias = barras
+        let alto = 88 / CGFloat(max(60, dias.map { $0.siesta + $0.noche }.max() ?? 60))
+
+        TarjetaVidrio {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Últimos 7 días").font(.headline)
+                HStack(alignment: .bottom, spacing: 7) {
+                    ForEach(dias) { b in columna(b, alto: alto) }
+                }
+                HStack(spacing: 14) {
+                    leyenda(.suenoSiesta, "Siestas")
+                    leyenda(.suenoNoche, "Noche")
+                    Text("en horas").font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+                }
+            }
+            .foregroundStyle(Color.michiTexto)
+        }
+    }
+
+    private func columna(_ b: Barra, alto: CGFloat) -> some View {
+        VStack(spacing: 4) {
+            Text("\(Int((Double(b.siesta + b.noche) / 60).rounded()))").font(.footnote.weight(.bold)).monospacedDigit()
+            if b.siesta > 0 {
+                RoundedRectangle(cornerRadius: 6).fill(Color.suenoSiesta).frame(height: CGFloat(b.siesta) * alto)
+            }
+            if b.noche > 0 {
+                RoundedRectangle(cornerRadius: 6).fill(Color.suenoNoche).frame(height: CGFloat(b.noche) * alto)
+            }
+            Text(b.nombre).font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+        }
+        .frame(maxWidth: .infinity, minHeight: 136, alignment: .bottom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(b.nombre): \(Dia.duracion(minutos: b.siesta + b.noche)), \(Dia.duracion(minutos: b.siesta)) de siestas")
+    }
+
+    private func leyenda(_ color: Color, _ texto: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 11, height: 11)
+            Text(texto).font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+        }
+    }
+}
+
+/// Luna durmiendo, en un lienzo de 200 × 158.
+private struct DibujoLuna: View {
+    var body: some View {
+        Canvas { c, _ in
+            c.fill(circulo(100, 80, 76), with: .color(.white.opacity(0.05)))
+            c.fill(circulo(100, 80, 56), with: .color(.white.opacity(0.07)))
+            c.fill(circulo(92.3, 83, 44).subtracting(circulo(111.5, 70.5, 37.6)), with: .color(.michiLuna))
+            var cara = Path()
+            cara.move(to: CGPoint(x: 76, y: 77))
+            cara.addCurve(to: CGPoint(x: 86, y: 77), control1: CGPoint(x: 79, y: 81), control2: CGPoint(x: 84, y: 81))
+            cara.move(to: CGPoint(x: 82, y: 92))
+            cara.addCurve(to: CGPoint(x: 91, y: 91), control1: CGPoint(x: 86, y: 94), control2: CGPoint(x: 89, y: 93))
+            c.stroke(cara, with: .color(Color(hex: 0x7A5510)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            let estrellas: [(CGFloat, CGFloat, CGFloat)] = [(140, 44, 3), (156, 70, 2.2), (38, 48, 2.2), (24, 94, 2.8), (172, 108, 2.8)]
+            for (x, y, r) in estrellas {
+                c.fill(circulo(x, y, r), with: .color(Color(hex: 0xF4F0FF)))
+            }
+        }
+    }
+}
+
+/// Sol despierto, en un lienzo de 200 × 158.
+private struct DibujoSol: View {
+    var body: some View {
+        Canvas { c, _ in
+            c.fill(circulo(100, 80, 76), with: .color(Color(hex: 0xFFE9B8)))
+            var rayos = Path()
+            for i in 0..<8 {
+                let a = CGFloat(i) * .pi / 4
+                rayos.move(to: CGPoint(x: 100 + cos(a) * 51, y: 80 + sin(a) * 51))
+                rayos.addLine(to: CGPoint(x: 100 + cos(a) * 62, y: 80 + sin(a) * 62))
+            }
+            c.stroke(rayos, with: .color(Color(hex: 0xF0AF28)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            c.fill(circulo(100, 80, 39), with: .color(Color(hex: 0xFFCB4D)))
+            var cara = Path()
+            cara.move(to: CGPoint(x: 88, y: 74)); cara.addLine(to: CGPoint(x: 88, y: 78))
+            cara.move(to: CGPoint(x: 112, y: 74)); cara.addLine(to: CGPoint(x: 112, y: 78))
+            cara.move(to: CGPoint(x: 89, y: 88))
+            cara.addCurve(to: CGPoint(x: 111, y: 88), control1: CGPoint(x: 95, y: 95), control2: CGPoint(x: 105, y: 95))
+            c.stroke(cara, with: .color(Color(hex: 0x7A5510)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        }
+    }
+}
+
+private func circulo(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path {
+    Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+}
+
 private struct FilaSueno: View {
     let sueno: Sueno
     let bebe: Bebe
@@ -175,7 +389,7 @@ private struct FilaSueno: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: noche ? "moon.fill" : "cloud.sun.fill")
-                .foregroundStyle(Color.michiSueno)
+                .foregroundStyle(noche ? Color.suenoNoche : Color.suenoSiesta)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Dia.hora(sueno.inicio, zona: bebe.zona)) → \(sueno.fin.map { Dia.hora($0, zona: bebe.zona) } ?? "ahora")")
@@ -187,7 +401,7 @@ private struct FilaSueno: View {
             }
             Spacer()
             if sueno.enCurso {
-                Text("Durmiendo").font(.caption.weight(.bold)).foregroundStyle(Color.michiSueno)
+                Text("Durmiendo").font(.subheadline.weight(.semibold))
             } else {
                 Text(Dia.duracion(minutos: minutos)).font(.subheadline.weight(.semibold))
             }
@@ -200,6 +414,9 @@ extension Color {
     static let michiNoche = Color(hex: 0x2B2340)
     static let michiLuna = Color(hex: 0xFFD27A)
     static let michiSueno = Color(hex: 0x6B5BD2)
+    /// En la barra de 24 horas, la lista y el gráfico.
+    static let suenoNoche = Color(hex: 0x8C7CE8)
+    static let suenoSiesta = Color(hex: 0xFFC55C)
 }
 
 #Preview {

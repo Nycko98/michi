@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RaizView: View {
     enum Pestana: Hashable { case hoy, tomas, panales, sueno, mas }
+    @Environment(Modelo.self) private var modelo
     @State private var pestana: Pestana = .hoy
     @State private var seccionMas: SeccionMas = .ajustes
     @State private var hojaMas = false
@@ -68,6 +69,8 @@ struct RaizView: View {
         .overlay(alignment: .top) {
             AvisoArriba()
         }
+        // En Sueño, mientras duerme, todo se pone de noche: también la barra de abajo y la hora del iPhone.
+        .preferredColorScheme(pestana == .sueno && modelo.suenoEnCurso != nil ? .dark : nil)
     }
 }
 
