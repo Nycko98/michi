@@ -39,7 +39,7 @@ enum SeccionMas: String, CaseIterable, Identifiable {
     }
 
     /// true cuando la pantalla ya existe. Las demás salen apagadas.
-    var lista: Bool { self == .ajustes }
+    var lista: Bool { self == .ajustes || self == .salud }
 }
 
 /// La hoja que se levanta al tocar Más.
@@ -117,6 +117,8 @@ struct ContenidoMas: View {
         switch seccion {
         case .ajustes:
             NavigationStack { AjustesView() }
+        case .salud:
+            SaludView()
         default:
             PantallaPendiente(titulo: seccion.titulo, icono: seccion.icono)
         }

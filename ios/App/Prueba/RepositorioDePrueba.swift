@@ -118,6 +118,32 @@ final class RepositorioDePrueba: RepositorioMichi {
         suplementosGuardados.removeAll { $0.id == id }
     }
 
+    // Salud: datos fijos para ver la pantalla; guardar no hace nada.
+    func mediciones(bebeId: String) async throws -> [Medicion] {
+        [Medicion(id: "m1", fecha: "2026-09-08", pesoG: 3700, tallaCm: 49, cabezaCm: 35, nota: nil),
+         Medicion(id: "m2", fecha: "2026-10-10", pesoG: 4600, tallaCm: 53, cabezaCm: 37, nota: nil),
+         Medicion(id: "m3", fecha: "2026-12-21", pesoG: 5800, tallaCm: 60, cabezaCm: 39.5, nota: nil)]
+    }
+    func vacunas(bebeId: String) async throws -> [Vacuna] {
+        [Vacuna(codigo: "a", meses: 2, nombre: "Hexavalente", detalle: "1ª dosis", fechaSugerida: "2026-11-08", puestaEn: "2026-11-11"),
+         Vacuna(codigo: "b", meses: 4, nombre: "Hexavalente", detalle: "2ª dosis", fechaSugerida: "2027-01-08", puestaEn: nil)]
+    }
+    func vacunasExtra(bebeId: String) async throws -> [VacunaExtra] {
+        [VacunaExtra(id: "x1", nombre: "Rotavirus", dosis: "1ª dosis", fecha: "2026-12-30", puesta: false, nota: nil)]
+    }
+    func examenes(bebeId: String) async throws -> [Examen] {
+        [Examen(id: "e1", nombre: "Ecografía de caderas", fecha: "2026-12-19", realizado: true, resultado: "Normal", nota: nil)]
+    }
+    func citas(bebeId: String) async throws -> [Cita] {
+        [Cita(id: "c1", fechaHora: .now.addingTimeInterval(3 * 86_400), titulo: "Pediatra", lugar: "Clínica", nota: nil)]
+    }
+    func guardarMedicion(bebeId: String, id: String?, fecha: String, pesoG: Int?, tallaCm: Double?, cabezaCm: Double?, nota: String) async throws {}
+    func marcarVacunas(bebeId: String, codigos: [String], fecha: String?) async throws {}
+    func guardarVacunaExtra(bebeId: String, id: String?, nombre: String, dosis: String, fecha: String, puesta: Bool, nota: String) async throws {}
+    func guardarExamen(bebeId: String, id: String?, nombre: String, fecha: String, realizado: Bool, resultado: String, nota: String) async throws {}
+    func guardarCita(bebeId: String, id: String?, en: Date, titulo: String, lugar: String, nota: String) async throws {}
+    func borrarDeSalud(_ tipo: TipoSalud, bebeId: String, id: String) async throws {}
+
     func guardarMeta(bebeId: String, metaMl: Int) async throws {}
 }
 

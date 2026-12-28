@@ -23,7 +23,7 @@ struct API {
         return URLSession(configuration: c)
     }()
 
-    private let iso: ISO8601DateFormatter = {
+    let iso: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
@@ -37,7 +37,7 @@ struct API {
     }()
     private static let isoSimple = ISO8601DateFormatter()
 
-    private var decoder: JSONDecoder {
+    var decoder: JSONDecoder {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .custom { dec in
             let s = try dec.singleValueContainer().decode(String.self)
@@ -47,7 +47,7 @@ struct API {
         return d
     }
 
-    private func pedir(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any?]? = nil) async throws -> Data {
+    func pedir(_ ruta: String, metodo: String = "GET", cuerpo: [String: Any?]? = nil) async throws -> Data {
         var req = URLRequest(url: URL(string: ruta, relativeTo: Config.baseURL)!)
         req.httpMethod = metodo
         req.setValue(Config.userAgent, forHTTPHeaderField: "User-Agent")
