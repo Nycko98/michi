@@ -181,7 +181,8 @@ struct HoyView: View {
                             detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true)
             } else if let fin = modelo.ultimoSueno?.fin {
                 TarjetaDato(titulo: "Despierta hace", valor: Dia.hace(fin, ahora: ctx.date),
-                            detalle: "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true)
+                            detalle: modelo.siesta.map { "\($0.deNoche ? "Sueño" : "Siesta") \($0.horas(zona: zona))" }
+                                ?? "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true)
             } else {
                 TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true)
             }

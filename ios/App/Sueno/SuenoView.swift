@@ -128,6 +128,9 @@ struct SuenoView: View {
             .disabled(ocupado)
 
             horaDelCambio(zona: bebe.zona)
+            if let siesta = modelo.siesta {
+                TarjetaSiesta(siesta: siesta, zona: bebe.zona, ahora: modelo.ahora)
+            }
         }
         .frame(maxWidth: .infinity)
         .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0), value: dormida)
@@ -212,6 +215,44 @@ struct SuenoView: View {
             do { try await modelo.borrarSueno(s) }
             catch { modelo.aviso = .init(texto: error.localizedDescription, esError: true) }
         }
+    }
+}
+
+/// Cuándo podría tener sueño otra vez.
+private struct TarjetaSiesta: View {
+    let siesta: SiestaSugerida
+    let zona: TimeZone
+    let ahora: Date
+
+    var body: some View {
+        TarjetaVidrio {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: siesta.deNoche ? "moon.fill" : "zzz")
+                    .foregroundStyle(siesta.deNoche ? Color.suenoNoche : Color.suenoSiesta)
+                    .frame(width: 36, height: 36)
+                    .background((siesta.deNoche ? Color.suenoNoche : Color.suenoSiesta).opacity(0.18), in: .circle)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(siesta.deNoche ? "Próximo sueño" : "Próxima siesta").font(.subheadline.weight(.bold))
+                        Spacer()
+                        Text(cuando).font(.subheadline.weight(.bold)).foregroundStyle(Color.michiTenue)
+                    }
+                    Text(siesta.horas(zona: zona))
+                        .font(.system(.title2, design: .rounded).weight(.black))
+                        .monospacedDigit()
+                    Text("\(siesta.conSusDatos ? "Según sus últimos 7 días y su edad" : "Según su edad"). Es una guía: mandan sus señales, como bostezar o refregarse los ojos.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.michiTenue)
+                }
+            }
+            .foregroundStyle(Color.michiTexto)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var cuando: String {
+        if ahora < siesta.desde { return "en \(Dia.hace(ahora, ahora: siesta.desde))" }
+        return ahora <= siesta.hasta ? "buen momento" : "ya pasó la hora"
     }
 }
 

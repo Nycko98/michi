@@ -374,6 +374,12 @@ final class Modelo {
         return max(0, Int(ahora.timeIntervalSince(desde) / 60) - suenoHoy.total)
     }
 
+    /// Cuándo podría tener sueño otra vez. nil mientras duerme o si no hay datos para calcularlo.
+    var siesta: SiestaSugerida? {
+        guard let b = bebe, suenoEnCurso == nil else { return nil }
+        return SiestaSugerida.calcular(suenos: suenos, nacimiento: b.nacimiento, zona: b.zona, ahora: ahora)
+    }
+
     func seDurmio(en: Date = .now) async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }

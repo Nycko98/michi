@@ -1,7 +1,7 @@
 # Migración de Michi a apps nativas (iOS + Android)
 
 Guía de traspaso para seguir la migración en otra sesión (Claude Code en el Mac o en la nube).
-Léela completa antes de tocar código. Estado al 15 de diciembre de 2026.
+Léela completa antes de tocar código. Estado al 28 de diciembre de 2026.
 
 ## Objetivo
 
@@ -17,7 +17,8 @@ Léela completa antes de tocar código. Estado al 15 de diciembre de 2026.
 Fuente: documento "Michi iOS: contexto para Claude". Estas reglas mandan sobre el resto de esta guía.
 
 ### Cómo trabajamos
-- Claude guía paso a paso en Xcode y explica el porqué; Nico escribe el código.
+- Al principio Claude guiaba y Nico escribía el código. Desde el 28 dic, Claude aplica los cambios en la carpeta del Mac y Nico compila, prueba y hace el commit.
+- Claude no puede compilar: todo cambio se da por bueno solo cuando Nico lo corre en Xcode.
 - **Antes de cambiar el esquema de la base o el login**, Claude muestra la propuesta y espera el visto bueno de Nico.
 - **El rediseño de tablas para varias familias viene después de la v1.** No empezarlo antes.
 
@@ -35,7 +36,7 @@ Fuente: documento "Michi iOS: contexto para Claude". Estas reglas mandan sobre e
 - Iniciar sesión, registrar una toma, ver el total del día y sincronizar entre dos teléfonos.
 - Ya hecho: login, tomas, total, sondeo de 15 s, widget, pestañas y la pantalla Hoy.
 - La pestaña se sigue llamando **Tomas** (decisión de Nico).
-- Todo lo demás (pañales, sueño, push nativo, Face ID, resto de pestañas, offline) es **v1.1 o posterior**.
+- Todo lo demás era **v1.1 o posterior**. Al 28 dic ya están hechas todas las pantallas y Face ID; faltan push nativo y anotar sin conexión.
 - Hitos: **solo texto**, sin fotos ni videos.
 
 ### Después de la v1 (en este orden)
@@ -91,9 +92,12 @@ Las formas exactas están en `src/infrastructure/http-lechitas.ts`: tipos `Fila*
 | Tomas | `/api/datos/suplementos` | GET, POST (dar dosis / `accion:"deshacer"`), PUT (editar), DELETE |
 | Pañales | `/api/datos/panales` | GET, POST, DELETE |
 | Sueño | `/api/datos/suenos` | GET, POST (`accion`: iniciar / terminar / guardar), DELETE |
-| Juegos | `/api/datos/actividades` | GET, POST (`accion`: iniciar / terminar / guardar), DELETE. Tipos: tummy, gimnasio, lectura, musica, bano, paseo, piel, pantalla, otro |
-| Salud | `/api/datos/mediciones`, `/api/datos/vacunas`, `/api/datos/citas` | GET, POST, DELETE |
+| Juegos | `/api/datos/actividades` | GET, POST (`accion`: iniciar / terminar / guardar), DELETE. Tipos: tummy, gimnasio, lectura, musica, bano, paseo, piel, gorjeos, estimulacion, pantalla, otro |
+| Salud | `/api/datos/mediciones`, `/api/datos/citas`, `/api/datos/vacunas-extra`, `/api/datos/examenes` | GET, POST, DELETE |
+| Salud | `/api/datos/vacunas` | GET, POST (`{bebeId,codigos,fecha}`; `fecha: null` desmarca) |
 | Hitos | `/api/datos/hitos` | GET, POST, DELETE |
+| Diario | `/api/datos/diario` | GET, POST, DELETE |
+| Resumen | `/api/datos/resumen?bebe=&dia=` | GET |
 | Bolso | `/api/datos/bolso` | GET, POST (`accion`: marcar / desmarcar / agregar / renombrar / borrar / reiniciar) |
 | Ajustes | `/api/datos/bebe` | PATCH (`metaMl`, `avisoHoras`, `avisoTurno`, `limitePantalla`) |
 | Ajustes | `/api/datos/nombre`, `/api/auth/password`, `/api/auth/sesiones`, `/api/auth/yo` | — |
@@ -113,21 +117,22 @@ Reglas de negocio que hay que portar desde `src/domain/toma.ts`:
 Generado con **XcodeGen** (`ios/project.yml`). El `.xcodeproj` no se versiona: se genera.
 
 - `Shared/` (lo usan la app y el widget):
-  - `Modelos.swift`: `Bebe`, `Toma`, `Config` (baseURL, App Group, zona) y `Dia` (tomas de hoy, total, hora, "hace").
-  - `Llavero.swift`: token en Keychain con grupo compartido `$(AppIdentifierPrefix)cl.nycko.michi.compartido`.
-  - `API.swift`: cliente async/await con Bearer (login, logout, bebe, tomas, guardarToma, borrarToma).
-  - `Instantanea.swift`: último estado en UserDefaults del App Group `group.cl.nycko.michi`; recarga los widgets.
-  - `RegistrarTomaIntent.swift`: AppIntent "Registrar X ml", para los botones del widget y Siri.
+  - `Modelos.swift`: `Bebe`, `Toma`, `Config`, `Dia` y `CacheFechas` (calendarios y formatos reutilizados: crear un `DateFormatter` por fila es caro).
+  - `Estadisticas.swift`: días, comparación y reportes de tomas. `Panal.swift`, `Sueno.swift` (también `SiestaSugerida`), `Suplemento.swift`.
+  - `Salud.swift`, `Recuerdos.swift` (hitos y diario), `Resumen.swift`, `Actividad.swift` (juegos), `Bolso.swift`: cada uno trae sus modelos, su protocolo de repositorio y su extensión de `API`.
+  - `Repositorios.swift`: junta todos los protocolos en `RepositorioMichi`. `API.swift`: cliente con Bearer.
+  - `Instantanea.swift`: lo que lee el widget (App Group), y `CopiaLocal`, lo último visto en la app para que al abrir aparezca de inmediato. **Los suplementos no se guardan a propósito**: un "Pendiente" viejo podría causar una dosis doble.
+  - `Llavero.swift` y `RegistrarTomaIntent.swift` (botones del widget y Siri).
 - `App/`:
-  - `MichiApp.swift`: `@main` y `Modelo` (`@Observable`: sesión, sondeo de 15 s, guardar y borrar optimistas).
-  - `RaizView.swift`: las 5 pestañas (Hoy, Tomas, Pañales, Sueño, Más); las que faltan muestran `PantallaPendiente`.
-  - `Hoy/HoyView.swift`: "Hoy con Michi" con la tarjeta de leche, el botón Anotar toma, las 4 tarjetas (por ahora con "—") y el adelanto del día.
-  - `Componentes/`: `FondoMichi`, `TarjetaVidrio`, `TarjetaDato`, `AnilloPorcentaje`.
-  - `Tema.swift`: colores de la web y el `Anillo` de la meta.
-  - `LoginView.swift`.
-  - `TomasView.swift`: anillo de progreso hacia la meta, lista de hoy, editor con cantidades rápidas, stepper, hora y "aprox".
-  - `AtajosMichi.swift`: frases de Siri.
-  - Assets: ícono y logo de la web.
+  - `MichiApp.swift`: `@main` y `Modelo`: sesión, sondeo de 15 s, guardado optimista. Dos cuidados:
+    - Solo asigna lo que cambió (`poner`), para no redibujar. Los textos "hace X" usan `modelo.ahora`, que avanza cada minuto; no usar `.now` en las vistas.
+    - Todo guardado llama a `empezarCambio()` y `terminarCambio()`: así una respuesta vieja del sondeo no pisa lo recién anotado.
+  - `RaizView.swift`: las 5 pestañas. **Más levanta una hoja** (`HojaMas`) y lo elegido se abre en esa pestaña. `InterceptorMas` toma una foto de la pantalla para dejarla detrás de la hoja.
+  - `LoginView.swift`: entrada, y `Candado` (Face ID opcional, solo local, en su propia ventana para tapar también las hojas).
+  - `Tema.swift`: `Apariencia` con los 6 temas y el modo claro u oscuro, por dispositivo.
+  - `Hoy/`, `TomasView.swift` y `Tomas/`, `Panales/`, `Sueno/`, `Suplementos/`.
+  - `Mas/`: `Salud/`, `Recuerdos/`, `Resumen/`, `Juegos/`, `Bolso/` y `AjustesView`. Cada sección tiene su propio modelo, que se carga al abrirla y no en el sondeo general.
+  - `Componentes/`: `FondoMichi` (degradados, sin `blur`), `Mamadera`, `TecladoMl`, `HojaEditor` (marco común de formularios, `CampoDia`, `Flujo`), `SelectorDia`, `AvisoArriba` y tarjetas.
 - `Widget/MichiWidget.swift`: widget pequeño, mediano (con botones +60/+90/+120 que usan `RegistrarTomaIntent`) y de pantalla bloqueada. Lee `Instantanea` y refresca cada ~15 min.
 
 Bundle IDs: `cl.nycko.michi` (app) y `cl.nycko.michi.widget`. iOS 17+. Solo vertical.
@@ -151,7 +156,9 @@ Notas del 16 dic:
 
 ## Decisiones de diseño para la app nativa (acordadas con Nico)
 
-Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass** (15 pantallas). Reglas que mandan sobre las maquetas:
+**El diseño vigente es el lienzo "Michi, rediseño para iPhone"**, página **Versión final** (24 dic): https://claude.ai/artifact/QZqWg31HBLK1AYXTRy8iz6. La página **Android** es la misma propuesta con Material 3.
+
+Las reglas siguientes son del 16 dic. Donde el rediseño cambió algo, está marcado:
 
 1. **Anillo de la meta = el de la web** (`lechitas/src/features/lechitas/anillo.tsx`).
    - Pista del color del borde (`#f3d3de` claro / `#46303b` oscuro).
@@ -161,13 +168,14 @@ Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass
      - total grande + "ml" chico y tenue;
      - "Faltan X ml" o "Meta cumplida (+N ml)", en el color del anillo;
      - "Meta: 600 ml", tenue.
-   - En iOS ya está hecho: `ios/App/Tema.swift → Anillo`. Se usa en Tomas y en Hoy; en el widget va una versión chica.
+   - **Cambió (28 dic):** Hoy usa un anillo chico con el porcentaje (`AnilloPorcentaje`) y Tomas una mamadera que se llena. El anillo grande ya no está en iOS.
 2. **Ícono y logo = los de la web** (`lechitas/src/app/icon.svg`): M blanca con corazón sobre fondo rosado. En modo oscuro: fondo `#1c1218` con la M rosada.
    - Ícono de la app: `AppIcon.appiconset`, con variante oscura.
    - Logo dentro de la app: `Logo.imageset`, usado en la pantalla de entrar.
    - En las maquetas, todo logo es este.
 3. **Anotar una toma = la calculadora de la web** (teclado numérico + cantidades rápidas 30–130 + hora + aproximada). Nada de cantidades fijas tipo "Repetir 90 ml": Michi toma distinto cada vez.
-4. **Colores** iguales a la web: `ios/App/Tema.swift` (michiPrimario, michiOk, michiFondo, michiTexto, michiTenue, michiBorde, michiSuave). Más adelante, los temas de la web (Lavanda, Menta, Cielo, Durazno, Grafito).
+   - **Cambió (24 y 28 dic):** se anota primero con la mamadera (arrastrar la leche) y el teclado queda como alternativa. Tomas trae "Repetir X ml ahora", con la cantidad de la última toma.
+4. **Colores** iguales a la web: `ios/App/Tema.swift` (michiPrimario, michiOk, michiFondo, michiTexto, michiTenue, michiBorde, michiSuave). Los otros temas de la web ya están en Ajustes.
 5. **Gráficos = los de la web, con Swift Charts** (maquetas "Tomas · gráficos" y "Gráficos: Sueño, Juegos y Crecimiento"):
    - Tomas, debajo de la calculadora:
      - **Hoy vs ayer**: leche acumulada por hora; hoy en línea rosada, ayer punteado y promedio de 7 días en gris, con la meta como línea verde (`comparacion.tsx`).
@@ -175,12 +183,10 @@ Guía visual: lienzo "Michi — Propuestas de UI", página **iOS · Liquid Glass
      - **Reportes**: Semana / Mes de vida (`reportes.tsx`).
    - Sueño: barras por día de noche más siestas.
    - Juegos: tummy time y pantalla por día, esta última con su límite.
-   - Salud: curva de peso, talla y cabeza con bandas OMS (tablas reales, no ilustrativas).
+   - Salud: curva de peso, talla y cabeza. **Faltan las bandas OMS** (tablas reales, no ilustrativas).
 6. **Inicio = "Hoy con Michi"** (propuesta 1, elegida por Nico): fecha y título, aviso para activar notificaciones, tarjeta rosada de leche con anillo y %, botón "Anotar toma", 4 tarjetas (último pañal, despierta hace, BioGaia, juegos), próximo evento y un adelanto de **"El día de Michi"**.
    - "El día de Michi" es la línea de tiempo del día con todos los registros (tomas, pañales, sueño, juegos, suplementos), filtros por tipo, navegación por días y compartir.
 7. **Avisos dentro de la app arriba**, no abajo (como en la web), y con "Deshacer" después de guardar.
-
-Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplicar el fondo y los colores de `Tema.swift` a todas las vistas.
 
 ## Próximos pasos (en orden)
 
@@ -193,10 +199,13 @@ Pendiente en código iOS: pasar `EditorToma` a la calculadora (regla 3) y aplica
 ### v1.1 y después (antes de abrir a otras familias, ver "Después de la v1")
 - ✅ (18 dic) `EditorToma` con la calculadora (`Componentes/TecladoMl`, `Tomas/EditorToma`), fondo de Michi en Tomas y aviso arriba con "Deshacer" (`Componentes/AvisoArriba`, `Modelo.aviso`, `restaurar`).
 - ✅ (22–23 dic) Pañales (editor con alertas), Sueño (cronómetro, editor manual, tarjeta en Hoy), BioGaia (tarjeta en Hoy y hoja con Deshacer), Más → Ajustes (meta diaria, familia, suplementos: crear, editar, pausar y borrar; cerrar sesión). Encabezado como Hoy en todas las pestañas (`Componentes/Encabezado`) y tarjetas con Liquid Glass (`fondoVidrio` usa `.glassEffect()` en iOS 26).
-- Falta: Live Activity del sueño, Juegos, Salud, Hitos (solo texto), Bolso, Diario y "El día de Michi" completo.
-- Face ID local al abrir (LocalAuthentication). Las passkeys existen solo en la web; cualquier cambio de login se propone antes.
+- ✅ (28 dic) Rediseño completo: Más como hoja, mamadera, Tomas, Pañales, Sueño de noche, Ajustes con temas, entrada nueva y Face ID opcional, Salud, Hitos y diario, Resumen del día, Juegos y Bolso.
+- ✅ (28 dic) Fluidez: fondo sin `blur`, menos redibujos, fechas reutilizadas, copia local al abrir.
+- ✅ (28 dic) Siesta sugerida: rango por edad de Cleveland Clinic, ajustado con las siestas de los últimos 7 días. Para otras familias falta considerar la edad corregida de prematuros.
+- Falta: Live Activity del sueño y bandas OMS en Salud.
 - Push nativo (APNs): ruta `/api/push/nativo` y columna `plataforma` en las suscripciones. Es un cambio de esquema: proponer antes.
-- Gráficos con Swift Charts, modo oscuro y temas, y offline con una cola local.
+- Anotar sin conexión, con una cola local. Hoy sin internet solo se puede mirar.
+- Antes de abrir a otras familias (~1000 usuarios a la vez): que el sondeo traiga solo hoy y ayer (el historial completo, solo en Reportes), pasar a Realtime de Supabase, índices por bebé y fecha, y una prueba de carga.
 - Android: después de validar con familias que pagan.
 
 ## Pendientes de diseño
