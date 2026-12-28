@@ -34,6 +34,7 @@ final class RepositorioDePrueba: RepositorioMichi {
 
     func login(usuario: String, password: String) async throws {}
     func logout() async {}
+    func yo() async throws -> Yo { Yo(id: "u1", nombre: "Nico") }
     func bebe() async throws -> Bebe? { Self.bebe }
     func tomas(bebeId: String) async throws -> [Toma] { guardadas }
 

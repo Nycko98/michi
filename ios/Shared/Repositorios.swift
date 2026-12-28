@@ -7,10 +7,17 @@
 
 import Foundation
 
+struct Yo: Codable {
+    let id: String
+    let nombre: String?
+}
+
 /// Entrar y salir.
 protocol RepositorioSesion {
     func login(usuario: String, password: String) async throws
     func logout() async
+    /// Quién tiene la sesión abierta.
+    func yo() async throws -> Yo
 }
 
 /// La bebé de las familia: nombre, meta, zona horaria y miembros.

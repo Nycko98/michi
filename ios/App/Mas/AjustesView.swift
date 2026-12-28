@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AjustesView: View {
+    private let apariencia = Apariencia.compartida
     @Environment(Modelo.self) private var modelo
     @State private var meta = 600
     @State private var guardando = false
@@ -29,17 +30,13 @@ struct AjustesView: View {
                             .disabled(guardando)
                     }
                 } header: {
-                    Text(bebe.nombre)
-                } footer: {
-                    Text("La usan el anillo, Hoy y el widget. Cambia para toda la familia.")
-                }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-
-                Section("Familia") {
-                    ForEach(bebe.miembros, id: \.id) { m in
-                        Label(m.nombre, systemImage: "person.fill")
-                            .foregroundStyle(Color.michiTexto)
+                    VStack(alignment: .leading, spacing: 14) {
+                        Encabezado(titulo: "Ajustes", subtitulo: "Meta y suplementos cambian para toda la familia") { EmptyView() }
+                        Text(bebe.nombre)
                     }
+                    .encabezadoLista()
+                } footer: {
+                    Text("La usan Hoy, Tomas y el widget.")
                 }
                 .listRowBackground(Rectangle().fill(.ultraThinMaterial))
 
@@ -71,24 +68,38 @@ struct AjustesView: View {
                     }
                 } header: {
                     Text("Suplementos")
-                } footer: {
-                    Text("Cambia para toda la familia.")
                 }
                 .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
 
-            Section {
+            seccionApariencia
+
+            Section("Familia y cuenta") {
+                if let bebe = modelo.bebe {
+                    ForEach(bebe.miembros, id: \.id) { m in
+                        HStack {
+                            Label(m.nombre, systemImage: "person.fill").foregroundStyle(Color.michiTexto)
+                            Spacer()
+                            if let yo = modelo.miId {
+                                Text(m.id == yo ? "Este iPhone" : "En la familia")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.michiTenue)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 Button("Cerrar sesión", role: .destructive) { confirmarSalida = true }
-            } footer: {
-                Text("Michi \(version)")
+                Text("Michi \(version)").font(.footnote).foregroundStyle(Color.michiTenue)
             }
             .listRowBackground(Rectangle().fill(.ultraThinMaterial))
         }
         .scrollContentBackground(.hidden)
         .background(FondoMichi())
-        .navigationTitle("Ajustes")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
+        .margenesComoHoy()
+        .task { await modelo.cargarMiId() }
+        .sensoryFeedback(.selection, trigger: apariencia.tema)
         .onAppear { meta = modelo.bebe?.metaMl ?? 600 }
         .sensoryFeedback(.selection, trigger: meta)
         .animation(.spring(duration: 0.3, bounce: 0), value: meta != modelo.bebe?.metaMl)
@@ -103,6 +114,39 @@ struct AjustesView: View {
         } message: {
             Text("Los datos quedan guardados. Para volver, entras con tu usuario y contraseña.")
         }
+    }
+
+    private var seccionApariencia: some View {
+        Section {
+            HStack(spacing: 0) {
+                ForEach(TemaMichi.allCases) { t in
+                    Button { apariencia.tema = t } label: {
+                        ZStack {
+                            Circle().fill(t.paleta.primario).frame(width: 38, height: 38)
+                            if apariencia.tema == t {
+                                Circle().strokeBorder(Color.michiTexto, lineWidth: 2).frame(width: 46, height: 46)
+                                Image(systemName: "checkmark").font(.subheadline.weight(.black)).foregroundStyle(.white)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(EstiloPresion())
+                    .accessibilityLabel(t.nombre)
+                    .accessibilityAddTraits(apariencia.tema == t ? .isSelected : [])
+                }
+            }
+            Picker("Modo", selection: Binding(get: { apariencia.modo }, set: { apariencia.modo = $0 })) {
+                ForEach(ModoMichi.allCases) { Text($0.nombre).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Apariencia")
+        } footer: {
+            Text("Solo en este iPhone. Sueño siempre se ve de noche mientras duerme.")
+        }
+        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowSeparator(.hidden)
     }
 
     private var version: String {

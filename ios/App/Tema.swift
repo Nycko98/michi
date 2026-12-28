@@ -1,15 +1,16 @@
 import SwiftUI
 import UIKit
 
-/// Colores de la web (globals.css, tema Rosado), con su versión oscura.
+/// Colores de la app según el tema elegido en Ajustes. Son `var` y leen `Apariencia`:
+/// así, al cambiar de tema, SwiftUI redibuja solo las vistas que los usan.
 extension Color {
-    static let michiPrimario = Color(hex: 0xE5577E)
+    static var michiPrimario: Color { Apariencia.compartida.tema.paleta.primario }
+    static var michiFondo: Color { Apariencia.compartida.tema.paleta.fondo }
+    static var michiTexto: Color { Apariencia.compartida.tema.paleta.texto }
+    static var michiTenue: Color { Apariencia.compartida.tema.paleta.tenue }
+    static var michiBorde: Color { Apariencia.compartida.tema.paleta.borde }
+    static var michiSuave: Color { Apariencia.compartida.tema.paleta.suave }
     static let michiOk = Color(hex: 0x3BAA7E)
-    static let michiFondo = Color(claro: 0xFFF7F9, oscuro: 0x1C1218)
-    static let michiTexto = Color(claro: 0x3A2030, oscuro: 0xFBEFF3)
-    static let michiTenue = Color(claro: 0x86647A, oscuro: 0xC4A9B6)
-    static let michiBorde = Color(claro: 0xF3D3DE, oscuro: 0x46303B)
-    static let michiSuave = Color(claro: 0xFCE7EE, oscuro: 0x33202B)
 
     init(hex: UInt32) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
@@ -22,6 +23,84 @@ extension Color {
                            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         })
     }
+}
+
+// MARK: - Apariencia
+
+/// Tema de color y modo claro u oscuro. Se guardan solo en este iPhone, igual que en la web.
+@Observable
+final class Apariencia {
+    static let compartida = Apariencia()
+
+    var tema: TemaMichi { didSet { UserDefaults.standard.set(tema.rawValue, forKey: "tema") } }
+    var modo: ModoMichi { didSet { UserDefaults.standard.set(modo.rawValue, forKey: "modo") } }
+
+    private init() {
+        tema = UserDefaults.standard.string(forKey: "tema").flatMap(TemaMichi.init(rawValue:)) ?? .rosado
+        modo = UserDefaults.standard.string(forKey: "modo").flatMap(ModoMichi.init(rawValue:)) ?? .automatico
+    }
+}
+
+enum ModoMichi: String, CaseIterable, Identifiable {
+    case automatico, claro, oscuro
+
+    var id: String { rawValue }
+
+    var nombre: String {
+        switch self {
+        case .automatico: "Automático"
+        case .claro: "Claro"
+        case .oscuro: "Oscuro"
+        }
+    }
+
+    /// nil = el del iPhone.
+    var esquema: ColorScheme? {
+        switch self {
+        case .automatico: nil
+        case .claro: .light
+        case .oscuro: .dark
+        }
+    }
+}
+
+/// Los mismos seis temas de la web (globals.css), cada uno con su versión oscura.
+enum TemaMichi: String, CaseIterable, Identifiable {
+    case rosado, lavanda, menta, cielo, durazno, grafito
+
+    struct Paleta {
+        let primario, fondo, texto, tenue, borde, suave: Color
+        /// Las otras dos manchas de `FondoMichi`; nil = el color del tema, más suave.
+        var mancha2: Color?
+        var mancha3: Color?
+    }
+
+    var id: String { rawValue }
+    var nombre: String { rawValue.capitalized }
+    var paleta: Paleta { Self.paletas[self]! }
+
+    private static let paletas: [TemaMichi: Paleta] = [
+        .rosado: Paleta(primario: Color(hex: 0xE5577E), fondo: Color(claro: 0xFFF7F9, oscuro: 0x1C1218),
+                        texto: Color(claro: 0x3A2030, oscuro: 0xFBEFF3), tenue: Color(claro: 0x86647A, oscuro: 0xC4A9B6),
+                        borde: Color(claro: 0xF3D3DE, oscuro: 0x46303B), suave: Color(claro: 0xFCE7EE, oscuro: 0x33202B),
+                        mancha2: Color(hex: 0xFFD9C7), mancha3: Color(hex: 0xE8D2FF)),
+        .lavanda: Paleta(primario: Color(hex: 0x8B6FD6), fondo: Color(claro: 0xF8F6FF, oscuro: 0x17141F),
+                         texto: Color(claro: 0x2A2140, oscuro: 0xF1EDFB), tenue: Color(claro: 0x73669A, oscuro: 0xB9AED6),
+                         borde: Color(claro: 0xDDD5F5, oscuro: 0x3C3352), suave: Color(claro: 0xECE7FB, oscuro: 0x2C2440)),
+        .menta: Paleta(primario: Color(hex: 0x24907F), fondo: Color(claro: 0xF3FBF9, oscuro: 0x111A18),
+                       texto: Color(claro: 0x12332E, oscuro: 0xE8F6F3), tenue: Color(claro: 0x5A7D77, oscuro: 0xA3C4BE),
+                       borde: Color(claro: 0xC9E8E1, oscuro: 0x2F4540), suave: Color(claro: 0xDCF2ED, oscuro: 0x22332F)),
+        .cielo: Paleta(primario: Color(hex: 0x3279BB), fondo: Color(claro: 0xF4F9FE, oscuro: 0x10161D),
+                       texto: Color(claro: 0x14283B, oscuro: 0xE9F2FB), tenue: Color(claro: 0x5F7891, oscuro: 0xA6BCD1),
+                       borde: Color(claro: 0xCFE2F3, oscuro: 0x2C3B4A), suave: Color(claro: 0xE0EEF9, oscuro: 0x1F2C38)),
+        .durazno: Paleta(primario: Color(hex: 0xD96C3F), fondo: Color(claro: 0xFFF8F3, oscuro: 0x1D1511),
+                         texto: Color(claro: 0x3D2316, oscuro: 0xFBEEE7), tenue: Color(claro: 0x8A6656, oscuro: 0xCFB1A3),
+                         borde: Color(claro: 0xF3D6C6, oscuro: 0x4A362C), suave: Color(claro: 0xFBE7DC, oscuro: 0x352720)),
+        // En oscuro la web usa un gris casi blanco con texto negro; aquí los botones llevan texto blanco, así que va más oscuro.
+        .grafito: Paleta(primario: Color(claro: 0x4B5563, oscuro: 0x7A8494), fondo: Color(claro: 0xF6F6F7, oscuro: 0x141517),
+                         texto: Color(claro: 0x24272C, oscuro: 0xECEEF1), tenue: Color(claro: 0x6B7280, oscuro: 0xA7ADB7),
+                         borde: Color(claro: 0xDCDEE2, oscuro: 0x363A40), suave: Color(claro: 0xE8E9EB, oscuro: 0x272A2E)),
+    ]
 }
 
 // MARK: - Sensación nativa (skill apple-design)

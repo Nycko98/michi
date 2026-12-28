@@ -70,7 +70,7 @@ struct RaizView: View {
             AvisoArriba()
         }
         // En Sueño, mientras duerme, todo se pone de noche: también la barra de abajo y la hora del iPhone.
-        .preferredColorScheme(pestana == .sueno && modelo.suenoEnCurso != nil ? .dark : nil)
+        .preferredColorScheme(pestana == .sueno && modelo.suenoEnCurso != nil ? .dark : Apariencia.compartida.modo.esquema)
     }
 }
 

@@ -82,6 +82,10 @@ struct API {
         Llavero.borrar()
     }
 
+    func yo() async throws -> Yo {
+        try decoder.decode(Yo.self, from: try await pedir("/api/auth/yo"))
+    }
+
     // MARK: Datos
 
     func bebe() async throws -> Bebe? {

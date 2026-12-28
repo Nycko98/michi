@@ -5,14 +5,17 @@ import SwiftUI
 /// sobre todo porque el vidrio va encima y vuelve a desenfocar.
 struct FondoMichi: View {
     var body: some View {
-        Color.michiFondo
+        let paleta = Apariencia.compartida.tema.paleta
+        let suave = paleta.primario.opacity(0.4)
+
+        paleta.fondo
             .overlay {
                 ZStack {
-                    Mancha(color: .michiPrimario, fuerza: 0.28, radio: 385)
+                    Mancha(color: paleta.primario, fuerza: 0.28, radio: 385)
                         .offset(x: -120, y: -300)
-                    Mancha(color: Color(hex: 0xFFD9C7), fuerza: 0.42, radio: 365)
+                    Mancha(color: paleta.mancha2 ?? suave, fuerza: 0.42, radio: 365)
                         .offset(x: 150, y: -120)
-                    Mancha(color: Color(hex: 0xE8D2FF), fuerza: 0.42, radio: 420)
+                    Mancha(color: paleta.mancha3 ?? suave, fuerza: 0.42, radio: 420)
                         .offset(x: 80, y: 320)
                 }
             }

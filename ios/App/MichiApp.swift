@@ -16,7 +16,7 @@ struct MichiApp: App {
                 }
             }
             .environment(modelo)
-            .tint(Color.accentColor)
+            .tint(Color.michiPrimario)
             .task { await modelo.iniciar() }
         }
         .onChange(of: fase) { _, nueva in
@@ -46,6 +46,8 @@ final class Modelo {
     /// La hora actual para textos como "hace 5 min": la vista que la lee se redibuja sola cada minuto.
     var ahora: Date { _ = minuto; return .now }
     var error: String?
+    /// Quién usa este iPhone (el id de uno de los `miembros`). Se pide al abrir Ajustes.
+    private(set) var miId: String?
     /// true cuando ya llegó al menos una respuesta del servidor en esta sesión.
     private(set) var alDia = false
     
@@ -113,7 +115,7 @@ final class Modelo {
         sondeo?.cancel()
         await repo.logout()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
-        Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false
+        Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
         bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; estado = .sinSesion
     }
 
@@ -505,6 +507,12 @@ final class Modelo {
     }
     
     // MARK: Ajustes
+
+    /// Si falla no importa: solo sirve para marcar "Este iPhone" en la familia.
+    func cargarMiId() async {
+        guard miId == nil, Llavero.token != nil, let yo = try? await repo.yo() else { return }
+        miId = yo.id
+    }
 
     func cambiarMeta(_ ml: Int, silencioso: Bool = false) async throws {
         guard var b = bebe, ml != b.metaMl else { return }
