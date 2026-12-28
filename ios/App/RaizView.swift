@@ -5,26 +5,30 @@ struct RaizView: View {
     @State private var pestana: Pestana = .hoy
     @State private var seccionMas: SeccionMas = .ajustes
     @State private var hojaMas = false
+    /// De dónde venías al tocar Más, para volver si cierras la hoja sin elegir.
+    @State private var anterior: Pestana = .hoy
+    /// Foto de esa pantalla: queda detrás de la hoja mientras el indicador ya está en Más.
+    @State private var foto: UIView?
 
-    private var seleccion: Binding<Pestana> {
-        Binding(
-            get: { pestana },
-            set: { nueva in
-                if nueva == .mas { hojaMas = true } else { pestana = nueva }
-            }
-        )
+    private func abrirHoja(_ pantalla: UIView?) {
+        if pestana != .mas {
+            anterior = pestana
+            foto = pantalla ?? UIView()
+        }
+        hojaMas = true
     }
 
     private func abrir(_ seccion: SeccionMas) {
         seccionMas = seccion
+        foto = nil
         hojaMas = false
         pestana = .mas
     }
 
     var body: some View {
-        TabView(selection: seleccion) {
+        TabView(selection: $pestana) {
             HoyView(abrirCuenta: { abrir(.ajustes) })
-                .background(InterceptorMas { hojaMas = true })
+                .background(InterceptorMas(alTocar: abrirHoja))
                 .tabItem { Label("Hoy", systemImage: "house") }
                 .tag(Pestana.hoy)
 
@@ -40,13 +44,26 @@ struct RaizView: View {
                 .tabItem { Label("Sueño", systemImage: "moon") }
                 .tag(Pestana.sueno)
 
-            ContenidoMas(seccion: seccionMas)
-                .tabItem { Label("Más", systemImage: "ellipsis") }
-                .tag(Pestana.mas)
+            Group {
+                if let foto {
+                    FotoPantalla(foto: foto)
+                        .background(FondoMichi())
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                } else {
+                    ContenidoMas(seccion: seccionMas)
+                }
+            }
+            .tabItem { Label("Más", systemImage: "ellipsis") }
+            .tag(Pestana.mas)
         }
         .tint(.michiPrimario)
         .sheet(isPresented: $hojaMas) {
             HojaMas(elegir: abrir)
+        }
+        .onChange(of: hojaMas) { _, abierta in
+            // Se cerró sin elegir nada: vuelve a la pestaña de antes.
+            if !abierta, foto != nil, pestana == .mas { pestana = anterior }
         }
         .overlay(alignment: .top) {
             AvisoArriba()
@@ -76,8 +93,23 @@ struct PantallaPendiente: View {
     }
 }
 
+/// Muestra la foto que tomó `InterceptorMas`.
+private struct FotoPantalla: UIViewRepresentable {
+    let foto: UIView
+
+    func makeUIView(context: Context) -> UIView { UIView() }
+
+    func updateUIView(_ marco: UIView, context: Context) {
+        guard foto.superview !== marco else { return }
+        marco.subviews.forEach { $0.removeFromSuperview() }
+        marco.addSubview(foto)
+    }
+}
+
+/// Avisa que tocaron Más justo antes de que iOS cambie de pestaña, con una foto de la pantalla actual.
+/// No cancela el toque: así el indicador llega a Más y se queda ahí.
 private struct InterceptorMas: UIViewControllerRepresentable {
-    let alTocar: () -> Void
+    let alTocar: (UIView?) -> Void
 
     func makeUIViewController(context: Context) -> Controlador { Controlador() }
 
@@ -97,26 +129,25 @@ private struct InterceptorMas: UIViewControllerRepresentable {
     }
 }
 
+/// Escucha solo Más. Lo demás se lo pasa al delegado de SwiftUI.
 private final class DelegadoMas: NSObject, UITabBarControllerDelegate {
     private let indiceMas = 4
-    var alTocar: () -> Void = {}
+    var alTocar: (UIView?) -> Void = { _ in }
     nonisolated(unsafe) weak var original: (any NSObjectProtocol)?
 
+    private func avisar(_ barra: UITabBarController) {
+        alTocar(barra.selectedViewController?.view.snapshotView(afterScreenUpdates: false))
+    }
+
     func tabBarController(_ barra: UITabBarController, shouldSelect vista: UIViewController) -> Bool {
-        if barra.viewControllers?.firstIndex(of: vista) == indiceMas {
-            alTocar()
-            return false
-        }
+        if barra.viewControllers?.firstIndex(of: vista) == indiceMas { avisar(barra) }
         return (original as? UITabBarControllerDelegate)?
             .tabBarController?(barra, shouldSelect: vista) ?? true
     }
 
     @available(iOS 18.0, *)
     func tabBarController(_ barra: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        if barra.tabs.firstIndex(of: tab) == indiceMas {
-            alTocar()
-            return false
-        }
+        if barra.tabs.firstIndex(of: tab) == indiceMas { avisar(barra) }
         return (original as? UITabBarControllerDelegate)?
             .tabBarController?(barra, shouldSelectTab: tab) ?? true
     }
