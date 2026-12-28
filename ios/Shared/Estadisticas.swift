@@ -38,11 +38,7 @@ extension Dia {
     }
 
     private static func formato(_ f: String) -> DateFormatter {
-        let d = DateFormatter()
-        d.locale = Locale(identifier: "es_CL")
-        d.timeZone = utc.timeZone
-        d.dateFormat = f
-        return d
+        CacheFechas.compartida.formato(f, zona: utc.timeZone)
     }
 
     /// "23 dic"
@@ -63,10 +59,6 @@ extension Dia {
         return (c.hour ?? 0) * 60 + (c.minute ?? 0)
     }
 
-    /// ml tomados en el día hasta cierto minuto (0–1440).
-    static func acumuladoHasta(_ tomas: [Toma], zona: TimeZone, minuto: Int) -> Int {
-        tomas.reduce(0) { $0 + (minutoDelDia($1.tomadaEn, zona: zona) <= minuto ? $1.ml : 0) }
-    }
 }
 
 /// "A esta hora": un día contra el anterior y contra el promedio de los 7 días previos con registro.
@@ -82,25 +74,36 @@ struct Comparacion {
 
     static func del(_ dia: String, porDia: [String: [Toma]], zona: TimeZone, corte: Int) -> Comparacion {
         let pasos = (0...48).map { $0 * 30 }
-        func curva(_ d: String) -> [Int] { pasos.map { Dia.acumuladoHasta(porDia[d] ?? [], zona: zona, minuto: $0) } }
+        // El minuto de cada toma se calcula una sola vez por día, no en cada punto de la curva.
+        func minutos(_ d: String) -> [(minuto: Int, ml: Int)] {
+            (porDia[d] ?? []).map { (Dia.minutoDelDia($0.tomadaEn, zona: zona), $0.ml) }
+        }
+        /// ml tomados en el día hasta cierto minuto (0–1440).
+        func hasta(_ t: [(minuto: Int, ml: Int)], _ minuto: Int) -> Int {
+            t.reduce(0) { $0 + ($1.minuto <= minuto ? $1.ml : 0) }
+        }
+        func curva(_ t: [(minuto: Int, ml: Int)]) -> [Int] { pasos.map { hasta(t, $0) } }
+
+        let delDia = minutos(dia)
         let ayerClave = Dia.sumar(dia, dias: -1)
-        let tieneAyer = !(porDia[ayerClave] ?? []).isEmpty
-        let previos = (1...7).map { Dia.sumar(dia, dias: -$0) }.filter { !(porDia[$0] ?? []).isEmpty }
+        let deAyer = minutos(ayerClave)
+        let tieneAyer = !deAyer.isEmpty
+        let previos = (1...7).map { minutos(Dia.sumar(dia, dias: -$0)) }.filter { !$0.isEmpty }
         let curvasPrevias = previos.map(curva)
         let promedioCurva: [Int]? = curvasPrevias.isEmpty ? nil : pasos.indices.map { i in
             Int((Double(curvasPrevias.reduce(0) { $0 + $1[i] }) / Double(curvasPrevias.count)).rounded())
         }
         let promedio: Int? = previos.isEmpty ? nil : Int((Double(previos.reduce(0) {
-            $0 + Dia.acumuladoHasta(porDia[$1] ?? [], zona: zona, minuto: corte)
+            $0 + hasta($1, corte)
         }) / Double(previos.count)).rounded())
         return Comparacion(
             corte: corte,
-            hoy: Dia.acumuladoHasta(porDia[dia] ?? [], zona: zona, minuto: corte),
-            ayer: tieneAyer ? Dia.acumuladoHasta(porDia[ayerClave] ?? [], zona: zona, minuto: corte) : nil,
+            hoy: hasta(delDia, corte),
+            ayer: tieneAyer ? hasta(deAyer, corte) : nil,
             promedio: promedio,
             diasPromedio: previos.count,
-            curvaHoy: curva(dia),
-            curvaAyer: tieneAyer ? curva(ayerClave) : nil,
+            curvaHoy: curva(delDia),
+            curvaAyer: tieneAyer ? curva(deAyer) : nil,
             curvaPromedio: promedioCurva
         )
     }

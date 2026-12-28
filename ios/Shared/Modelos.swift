@@ -61,12 +61,43 @@ struct Toma: Codable, Identifiable, Hashable {
     }
 }
 
+/// Calendarios y formatos de fecha ya armados. Crearlos es caro y se usan en cada fila,
+/// así que se hacen una vez por zona horaria. El candado es porque también los usa el widget y la red.
+final class CacheFechas: @unchecked Sendable {
+    static let compartida = CacheFechas()
+
+    private let candado = NSLock()
+    private var calendarios: [String: Calendar] = [:]
+    private var formatos: [String: DateFormatter] = [:]
+
+    func calendario(_ zona: TimeZone) -> Calendar {
+        candado.lock()
+        defer { candado.unlock() }
+        if let c = calendarios[zona.identifier] { return c }
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = zona
+        calendarios[zona.identifier] = c
+        return c
+    }
+
+    func formato(_ patron: String, zona: TimeZone) -> DateFormatter {
+        candado.lock()
+        defer { candado.unlock() }
+        let clave = "\(zona.identifier)|\(patron)"
+        if let f = formatos[clave] { return f }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_CL")
+        f.timeZone = zona
+        f.dateFormat = patron
+        formatos[clave] = f
+        return f
+    }
+}
+
 /// Cálculos del día (en la zona horaria del bebé), espejo de src/domain/toma.ts.
 enum Dia {
     static func calendario(_ zona: TimeZone) -> Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = zona
-        return c
+        CacheFechas.compartida.calendario(zona)
     }
 
     static func tomasDeHoy(_ tomas: [Toma], zona: TimeZone, ahora: Date = .now) -> [Toma] {
@@ -77,11 +108,7 @@ enum Dia {
     static func total(_ tomas: [Toma]) -> Int { tomas.reduce(0) { $0 + $1.ml } }
 
     static func hora(_ d: Date, zona: TimeZone) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_CL")
-        f.timeZone = zona
-        f.dateFormat = "HH:mm"
-        return f.string(from: d)
+        CacheFechas.compartida.formato("HH:mm", zona: zona).string(from: d)
     }
 
     /// "2 h 15 min", "45 min".

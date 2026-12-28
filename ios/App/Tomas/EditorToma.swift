@@ -38,7 +38,7 @@ struct EditorToma: View {
                     }
                     
                     HStack(spacing: 12) {
-                        DatePicker("Hora", selection: $hora, in: ...Date.now, displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
+                        DatePicker("Hora", selection: $hora, in: ...modelo.ahora, displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
                             .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
                         Toggle("~ Aprox", isOn: $aprox)
                             .toggleStyle(.button)

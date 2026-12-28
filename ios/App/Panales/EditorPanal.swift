@@ -70,7 +70,7 @@ struct EditorPanal: View {
                             .transition(.scale(scale: 0.95).combined(with: .opacity))
                     }
                     
-                    DatePicker("Hora", selection: $hora, in: ...Date.now,
+                    DatePicker("Hora", selection: $hora, in: ...modelo.ahora,
                                displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
                     .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
                     .font(.headline)

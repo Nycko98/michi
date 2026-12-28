@@ -24,7 +24,7 @@ struct ProveedorTomas: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<EntradaTomas>) -> Void) {
         Task {
             // Intenta traer datos frescos; si no hay red, usa lo último guardado por la app.
-            let inst = (try? await Instantanea.refrescar()) ?? Instantanea.leer()
+            let inst = (try? await Instantanea.refrescar(avisarWidget: false)) ?? Instantanea.leer()
             let entrada = EntradaTomas(date: .now, inst: inst)
             completion(Timeline(entries: [entrada], policy: .after(.now.addingTimeInterval(15 * 60))))
         }

@@ -29,13 +29,19 @@ struct API {
         return f
     }()
 
+    // Se usan en cada fecha que llega del servidor: se crean una sola vez.
+    private static let isoConFraccion: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    private static let isoSimple = ISO8601DateFormatter()
+
     private var decoder: JSONDecoder {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .custom { dec in
             let s = try dec.singleValueContainer().decode(String.self)
-            let conFraccion = ISO8601DateFormatter()
-            conFraccion.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let f = conFraccion.date(from: s) ?? ISO8601DateFormatter().date(from: s) { return f }
+            if let f = Self.isoConFraccion.date(from: s) ?? Self.isoSimple.date(from: s) { return f }
             throw DecodingError.dataCorruptedError(in: try dec.singleValueContainer(), debugDescription: "Fecha inválida: \(s)")
         }
         return d

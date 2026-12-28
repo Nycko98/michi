@@ -27,8 +27,8 @@ struct EditorSueno: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("Se durmió", selection: $inicio, in: ...Date.now)
-                    DatePicker("Despertó", selection: $fin, in: ...Date.now)
+                    DatePicker("Se durmió", selection: $inicio, in: ...modelo.ahora)
+                    DatePicker("Despertó", selection: $fin, in: ...modelo.ahora)
                 }
                 .environment(\.timeZone, zona)
 

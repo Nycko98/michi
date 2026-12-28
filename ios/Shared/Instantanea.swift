@@ -16,12 +16,12 @@ struct Instantanea: Codable {
         return try? JSONDecoder().decode(Instantanea.self, from: d)
     }
 
-    static func guardar(bebe: Bebe, tomas: [Toma]) {
+    static func guardar(bebe: Bebe, tomas: [Toma], avisarWidget: Bool = true) {
         // Solo los últimos 2 días: es lo que el widget necesita.
         let corte = Date.now.addingTimeInterval(-2 * 86_400)
         let i = Instantanea(bebe: bebe, tomas: tomas.filter { $0.tomadaEn > corte }, actualizada: .now)
         if let d = try? JSONEncoder().encode(i) { defaults?.set(d, forKey: clave) }
-        WidgetCenter.shared.reloadAllTimelines()
+        if avisarWidget { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     static func borrar() {
@@ -30,11 +30,12 @@ struct Instantanea: Codable {
     }
 
     /// Trae datos frescos del servidor y actualiza la instantánea.
+    /// El widget pasa `avisarWidget: false`: ya se está dibujando, y avisarse a sí mismo lo recargaría de nuevo.
     @discardableResult
-    static func refrescar() async throws -> Instantanea? {
+    static func refrescar(avisarWidget: Bool = true) async throws -> Instantanea? {
         guard Llavero.token != nil, let bebe = try await Repositorios.actual.bebe() else { return nil }
         let tomas = try await Repositorios.actual.tomas(bebeId: bebe.id)
-        guardar(bebe: bebe, tomas: tomas)
+        guardar(bebe: bebe, tomas: tomas, avisarWidget: avisarWidget)
         return leer()
     }
 

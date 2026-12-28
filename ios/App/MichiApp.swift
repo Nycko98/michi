@@ -41,6 +41,10 @@ final class Modelo {
     /// cambia a medianoche (lo revisa el sondeo cada 15 s y al volver a la app) todo se redibuja con el día nuevo.
     /// Sin esto, si los datos no cambian, SwiftUI no vuelve a dibujar y la app seguía mostrando el día anterior.
     private(set) var hoy: String = ""
+    /// Cambia una vez por minuto. Ver `ahora`.
+    private(set) var minuto = 0
+    /// La hora actual para textos como "hace 5 min": la vista que la lee se redibuja sola cada minuto.
+    var ahora: Date { _ = minuto; return .now }
     var error: String?
     
     struct Aviso: Identifiable {
@@ -53,6 +57,20 @@ final class Modelo {
     var aviso: Aviso?
     
     private var sondeo: Task<Void, Never>?
+
+    /// Guardados y borrados en camino, y cuántos cambios van. Sirven para no pisar con datos viejos
+    /// del servidor algo que se anotó mientras llegaban.
+    @ObservationIgnored private var enCamino = 0
+    @ObservationIgnored private var cambios = 0
+
+    private func empezarCambio() { enCamino += 1; cambios += 1 }
+    private func terminarCambio() { enCamino -= 1; cambios += 1 }
+
+    /// Asigna solo si es distinto: así SwiftUI no redibuja cuando el servidor responde lo mismo.
+    private func poner<T: Equatable>(_ campo: ReferenceWritableKeyPath<Modelo, T>, _ nuevo: T) {
+        if self[keyPath: campo] != nuevo { self[keyPath: campo] = nuevo }
+    }
+
     private let repo: any RepositorioMichi
     
     init(repo: any RepositorioMichi = Repositorios.actual) {
@@ -83,8 +101,10 @@ final class Modelo {
         bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; estado = .sinSesion
     }
 
-    func recargar() async {
+    /// `forzar` usa los datos del servidor aunque haya un cambio en camino (para recuperarse de un error).
+    func recargar(forzar: Bool = false) async {
         guard Llavero.token != nil else { estado = .sinSesion; return }
+        let cambiosAlPartir = cambios
         do {
             guard let b = try await repo.bebe() else {
                 error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
@@ -94,20 +114,31 @@ final class Modelo {
             async let s = repo.suenos(bebeId: b.id)
             async let su = repo.suplementos(bebeId: b.id)
             let (tomasNuevas, panalesNuevos, suenosNuevos, suplementosNuevos) = try await (t, p, s, su)
-            bebe = b; tomas = tomasNuevas; panales = panalesNuevos; suenos = suenosNuevos; suplementos = suplementosNuevos
+            poner(\.error, nil)
+            // Anotaron algo mientras llegaba esto: ya está viejo, la próxima vuelta trae lo nuevo.
+            guard forzar || (enCamino == 0 && cambios == cambiosAlPartir) else { return }
+            let cambioLeche = bebe != b || tomas != tomasNuevas
+            poner(\.bebe, b)
+            poner(\.tomas, tomasNuevas)
+            poner(\.panales, panalesNuevos)
+            poner(\.suenos, suenosNuevos)
+            poner(\.suplementos, suplementosNuevos)
             revisarDia()
-            error = nil; estado = .listo
-            Instantanea.guardar(bebe: b, tomas: tomasNuevas)
+            poner(\.estado, .listo)
+            // El widget solo se recarga si cambió algo que él muestra.
+            if cambioLeche { Instantanea.guardar(bebe: b, tomas: tomasNuevas) }
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
         } catch {
-            self.error = error.localizedDescription
-            if bebe != nil { estado = .listo } else if estado == .cargando { estado = .sinSesion }
+            poner(\.error, error.localizedDescription)
+            if bebe != nil { poner(\.estado, .listo) } else if estado == .cargando { estado = .sinSesion }
         }
     }
 
     /// Cambia `hoy` solo si de verdad cambió el día (así no redibuja de más).
     func revisarDia() {
+        let m = Int(Date.now.timeIntervalSince1970 / 60)
+        if m != minuto { minuto = m }
         guard let b = bebe else { return }
         let d = Dia.clave(.now, zona: b.zona)
         if d != hoy { hoy = d }
@@ -131,6 +162,7 @@ final class Modelo {
 
     func guardar(id: String?, en: Date, ml: Int, aprox: Bool, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let nueva = id == nil
         let tid = id ?? UUID().uuidString.lowercased()
         // Optimista: se ve al tiro, y se corrige con la respuesta del servidor.
@@ -162,6 +194,7 @@ final class Modelo {
 
     func borrar(_ t: Toma, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = tomas
         tomas.removeAll { $0.id == t.id }
         do {
@@ -201,6 +234,7 @@ final class Modelo {
     
     func guardarPanal(_ panal: Panal, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = panales
         let antes = previa.first { $0.id == panal.id }
         panales.removeAll { $0.id == panal.id }
@@ -230,6 +264,7 @@ final class Modelo {
     
     func borrarPanal(_ panal: Panal, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = panales
         panales.removeAll { $0.id == panal.id }
         
@@ -252,7 +287,7 @@ final class Modelo {
     var ultimoSueno: Sueno? { suenos.filter { !$0.enCurso }.max { ($0.fin ?? .now) < ($1.fin ?? .now) } }
     var suenoHoy: (total: Int, siesta: Int, noche: Int) {
         _ = hoy   // depende del día: se recalcula a medianoche
-        return bebe.map { Dia.minutosSueno(suenos, zona: $0.zona) } ?? (0, 0, 0)
+        return bebe.map { Dia.minutosSueno(suenos, zona: $0.zona, ahora: ahora) } ?? (0, 0, 0)
     }
 
     /// Sueños que tocan el día de hoy (también el de anoche que terminó hoy), del más reciente al más antiguo.
@@ -268,11 +303,12 @@ final class Modelo {
         _ = hoy   // depende del día: se recalcula a medianoche
         guard let b = bebe else { return 0 }
         let desde = Dia.calendario(b.zona).startOfDay(for: .now)
-        return max(0, Int(Date.now.timeIntervalSince(desde) / 60) - suenoHoy.total)
+        return max(0, Int(ahora.timeIntervalSince(desde) / 60) - suenoHoy.total)
     }
 
     func seDurmio() async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         do {
             let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: .now)
             suenos.append(s)
@@ -281,13 +317,14 @@ final class Modelo {
             }
         } catch {
             // Puede que el otro teléfono ya lo haya anotado: traemos lo último antes de mostrar el error.
-            await recargar()
+            await recargar(forzar: true)
             throw error
         }
     }
 
     func desperto() async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         do {
             let s = try await repo.marcarSueno(bebeId: b.id, accion: "terminar", en: .now)
             suenos.removeAll { $0.id == s.id }
@@ -298,13 +335,14 @@ final class Modelo {
                 try await self?.guardarSueno(id: s.id, inicio: s.inicio, fin: nil, silencioso: true)
             }
         } catch {
-            await recargar()
+            await recargar(forzar: true)
             throw error
         }
     }
 
     func guardarSueno(id: String?, inicio: Date, fin: Date?, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let antes = suenos.first { $0.id == id }
         let s = try await repo.guardarSueno(bebeId: b.id, id: id, inicio: inicio, fin: fin)
         suenos.removeAll { $0.id == s.id }
@@ -323,6 +361,7 @@ final class Modelo {
 
     func borrarSueno(_ s: Sueno, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = suenos
         suenos.removeAll { $0.id == s.id }
         do {
@@ -345,6 +384,7 @@ final class Modelo {
 
     func darDosis(_ s: Suplemento) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = suplementos
         cambiarDosis(s.id, en: .now)
         do {
@@ -355,13 +395,14 @@ final class Modelo {
             await refrescarSuplementos()
         } catch {
             suplementos = previa
-            await recargar()
+            await recargar(forzar: true)
             throw error
         }
     }
 
     func deshacerDosis(_ s: Suplemento, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = suplementos
         cambiarDosis(s.id, en: nil)
         do {
@@ -377,6 +418,7 @@ final class Modelo {
     func guardarSuplemento(id: String?, nombre: String, dosis: String,
                            horaAviso: String, horaLimite: String, activo: Bool) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         try await repo.guardarSuplemento(bebeId: b.id, id: id, nombre: nombre, dosis: dosis,
                                          horaAviso: horaAviso, horaLimite: horaLimite, activo: activo)
         await refrescarSuplementos()
@@ -385,6 +427,7 @@ final class Modelo {
 
     func borrarSuplemento(_ s: Suplemento) async throws {
         guard let b = bebe else { return }
+        empezarCambio(); defer { terminarCambio() }
         let previa = suplementos
         suplementos.removeAll { $0.id == s.id }    // se va de la lista al tiro
         do {
@@ -411,6 +454,7 @@ final class Modelo {
 
     func cambiarMeta(_ ml: Int, silencioso: Bool = false) async throws {
         guard var b = bebe, ml != b.metaMl else { return }
+        empezarCambio(); defer { terminarCambio() }
         let antes = b.metaMl
         b.metaMl = ml
         bebe = b

@@ -30,7 +30,7 @@ struct TomasView: View {
                     let etiqueta = Dia.etiquetaDia(dia, hoy: hoy)
 
                     Section {
-                        Resumen(bebe: bebe, total: Dia.total(delDia), ultima: esHoy ? delDia.first : nil)
+                        Resumen(bebe: bebe, total: Dia.total(delDia), ultima: esHoy ? delDia.first : nil, ahora: modelo.ahora)
                     } header: {
                         Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")") {
                             BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
@@ -74,7 +74,7 @@ struct TomasView: View {
                         Section {
                             GraficoComparacion(
                                 c: Comparacion.del(dia, porDia: porDia, zona: bebe.zona,
-                                                   corte: esHoy ? Dia.minutoDelDia(.now, zona: bebe.zona) : 1440),
+                                                   corte: esHoy ? Dia.minutoDelDia(modelo.ahora, zona: bebe.zona) : 1440),
                                 esHoy: esHoy, meta: bebe.metaMl)
                         }
                         .listRowBackground(Rectangle().fill(.ultraThinMaterial))
@@ -131,12 +131,13 @@ private struct Resumen: View {
     let bebe: Bebe
     let total: Int
     let ultima: Toma?
+    let ahora: Date
 
     var body: some View {
         VStack(spacing: 10) {
             Anillo(total: total, meta: bebe.metaMl)
             if let ultima {
-                Text("Última: \(Dia.hora(ultima.tomadaEn, zona: bebe.zona)) · \(ultima.ml) ml · hace \(Dia.hace(ultima.tomadaEn))")
+                Text("Última: \(Dia.hora(ultima.tomadaEn, zona: bebe.zona)) · \(ultima.ml) ml · hace \(Dia.hace(ultima.tomadaEn, ahora: ahora))")
                     .font(.footnote).foregroundStyle(Color.michiTenue)
             }
         }

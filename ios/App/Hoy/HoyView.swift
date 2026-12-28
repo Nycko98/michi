@@ -188,7 +188,7 @@ struct HoyView: View {
         if let panal = modelo.ultimoPanal {
             TarjetaDato(
                 titulo: "Último pañal",
-                valor: "hace \(Dia.hace(panal.cambiadoEn))",
+                valor: "hace \(Dia.hace(panal.cambiadoEn, ahora: modelo.ahora))",
                 detalle: [panal.tipo.texto, modelo.bebe?.nombreDe(panal.registradoPor)]
                     .compactMap { $0 }
                     .joined(separator: " · ")
@@ -219,7 +219,7 @@ struct HoyView: View {
         if let en = s.dadoEn {
             return [s.dadoPor, Dia.hora(en, zona: zona)].compactMap { $0 }.joined(separator: " · ")
         }
-        return s.toca(zona: zona) ? "Ya toca" : "Toca \(s.horaAviso.prefix(5))–\(s.horaLimite.prefix(5))"
+        return s.toca(zona: zona, ahora: modelo.ahora) ? "Ya toca" : "Toca \(s.horaAviso.prefix(5))–\(s.horaLimite.prefix(5))"
     }
     
     // MARK: Datos calculados
@@ -229,15 +229,12 @@ struct HoyView: View {
     
     private var lineaUltima: String {
         guard let ultima = modelo.deHoy.first else { return "Aún no hay tomas hoy" }
-        return "Última hace \(Dia.hace(ultima.tomadaEn)) · \(ultima.ml) ml"
+        return "Última hace \(Dia.hace(ultima.tomadaEn, ahora: modelo.ahora)) · \(ultima.ml) ml"
     }
     
     private var fechaHoy: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_CL")
-        f.timeZone = zona
-        f.dateFormat = "EEEE d 'de' MMMM"
-        let texto = f.string(from: .now)
+        _ = modelo.hoy   // cambia a medianoche
+        let texto = CacheFechas.compartida.formato("EEEE d 'de' MMMM", zona: zona).string(from: .now)
         return texto.prefix(1).uppercased() + texto.dropFirst()
     }
 }

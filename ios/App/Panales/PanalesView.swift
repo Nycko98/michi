@@ -136,8 +136,8 @@ struct PanalesView: View {
                         .foregroundStyle(Color.michiPrimario)
                         .buttonStyle(.borderless)
                 }
-                DatePicker("Hora", selection: Binding(get: { horaManual ?? .now }, set: { horaManual = $0 }),
-                           in: ...Date.now, displayedComponents: .hourAndMinute)
+                DatePicker("Hora", selection: Binding(get: { horaManual ?? modelo.ahora }, set: { horaManual = $0 }),
+                           in: ...modelo.ahora, displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .environment(\.timeZone, zona)
             }
