@@ -5,6 +5,9 @@ struct EditorPanal: View {
     @Environment(\.dismiss) private var cerrar
     
     let panal: Panal?
+    /// Se abre justo después de anotar Caca o Ambos con los botones: el pañal ya está guardado
+    /// y aquí solo se agrega cómo era, si quieren.
+    let recienAnotado: Bool
     
     @State private var tipo: TipoPanal
     @State private var color: ColorCaca?
@@ -14,8 +17,9 @@ struct EditorPanal: View {
     @State private var guardando = false
     
     /// `hora`: la hora elegida en Pañales antes de tocar Caca o Ambos (por defecto, ahora).
-    init(panal: Panal?, tipo: TipoPanal = .caca, hora: Date = .now) {
+    init(panal: Panal?, tipo: TipoPanal = .caca, hora: Date = .now, recienAnotado: Bool = false) {
         self.panal = panal
+        self.recienAnotado = recienAnotado
         _tipo = State(initialValue: panal?.tipo ?? tipo)
         _color = State(initialValue: panal?.color)
         _consistencia = State(initialValue: panal?.consistencia)
@@ -25,6 +29,11 @@ struct EditorPanal: View {
     
     private var editando: Bool { panal != nil }
     private var conCaca: Bool { tipo != .pipi }
+    private var titulo: String {
+        guard recienAnotado, let panal else { return editando ? "Editar pañal" : "Nuevo pañal" }
+        let que = panal.tipo == .ambos ? "Caca y pipí" : "Caca"
+        return "\(que), \(Dia.hora(panal.cambiadoEn, zona: modelo.bebe?.zona ?? Config.zona))"
+    }
     
     private var diarreas: Int {
         let otras = modelo.panalesDeHoy.filter { $0.id != panal?.id && $0.tieneCaca && $0.consistencia == .liquida}.count
@@ -40,10 +49,16 @@ struct EditorPanal: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Picker("Tipo", selection: $tipo) {
-                        ForEach(TipoPanal.allCases) { Text($0.texto).tag($0) }
+                    if recienAnotado {
+                        Text("Ya quedó anotado. Agrega cómo era, si quieres.")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.michiTenue)
+                    } else {
+                        Picker("Tipo", selection: $tipo) {
+                            ForEach(TipoPanal.allCases) { Text($0.texto).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                     
                     if conCaca {
                         seccion("Color") {
@@ -70,13 +85,15 @@ struct EditorPanal: View {
                             .transition(.scale(scale: 0.95).combined(with: .opacity))
                     }
                     
-                    DatePicker("Hora", selection: $hora, in: ...modelo.ahora,
-                               displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
-                    .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
-                    .font(.headline)
+                    if !recienAnotado {
+                        DatePicker("Hora", selection: $hora, in: ...modelo.ahora,
+                                   displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
+                        .environment(\.timeZone, modelo.bebe?.zona ?? Config.zona)
+                        .font(.headline)
+                    }
                     
                     Button { Task { await guardar() } } label: {
-                        Text(editando ? "Guardar cambios" : "Anotar pañal")
+                        Text(recienAnotado ? "Listo" : editando ? "Guardar cambios" : "Anotar pañal")
                             .font(.title3.weight(.black))
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
@@ -85,7 +102,7 @@ struct EditorPanal: View {
                     .tint(.michiPrimario)
                     .disabled(guardando)
                     
-                    if let panal {
+                    if let panal, !recienAnotado {
                         Button("Borrar pañal", role: .destructive) { Task { await borrar(panal) } }
                             .font(.headline)
                             .frame(maxWidth: .infinity)
@@ -96,10 +113,13 @@ struct EditorPanal: View {
                 .animation(.spring(duration: 0.3, bounce: 0), value: alerta)
             }
             .background(FondoMichi())
-            .navigationTitle(editando ? "Editar pañal" : "Nuevo pañal")
+            .navigationTitle(titulo)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
+                // Recién anotado no hay nada que cancelar: basta con "Listo" o bajar la hoja.
+                if !recienAnotado {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
+                }
             }
         }
     }
@@ -116,6 +136,8 @@ struct EditorPanal: View {
     // MARK: Acciones
     
     private func guardar() async {
+        // Tocó "Listo" sin agregar nada: ya estaba guardado.
+        if recienAnotado, color == nil, consistencia == nil, !mucosidad { cerrar(); return }
         guardando = true
         defer { guardando = false }
         let listo = Panal(
@@ -129,7 +151,7 @@ struct EditorPanal: View {
         )
         
         do {
-            try await modelo.guardarPanal(listo)
+            try await modelo.guardarPanal(listo, silencioso: recienAnotado)
             UINotificationFeedbackGenerator().notificationOccurred(alerta?.nivel == .urgente ? .warning : .success)
             cerrar()
         } catch {
