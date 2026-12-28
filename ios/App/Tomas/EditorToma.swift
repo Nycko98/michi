@@ -10,23 +10,32 @@ struct EditorToma: View {
     @State private var hora: Date
     @State private var aprox: Bool
     @State private var guardando = false
+    @State private var conTeclado = false
     @State private var error: String?
     
     init(toma: Toma?) {
         self.toma = toma
-        _valor = State(initialValue: toma.map { String($0.ml) } ?? "")
+        _valor = State(initialValue: toma.map { String($0.ml) } ?? "90")
         _hora = State(initialValue: toma?.tomadaEn ?? .now)
         _aprox = State(initialValue: toma?.aprox ?? false)
     }
     
     private var ml: Int { Int(valor) ?? 0 }
+    /// La mamadera trabaja con un número y el teclado con texto: los dos cambian el mismo `valor`.
+    private var mlElegido: Binding<Int> {
+        Binding(get: { ml }, set: { valor = $0 == 0 ? "" : String($0) })
+    }
     private var editando: Bool { toma != nil }
     
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    TecladoMl(valor: $valor)
+                    if conTeclado {
+                        TecladoMl(valor: $valor)
+                    } else {
+                        MamaderaMl(ml: mlElegido)
+                    }
                     
                     HStack(spacing: 12) {
                         DatePicker("Hora", selection: $hora, in: ...Date.now, displayedComponents: editando ? [.date, .hourAndMinute] : [.hourAndMinute])
@@ -42,7 +51,7 @@ struct EditorToma: View {
                     }
                     
                     Button { Task { await guardar() } } label: {
-                        Text(editando ? "Guardar cambios" : "Anotar toma")
+                        Text(editando ? "Guardar cambios" : ml == 0 ? "Anotar toma" : "Anotar \(ml) ml")
                             .font(.title3.weight(.black))
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
@@ -68,6 +77,11 @@ struct EditorToma: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") {
                         cerrar()
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button(conTeclado ? "Mamadera" : "Teclado") {
+                        withAnimation(.easeInOut(duration: 0.2)) { conTeclado.toggle() }
                     }
                 }
             }

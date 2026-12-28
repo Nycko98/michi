@@ -56,3 +56,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cl.nycko.michi.widget
+# El esquema es lo que Xcode ejecuta con ▶. Va aquí para que xcodegen no lo borre.
+schemes:
+  Michi:
+    build:
+      targets:
+        Michi: all
+    run:
+      config: Debug

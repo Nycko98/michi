@@ -33,7 +33,7 @@ struct HoyView: View {
             }
         }
         .sheet(isPresented: $anotando) {
-            EditorToma(toma: nil).presentationDetents([.large])
+            EditorToma(toma: nil).presentationDetents([.height(620), .large])
         }
         .sheet(item: $suplementoAbierto) { s in
             HojaSuplemento(suplementoId: s.id).presentationDetents([.medium])

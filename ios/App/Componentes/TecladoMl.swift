@@ -2,6 +2,8 @@ import SwiftUI
 
 struct TecladoMl: View {
     @Binding var valor: String
+    /// Al abrir, el primer número reemplaza lo que había (si no, 90 y "1" daría 901).
+    @State private var reemplaza = true
     
     private let rapidos = [30, 60, 90, 100, 120, 130]
     private let teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"]
@@ -75,9 +77,9 @@ struct TecladoMl: View {
         switch tecla {
         case "C": poner("")
         case "⌫": poner(String(valor.dropLast()))
-        default: poner(valor + tecla)
-        
+        default: poner(reemplaza ? tecla : valor + tecla)
         }
+        reemplaza = false
     }
     
     private func poner(_ nuevo: String) {

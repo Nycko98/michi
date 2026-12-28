@@ -110,7 +110,7 @@ struct TomasView: View {
             .sensoryFeedback(.selection, trigger: diaElegido)
             .sensoryFeedback(.selection, trigger: vista)
             .sheet(item: $editando) { e in
-                EditorToma(toma: e.toma).presentationDetents([.large])
+                EditorToma(toma: e.toma).presentationDetents([.height(620), .large])
             }
         }
     }
