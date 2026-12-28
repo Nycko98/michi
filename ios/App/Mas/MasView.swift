@@ -1,70 +1,130 @@
 import SwiftUI
 
-struct MasView: View {
-    @Environment(Modelo.self) private var modelo
+enum SeccionMas: String, CaseIterable, Identifiable {
+    case salud, juegos, hitos, resumen, bolso, ajustes
 
-    private struct Pronto { let icono: String; let titulo: String; let detalle: String }
-    private let pronto = [
-        Pronto(icono: "star.fill", titulo: "Juegos", detalle: "Tummy time y pantalla"),
-        Pronto(icono: "heart.fill", titulo: "Salud", detalle: "Citas, vacunas y crecimiento"),
-        Pronto(icono: "rosette", titulo: "Hitos", detalle: "Primeras veces"),
-        Pronto(icono: "book.fill", titulo: "Diario", detalle: "Qué pasó y qué funcionó"),
-        Pronto(icono: "bag.fill", titulo: "Bolso", detalle: "Lo que hay que llevar"),
-    ]
+    var id: String { rawValue }
+
+    var titulo: String {
+        switch self {
+        case .salud: "Salud"
+        case .juegos: "Juegos"
+        case .hitos: "Hitos y diario"
+        case .resumen: "Resumen del día"
+        case .bolso: "Bolso"
+        case .ajustes: "Ajustes"
+        }
+    }
+
+    var detalle: String {
+        switch self {
+        case .salud: "Citas, vacunas y crecimiento"
+        case .juegos: "Boca abajo, lectura, paseo"
+        case .hitos: "Primeras veces y lo que funcionó"
+        case .resumen: "Leche, pañales y sueño juntos"
+        case .bolso: "Lo que hay que llevar"
+        case .ajustes: "Meta, familia, suplementos y cuenta"
+        }
+    }
+
+    var icono: String {
+        switch self {
+        case .salud: "heart.fill"
+        case .juegos: "puzzlepiece.fill"
+        case .hitos: "star.fill"
+        case .resumen: "chart.bar.fill"
+        case .bolso: "bag.fill"
+        case .ajustes: "gearshape.fill"
+        }
+    }
+
+    /// true cuando la pantalla ya existe. Las demás salen apagadas.
+    var lista: Bool { self == .ajustes }
+}
+
+/// La hoja que se levanta al tocar Más.
+struct HojaMas: View {
+    @Environment(Modelo.self) private var modelo
+    let elegir: (SeccionMas) -> Void
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    NavigationLink {
-                        AjustesView()
-                    } label: {
-                        FilaMas(icono: "gearshape.fill", titulo: "Ajustes", detalle: "Meta, familia, suplementos y cuenta")
-                    }
-                } header: {
-                    Encabezado(titulo: "Más", subtitulo: modelo.bebe.map { "Todo lo de \($0.nombre)" }) { EmptyView() }
-                        .encabezadoLista()
-                }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(modelo.bebe?.nombre ?? "Más")
+                    .font(.system(.title, design: .rounded).weight(.heavy))
+                    .foregroundStyle(Color.michiTexto)
+                    .accessibilityAddTraits(.isHeader)
 
-                Section("Muy pronto") {
-                    ForEach(pronto, id: \.titulo) { p in
-                        FilaMas(icono: p.icono, titulo: p.titulo, detalle: p.detalle)
-                            .opacity(0.5)
+                VStack(spacing: 0) {
+                    ForEach(SeccionMas.allCases) { seccion in
+                        Button { elegir(seccion) } label: {
+                            FilaMas(seccion: seccion)
+                        }
+                        .buttonStyle(EstiloPresion())
+                        .disabled(!seccion.lista)
+
+                        if seccion != SeccionMas.allCases.last { Divider() }
                     }
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
             }
-            .scrollContentBackground(.hidden)
-            .background(FondoMichi())
-            .toolbar(.hidden, for: .navigationBar)
-            .listSectionSpacing(.compact)
-            .margenesComoHoy()
+            .padding(.horizontal, 20)
+            .padding(.top, 28)
+            .padding(.bottom, 16)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(520), .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground { FondoMichi() }
     }
 }
 
 private struct FilaMas: View {
-    let icono: String
-    let titulo: String
-    let detalle: String
+    let seccion: SeccionMas
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: icono)
+            Image(systemName: seccion.icono)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.michiPrimario)
-                .frame(width: 36, height: 36)
-                .background(Color.michiPrimario.opacity(0.12), in: .rect(cornerRadius: 10))
+                .frame(width: 40, height: 40)
+                .background(Color.michiPrimario.opacity(0.12), in: .rect(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 2) {
-                Text(titulo).font(.body.weight(.semibold)).foregroundStyle(Color.michiTexto)
-                Text(detalle).font(.caption).foregroundStyle(Color.michiTenue)
+                Text(seccion.titulo)
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Color.michiTexto)
+                Text(seccion.lista ? seccion.detalle : "Muy pronto")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.michiTenue)
+            }
+            Spacer()
+            if seccion.lista {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Color.michiTenue)
             }
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: 62)
+        .contentShape(Rectangle())
+        .opacity(seccion.lista ? 1 : 0.5)
     }
 }
 
-#Preview {
-    MasView().environment(Modelo.demo())
+/// Lo que muestra la pestaña Más según la sección elegida.
+struct ContenidoMas: View {
+    let seccion: SeccionMas
+
+    var body: some View {
+        switch seccion {
+        case .ajustes:
+            NavigationStack { AjustesView() }
+        default:
+            PantallaPendiente(titulo: seccion.titulo, icono: seccion.icono)
+        }
+    }
+}
+
+#Preview("Hoja") {
+    Color.clear.sheet(isPresented: .constant(true)) {
+        HojaMas { _ in }.environment(Modelo.demo())
+    }
 }
