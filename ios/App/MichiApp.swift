@@ -23,6 +23,7 @@ struct MichiApp: App {
             }
             .environment(modelo)
             .tint(Color.michiPrimario)
+            .scrollIndicators(.hidden)   // se hereda en todas las pantallas y hojas
             .overlay {
                 if Candado.compartido.tapar { Color.michiPrimario.ignoresSafeArea() }
             }

@@ -32,39 +32,7 @@ struct TomasView: View {
                     let etiqueta = Dia.etiquetaDia(dia, hoy: hoy)
 
                     Section {
-                        VStack(spacing: 12) {
-                            Resumen(total: Dia.total(delDia), meta: bebe.metaMl)
-                            // Solo hoy: repite la cantidad de la última toma con la hora de ahora.
-                            if esHoy, let ultima = delDia.first {
-                                botonRepetir(ultima.ml)
-                            }
-                        }
-                    } header: {
-                        Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")") {
-                            BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
-                        }
-                        .encabezadoLista()
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-
-                    // Cambiar de día y elegir qué ver.
-                    Section {
-                        VStack(spacing: 12) {
-                            SelectorDia(etiqueta: etiqueta, esHoy: esHoy) { cambiarDia($0, desde: dia, hoy: hoy) }
-
-                            Picker("Vista", selection: $vista) {
-                                Text("Tomas").tag(Vista.tomas)
-                                Text("Comparar").tag(Vista.comparar)
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-
-                    if vista == .tomas {
-                        Section {
+                        if vista == .tomas {
                             if delDia.isEmpty {
                                 Text(esHoy ? "Sin tomas todavía." : "Ese día no hay tomas anotadas.")
                                     .foregroundStyle(Color.michiTenue)
@@ -76,17 +44,31 @@ struct TomasView: View {
                                         Button(role: .destructive) { borrar(t) } label: { Label("Borrar", systemImage: "trash") }
                                     }
                             }
-                        }
-                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
-                    } else {
-                        Section {
+                        } else {
                             GraficoComparacion(
                                 c: Comparacion.del(dia, porDia: porDia, zona: bebe.zona,
                                                    corte: esHoy ? Dia.minutoDelDia(modelo.ahora, zona: bebe.zona) : 1440),
                                 esHoy: esHoy, meta: bebe.metaMl)
                         }
-                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    } header: {
+                        // Todo lo de arriba va en el encabezado y no en filas: la lista recorta las esquinas de sus filas,
+                        // y se comía los bordes del selector Tomas | Comparar.
+                        VStack(spacing: 12) {
+                            Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")") {
+                                BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
+                            }
+                            Resumen(total: Dia.total(delDia), meta: bebe.metaMl, repetir: esHoy ? delDia.first?.ml : nil,
+                                    ocupado: repitiendo, alRepetir: repetir)
+                            SelectorDia(etiqueta: etiqueta, esHoy: esHoy) { cambiarDia($0, desde: dia, hoy: hoy) }
+                            Picker("Vista", selection: $vista) {
+                                Text("Tomas").tag(Vista.tomas)
+                                Text("Comparar").tag(Vista.comparar)
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                        .encabezadoLista()
                     }
+                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
 
                     Section("Historial") {
                         NavigationLink {
@@ -129,19 +111,6 @@ struct TomasView: View {
         diaElegido = nuevo >= hoy ? nil : nuevo
     }
 
-    private func botonRepetir(_ ml: Int) -> some View {
-        Button { repetir(ml) } label: {
-            Text("Repetir \(ml) ml ahora")
-                .font(.headline)
-                .foregroundStyle(Color.michiPrimario)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Color.michiPrimario.opacity(0.15), in: .capsule)
-                .contentShape(.capsule)
-        }
-        .buttonStyle(EstiloPresion())
-        .disabled(repitiendo)
-    }
-
     /// Anota otra toma igual a la última. El aviso de arriba trae Deshacer.
     private func repetir(_ ml: Int) {
         guard !repitiendo else { return }
@@ -164,43 +133,118 @@ struct TomasView: View {
     }
 }
 
-/// Tarjeta del día: anillo con el porcentaje a la izquierda y los números a la derecha.
+/// La tarjeta del día, del color del tema: la mamadera se llena con lo que va tomando. Verde al cumplir la meta.
 private struct Resumen: View {
     let total: Int
     let meta: Int
+    /// Cuántos ml ofrecer en "Repetir"; nil = sin botón (otro día, o todavía no hay tomas).
+    let repetir: Int?
+    let ocupado: Bool
+    let alRepetir: (Int) -> Void
+
+    private var cumplida: Bool { total >= meta }
+    private var color: Color { cumplida ? .michiOk : .michiPrimario }
+    private var progreso: Double { Double(total) / Double(max(meta, 1)) }
 
     var body: some View {
-        let cumplida = total >= meta
-        let color: Color = cumplida ? .michiOk : .michiPrimario
-
-        TarjetaVidrio {
-            HStack(spacing: 18) {
-                AnilloPorcentaje(progreso: Double(total) / Double(max(meta, 1)), color: color,
-                                 grosor: 14, lado: 116, colorTexto: .michiTexto)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+        VStack(spacing: 16) {
+            HStack(spacing: 20) {
+                MamaderaDelDia(progreso: progreso)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text("\(total)")
-                            .font(.system(size: 42, weight: .black, design: .rounded))
+                            .font(.system(size: 54, weight: .black, design: .rounded))
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text("ml").font(.headline.weight(.heavy)).foregroundStyle(Color.michiTenue)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        Text("ml").font(.title3.weight(.heavy)).opacity(0.85)
                     }
-                    Text(estado(cumplida))
-                        .font(.headline.weight(.heavy))
-                        .foregroundStyle(color)
-                    Text("Meta: \(meta) ml").font(.subheadline).foregroundStyle(Color.michiTenue)
+                    Text(verbatim: "\(Int((progreso * 100).rounded())) % de \(meta) ml")
+                        .font(.subheadline.weight(.bold))
+                        .opacity(0.9)
+                    Text(estado)
+                        .font(.subheadline.weight(.heavy))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.white.opacity(0.22), in: .capsule)
+                        .padding(.top, 4)
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Color.michiTexto)
+            .accessibilityElement(children: .combine)
+
+            if let repetir {
+                Button { alRepetir(repetir) } label: {
+                    Label("Repetir \(repetir) ml ahora", systemImage: "arrow.counterclockwise")
+                        .font(.headline)
+                        .foregroundStyle(color)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(.white, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(EstiloPresion())
+                .disabled(ocupado)
+            }
         }
-        .animation(.spring(duration: 0.35, bounce: 0), value: total)
-        .accessibilityElement(children: .combine)
+        .foregroundStyle(.white)
+        .padding(18)
+        .background {
+            ZStack {
+                color
+                // Los mismos círculos suaves de la pantalla de entrada.
+                Circle().fill(.white.opacity(0.09)).frame(width: 300).offset(x: 130, y: -70)
+                Circle().fill(.white.opacity(0.09)).frame(width: 180).offset(x: 130, y: -70)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 28))
+        .shadow(color: color.opacity(0.3), radius: 14, y: 7)
+        .animation(.spring(duration: 0.45, bounce: 0.1), value: total)
     }
 
-    private func estado(_ cumplida: Bool) -> String {
+    private var estado: String {
         if !cumplida { return "Faltan \(meta - total) ml" }
-        return total > meta ? "Meta cumplida (+\(total - meta) ml)" : "Meta cumplida"
+        return total > meta ? "Meta cumplida (+\(total - meta))" : "Meta cumplida"
+    }
+}
+
+/// Mamadera chica que se llena según cuánto va de la meta.
+private struct MamaderaDelDia: View {
+    let progreso: Double
+    private let alto: CGFloat = 92
+
+    var body: some View {
+        let forma = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(spacing: 0) {
+            UnevenRoundedRectangle(topLeadingRadius: 11, bottomLeadingRadius: 3, bottomTrailingRadius: 3, topTrailingRadius: 11)
+                .fill(Color(hex: 0xF4C79C))
+                .frame(width: 22, height: 22)
+            RoundedRectangle(cornerRadius: 6).fill(.white).frame(width: 50, height: 17)
+            forma
+                .fill(.white.opacity(0.25))
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(Color(hex: 0xFFFDF3))
+                        .overlay(alignment: .top) { Color(hex: 0xF3DDB3).frame(height: 3) }
+                        .frame(height: alto * min(1, max(0, progreso)))
+                }
+                .overlay(alignment: .trailing) {
+                    // Marcas de 25, 50 y 75 %.
+                    VStack(alignment: .trailing, spacing: 0) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Spacer(minLength: 0)
+                            Capsule().fill(Color(hex: 0x7A4A60).opacity(0.35)).frame(width: 14, height: 2.5)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.trailing, 6)
+                }
+                .clipShape(forma)
+                .overlay { forma.strokeBorder(.white, lineWidth: 3) }
+                .frame(width: 70, height: alto)
+                .padding(.top, 2)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -213,10 +257,14 @@ private struct Fila: View {
             // Mamadera, como la luna en Sueño. Cuando la app sirva para lactancia materna,
             // las tomas de pecho llevarán otro ícono (ver MIGRACION_NATIVA.md → Pendientes de diseño).
             Image(systemName: "waterbottle.fill")
+                .font(.subheadline)
                 .foregroundStyle(Color.michiPrimario)
-                .frame(width: 22)
+                .frame(width: 36, height: 36)
+                .background(Color.michiPrimario.opacity(0.14), in: .circle)
             Text(Dia.hora(toma.tomadaEn, zona: bebe.zona)).font(.headline).monospacedDigit()
-            Text("\(toma.aprox ? "~" : "")\(toma.ml) ml").font(.body.weight(.semibold))
+            Text("\(toma.aprox ? "~" : "")\(toma.ml) ml")
+                .font(.system(.title3, design: .rounded).weight(.heavy))
+                .foregroundStyle(Color.michiTexto)
             Spacer()
             if let quien = bebe.nombreDe(toma.registradoPor) {
                 Text(quien).font(.caption).foregroundStyle(.secondary)

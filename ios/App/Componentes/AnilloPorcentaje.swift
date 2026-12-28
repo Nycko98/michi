@@ -1,13 +1,10 @@
 import SwiftUI
 
-/// Anillo con porcentaje al centro: blanco en la tarjeta rosada de Hoy, de color y más grande en Tomas.
+/// Anillo con porcentaje al centro, para la tarjeta rosada de Hoy.
 struct AnilloPorcentaje: View {
     let progreso: Double
     var color: Color = .white
     var grosor: CGFloat = 9
-    var lado: CGFloat = 92
-    /// Color del porcentaje; si no se indica, el mismo del anillo.
-    var colorTexto: Color?
     
     var body: some View {
         ZStack {
@@ -19,11 +16,11 @@ struct AnilloPorcentaje: View {
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.6), value: progreso)
             Text("\(Int((progreso * 100).rounded()))%")
-                .font(.system(size: lado * 0.22, weight: .black, design: .rounded))
-                .foregroundStyle(colorTexto ?? color)
+                .font(.system(size: 20, weight: .black, design: .rounded))
+                .foregroundStyle(color)
         }
         .padding(grosor / 2)
-        .frame(width: lado, height: lado)
+        .frame(width: 92, height: 92)
     }
 }
 
