@@ -157,6 +157,15 @@ final class RepositorioDePrueba: RepositorioMichi {
     func guardarDiario(bebeId: String, id: String?, fecha: String, hora: String?, etiquetas: [String], quePaso: String, queFunciono: String) async throws {}
     func borrarDiario(bebeId: String, id: String) async throws {}
 
+    func resumen(bebeId: String, dia: String) async throws -> ResumenDia {
+        func persona(_ id: String, _ nombre: String, _ tomas: Int, _ panales: Int, _ suenos: Int) -> ResumenDia.Persona {
+            .init(id: id, nombre: nombre, tomas: tomas, ml: tomas * 90, panales: panales, cacas: 1, suenos: suenos, suenoMin: 60,
+                  juegos: 0, actividades: [], suplementos: [], hitos: [])
+        }
+        return ResumenDia(metaMl: 600, tomas: .init(n: 6, ml: 550), panales: .init(n: 5, caca: 2), sueno: .init(n: 6, min: 700),
+                          juegos: [], suplementos: [], hitos: [], miembros: [persona("u1", "Nico", 3, 3, 4), persona("u2", "Fernanda", 3, 2, 2)])
+    }
+
     func guardarMeta(bebeId: String, metaMl: Int) async throws {}
 }
 

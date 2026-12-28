@@ -93,7 +93,7 @@ final class Modelo {
     @ObservationIgnored private var cachePanales: (origen: [Panal], zona: String, dias: [String: [Panal]])?
     @ObservationIgnored private var ultimaCopia: CopiaLocal?
 
-    private let repo: any RepositorioMichi
+    let repo: any RepositorioMichi
     let salud: ModeloSalud
     let recuerdos: ModeloRecuerdos
     

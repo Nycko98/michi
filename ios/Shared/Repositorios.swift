@@ -59,7 +59,7 @@ protocol RepositorioSuplementos {
     func borrarSuplemento(bebeId: String, id: String) async throws
 }
 
-typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas & RepositorioPanales & RepositorioSuenos & RepositorioSuplementos & RepositorioSalud & RepositorioRecuerdos
+typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas & RepositorioPanales & RepositorioSuenos & RepositorioSuplementos & RepositorioSalud & RepositorioRecuerdos & RepositorioResumen
 
 extension API: RepositorioSesion, RepositorioBebe, RepositorioTomas, RepositorioPanales, RepositorioSuenos, RepositorioSuplementos {}
 
