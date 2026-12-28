@@ -211,7 +211,7 @@ struct HoyView: View {
             }
             .buttonStyle(EstiloPresion())
         } else {
-            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: "Sin suplementos")
+            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…")
         }
     }
 

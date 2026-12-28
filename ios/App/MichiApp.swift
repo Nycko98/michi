@@ -21,7 +21,7 @@ struct MichiApp: App {
         }
         .onChange(of: fase) { _, nueva in
             if nueva == .active { modelo.revisarDia(); Task { await modelo.recargar() } }
-            if nueva == .background { WidgetCenter.shared.reloadAllTimelines() }
+            if nueva == .background { modelo.guardarCopia(); WidgetCenter.shared.reloadAllTimelines() }
         }
     }
 }
@@ -46,6 +46,8 @@ final class Modelo {
     /// La hora actual para textos como "hace 5 min": la vista que la lee se redibuja sola cada minuto.
     var ahora: Date { _ = minuto; return .now }
     var error: String?
+    /// true cuando ya llegó al menos una respuesta del servidor en esta sesión.
+    private(set) var alDia = false
     
     struct Aviso: Identifiable {
         let id = UUID()
@@ -71,6 +73,11 @@ final class Modelo {
         if self[keyPath: campo] != nuevo { self[keyPath: campo] = nuevo }
     }
 
+    /// Los días ya agrupados: solo se rehacen cuando cambian las tomas o los pañales.
+    @ObservationIgnored private var cacheTomas: (origen: [Toma], zona: String, dias: [String: [Toma]])?
+    @ObservationIgnored private var cachePanales: (origen: [Panal], zona: String, dias: [String: [Panal]])?
+    @ObservationIgnored private var ultimaCopia: CopiaLocal?
+
     private let repo: any RepositorioMichi
     
     init(repo: any RepositorioMichi = Repositorios.actual) {
@@ -79,7 +86,15 @@ final class Modelo {
 
     func iniciar() async {
         if let i = Instantanea.leer(), Llavero.token != nil {
-            bebe = i.bebe; tomas = i.tomas; estado = .listo
+            bebe = i.bebe; tomas = i.tomas
+            if let c = CopiaLocal.leer(), c.bebeId == i.bebe.id {
+                // Los últimos 2 días salen de la instantánea, que el widget pudo actualizar después.
+                let corte = i.actualizada.addingTimeInterval(-2 * 86_400)
+                tomas = c.tomas.filter { $0.tomadaEn <= corte } + i.tomas
+                panales = c.panales
+                suenos = c.suenos
+            }
+            estado = .listo
             revisarDia()
         }
         guard Llavero.token != nil else { estado = .sinSesion; return }
@@ -97,7 +112,8 @@ final class Modelo {
     func salir() async {
         sondeo?.cancel()
         await repo.logout()
-        Instantanea.borrar()
+        cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
+        Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false
         bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; estado = .sinSesion
     }
 
@@ -127,12 +143,23 @@ final class Modelo {
             poner(\.estado, .listo)
             // El widget solo se recarga si cambió algo que él muestra.
             if cambioLeche { Instantanea.guardar(bebe: b, tomas: tomasNuevas) }
+            if !alDia { alDia = true }
+            guardarCopia()
         } catch ErrorAPI.sesionExpirada {
-            Llavero.borrar(); Instantanea.borrar(); estado = .sinSesion
+            Llavero.borrar(); Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; estado = .sinSesion
         } catch {
             poner(\.error, error.localizedDescription)
             if bebe != nil { poner(\.estado, .listo) } else if estado == .cargando { estado = .sinSesion }
         }
+    }
+
+    /// Guarda en el teléfono lo que se ve, para que al abrir la app aparezca al tiro. Solo escribe si cambió algo.
+    func guardarCopia() {
+        guard alDia, let b = bebe else { return }
+        let c = CopiaLocal(bebeId: b.id, tomas: tomas, panales: panales, suenos: suenos)
+        guard c != ultimaCopia else { return }
+        ultimaCopia = c
+        c.guardar()
     }
 
     /// Cambia `hoy` solo si de verdad cambió el día (así no redibuja de más).
@@ -156,6 +183,15 @@ final class Modelo {
     }
 
     // MARK: Tomas
+
+    /// Todas las tomas agrupadas por día ("AAAA-MM-DD").
+    var tomasPorDia: [String: [Toma]] {
+        guard let b = bebe else { return [:] }
+        if let c = cacheTomas, c.zona == b.zonaHoraria, c.origen == tomas { return c.dias }
+        let dias = Dia.porDia(tomas, zona: b.zona)
+        cacheTomas = (tomas, b.zonaHoraria, dias)
+        return dias
+    }
 
     var deHoy: [Toma] { _ = hoy; return bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
     var totalHoy: Int { Dia.total(deHoy) }
@@ -217,6 +253,15 @@ final class Modelo {
     
     // MARK: Pañales
     
+    /// Todos los pañales agrupados por día ("AAAA-MM-DD").
+    var panalesPorDia: [String: [Panal]] {
+        guard let b = bebe else { return [:] }
+        if let c = cachePanales, c.zona == b.zonaHoraria, c.origen == panales { return c.dias }
+        let dias = Dictionary(grouping: panales) { Dia.clave($0.cambiadoEn, zona: b.zona) }
+        cachePanales = (panales, b.zonaHoraria, dias)
+        return dias
+    }
+
     var panalesDeHoy: [Panal] {
         _ = hoy   // depende del día: se recalcula a medianoche
         guard let b = bebe else { return [] }
@@ -309,13 +354,19 @@ final class Modelo {
     func seDurmio() async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }
+        // Optimista: la pantalla cambia al tiro, y se corrige con la respuesta del servidor.
+        let previa = suenos
+        let provisorio = Sueno(id: UUID().uuidString.lowercased(), inicio: .now, fin: nil, registradoPor: nil)
+        suenos.append(provisorio)
         do {
-            let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: .now)
+            let s = try await repo.marcarSueno(bebeId: b.id, accion: "iniciar", en: provisorio.inicio)
+            suenos.removeAll { $0.id == provisorio.id || $0.id == s.id }
             suenos.append(s)
             aviso = Aviso(texto: "\(b.nombre) se durmió · \(Dia.hora(s.inicio, zona: b.zona))") { [weak self] in
                 try await self?.borrarSueno(s, silencioso: true)
             }
         } catch {
+            suenos = previa
             // Puede que el otro teléfono ya lo haya anotado: traemos lo último antes de mostrar el error.
             await recargar(forzar: true)
             throw error
@@ -325,8 +376,11 @@ final class Modelo {
     func desperto() async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }
+        let previa = suenos
+        let en = Date.now
+        if let i = suenos.firstIndex(where: \.enCurso) { suenos[i].fin = en }
         do {
-            let s = try await repo.marcarSueno(bebeId: b.id, accion: "terminar", en: .now)
+            let s = try await repo.marcarSueno(bebeId: b.id, accion: "terminar", en: en)
             suenos.removeAll { $0.id == s.id }
             suenos.append(s)
             let minutos = Int((s.fin ?? .now).timeIntervalSince(s.inicio) / 60)
@@ -335,6 +389,7 @@ final class Modelo {
                 try await self?.guardarSueno(id: s.id, inicio: s.inicio, fin: nil, silencioso: true)
             }
         } catch {
+            suenos = previa
             await recargar(forzar: true)
             throw error
         }

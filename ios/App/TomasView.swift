@@ -22,7 +22,7 @@ struct TomasView: View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    let porDia = Dia.porDia(modelo.tomas, zona: bebe.zona)
+                    let porDia = modelo.tomasPorDia
                     let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: bebe.zona) : modelo.hoy
                     let dia = diaElegido ?? hoy
                     let esHoy = dia == hoy

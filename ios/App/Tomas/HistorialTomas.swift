@@ -46,7 +46,7 @@ struct TodosLosDiasView: View {
     var body: some View {
         List {
             if let b = modelo.bebe {
-                let porDia = Dia.porDia(modelo.tomas, zona: b.zona)
+                let porDia = modelo.tomasPorDia
                 let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: b.zona) : modelo.hoy
                 let dias = porDia.keys.sorted(by: >)
                 let escala = max(b.metaMl, porDia.values.map { Dia.total($0) }.max() ?? 0)
@@ -85,7 +85,7 @@ struct ReportesView: View {
     var body: some View {
         List {
             if let b = modelo.bebe {
-                let porDia = Dia.porDia(modelo.tomas, zona: b.zona)
+                let porDia = modelo.tomasPorDia
                 let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: b.zona) : modelo.hoy
                 let periodo = (modo == .mes && b.nacimiento != nil)
                     ? Periodo.mesDeVida(hoy: hoy, nacimiento: b.nacimiento!, offset: offset)

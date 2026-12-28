@@ -44,3 +44,35 @@ struct Instantanea: Codable {
     var faltan: Int { max(0, bebe.metaMl - totalHoy) }
     var ultima: Toma? { tomas.max { $0.tomadaEn < $1.tomadaEn } }
 }
+
+/// Lo último que se vio en la app (tomas, pañales y sueños), guardado en el teléfono para que al abrirla
+/// aparezca todo de inmediato mientras responde el servidor.
+/// Los suplementos no van a propósito: un "Pendiente" viejo podría hacer que se dé la dosis dos veces.
+struct CopiaLocal: Codable, Equatable {
+    var bebeId: String
+    var tomas: [Toma]
+    var panales: [Panal]
+    var suenos: [Sueno]
+
+    /// Escribe y borra de a uno y fuera del hilo principal, para no trabar la pantalla.
+    private static let cola = DispatchQueue(label: "cl.nycko.michi.copia", qos: .utility)
+    private static var archivo: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("copia.json")
+    }
+
+    static func leer() -> CopiaLocal? {
+        guard let u = archivo, let d = try? Data(contentsOf: u) else { return nil }
+        return try? JSONDecoder().decode(CopiaLocal.self, from: d)
+    }
+
+    func guardar() {
+        Self.cola.async {
+            guard let u = Self.archivo, let d = try? JSONEncoder().encode(self) else { return }
+            try? d.write(to: u, options: [.atomic, .completeFileProtection])
+        }
+    }
+
+    static func borrar() {
+        cola.async { if let u = archivo { try? FileManager.default.removeItem(at: u) } }
+    }
+}

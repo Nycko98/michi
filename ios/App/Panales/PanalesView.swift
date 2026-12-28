@@ -16,7 +16,7 @@ struct PanalesView: View {
         NavigationStack {
             List {
                 if let bebe = modelo.bebe {
-                    let porDia = Dictionary(grouping: modelo.panales) { Dia.clave($0.cambiadoEn, zona: bebe.zona) }
+                    let porDia = modelo.panalesPorDia
                     let hoy = modelo.hoy.isEmpty ? Dia.clave(.now, zona: bebe.zona) : modelo.hoy
                     let dia = diaElegido ?? hoy
                     let esHoy = dia == hoy
