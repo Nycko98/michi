@@ -24,40 +24,6 @@ extension Color {
     }
 }
 
-/// El anillo de la meta, igual que en la web (anillo.tsx): pista del color del borde, trazo de 8 % del ancho,
-/// punta redondeada, empieza arriba, verde al cumplir la meta. Al centro: total grande, estado y meta.
-struct Anillo: View {
-    let total: Int
-    let meta: Int
-
-    var body: some View {
-        let ok = total >= meta
-        let color: Color = ok ? .michiOk : .michiPrimario
-        let progreso = min(1, Double(total) / Double(max(1, meta)))
-        ZStack {
-            Circle().inset(by: 10).stroke(Color.michiBorde, lineWidth: 20)
-            Circle().inset(by: 10)
-                .trim(from: 0, to: progreso)
-                .stroke(color, style: StrokeStyle(lineWidth: 20, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.easeOut(duration: 0.5), value: progreso)
-            VStack(spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text("\(total)").font(.system(size: 52, weight: .black, design: .rounded)).monospacedDigit()
-                    Text("ml").font(.system(size: 20, weight: .heavy, design: .rounded)).foregroundStyle(Color.michiTenue)
-                }
-                Text(ok ? (total > meta ? "Meta cumplida (+\(total - meta) ml)" : "Meta cumplida") : "Faltan \(meta - total) ml")
-                    .font(.system(.headline, design: .rounded).weight(.heavy))
-                    .foregroundStyle(color)
-                Text("Meta: \(meta) ml").font(.subheadline).foregroundStyle(Color.michiTenue)
-            }
-        }
-        .frame(width: 250, height: 250)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-
 // MARK: - Sensación nativa (skill apple-design)
 
 /// Botón que responde en cuanto lo tocas: se achica un poco mientras está presionado (§1 Respuesta).

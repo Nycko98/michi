@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tomas: anillo del día, selector Tomas | Comparar, flechas para cambiar de día e Historial
+/// Tomas: resumen del día, repetir la última toma, selector Tomas | Comparar, flechas para cambiar de día e Historial
 /// (todos los días y reportes). Lo de todos los días a la vista; lo que se mira de vez en cuando, un nivel más adentro.
 struct TomasView: View {
     @Environment(Modelo.self) private var modelo
@@ -10,6 +10,8 @@ struct TomasView: View {
     /// nil = hoy. Guardamos nil (y no la fecha de hoy) para que a medianoche pase solo al día nuevo.
     @State private var diaElegido: String?
     @State private var vista: Vista = .tomas
+    @State private var repitiendo = false
+    @State private var repetidas = 0
 
     enum Vista: Hashable { case tomas, comparar }
 
@@ -30,7 +32,13 @@ struct TomasView: View {
                     let etiqueta = Dia.etiquetaDia(dia, hoy: hoy)
 
                     Section {
-                        Resumen(bebe: bebe, total: Dia.total(delDia), ultima: esHoy ? delDia.first : nil, ahora: modelo.ahora)
+                        VStack(spacing: 12) {
+                            Resumen(total: Dia.total(delDia), meta: bebe.metaMl)
+                            // Solo hoy: repite la cantidad de la última toma con la hora de ahora.
+                            if esHoy, let ultima = delDia.first {
+                                botonRepetir(ultima.ml)
+                            }
+                        }
                     } header: {
                         Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")") {
                             BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
@@ -109,6 +117,7 @@ struct TomasView: View {
             .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0), value: diaElegido)
             .sensoryFeedback(.selection, trigger: diaElegido)
             .sensoryFeedback(.selection, trigger: vista)
+            .sensoryFeedback(.success, trigger: repetidas)
             .sheet(item: $editando) { e in
                 EditorToma(toma: e.toma).presentationDetents([.height(620), .large])
             }
@@ -120,6 +129,34 @@ struct TomasView: View {
         diaElegido = nuevo >= hoy ? nil : nuevo
     }
 
+    private func botonRepetir(_ ml: Int) -> some View {
+        Button { repetir(ml) } label: {
+            Text("Repetir \(ml) ml ahora")
+                .font(.headline)
+                .foregroundStyle(Color.michiPrimario)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Color.michiPrimario.opacity(0.15), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(EstiloPresion())
+        .disabled(repitiendo)
+    }
+
+    /// Anota otra toma igual a la última. El aviso de arriba trae Deshacer.
+    private func repetir(_ ml: Int) {
+        guard !repitiendo else { return }
+        repitiendo = true   // evita anotarla dos veces con un doble toque
+        Task {
+            defer { repitiendo = false }
+            do {
+                try await modelo.guardar(id: nil, en: .now, ml: ml, aprox: false)
+                repetidas += 1
+            } catch {
+                modelo.aviso = .init(texto: error.localizedDescription, esError: true)
+            }
+        }
+    }
+
     private func borrar(_ t: Toma) {
         Task {
             do { try await modelo.borrar(t) } catch { modelo.aviso = .init(texto: error.localizedDescription, esError: true) }
@@ -127,22 +164,43 @@ struct TomasView: View {
     }
 }
 
+/// Tarjeta del día: anillo con el porcentaje a la izquierda y los números a la derecha.
 private struct Resumen: View {
-    let bebe: Bebe
     let total: Int
-    let ultima: Toma?
-    let ahora: Date
+    let meta: Int
 
     var body: some View {
-        VStack(spacing: 10) {
-            Anillo(total: total, meta: bebe.metaMl)
-            if let ultima {
-                Text("Última: \(Dia.hora(ultima.tomadaEn, zona: bebe.zona)) · \(ultima.ml) ml · hace \(Dia.hace(ultima.tomadaEn, ahora: ahora))")
-                    .font(.footnote).foregroundStyle(Color.michiTenue)
+        let cumplida = total >= meta
+        let color: Color = cumplida ? .michiOk : .michiPrimario
+
+        TarjetaVidrio {
+            HStack(spacing: 18) {
+                AnilloPorcentaje(progreso: Double(total) / Double(max(meta, 1)), color: color,
+                                 grosor: 14, lado: 116, colorTexto: .michiTexto)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(total)")
+                            .font(.system(size: 42, weight: .black, design: .rounded))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text("ml").font(.headline.weight(.heavy)).foregroundStyle(Color.michiTenue)
+                    }
+                    Text(estado(cumplida))
+                        .font(.headline.weight(.heavy))
+                        .foregroundStyle(color)
+                    Text("Meta: \(meta) ml").font(.subheadline).foregroundStyle(Color.michiTenue)
+                }
+                Spacer(minLength: 0)
             }
+            .foregroundStyle(Color.michiTexto)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
+        .animation(.spring(duration: 0.35, bounce: 0), value: total)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func estado(_ cumplida: Bool) -> String {
+        if !cumplida { return "Faltan \(meta - total) ml" }
+        return total > meta ? "Meta cumplida (+\(total - meta) ml)" : "Meta cumplida"
     }
 }
 
