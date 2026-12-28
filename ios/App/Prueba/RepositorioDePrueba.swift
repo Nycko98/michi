@@ -144,6 +144,19 @@ final class RepositorioDePrueba: RepositorioMichi {
     func guardarCita(bebeId: String, id: String?, en: Date, titulo: String, lugar: String, nota: String) async throws {}
     func borrarDeSalud(_ tipo: TipoSalud, bebeId: String, id: String) async throws {}
 
+    func hitos(bebeId: String) async throws -> [Hito] {
+        [Hito(id: "h1", fecha: "2026-12-12", titulo: "Descubrió sus manos", nota: "Se quedó pegada mirando cómo movía sus manitos.", registradoPor: "u1"),
+         Hito(id: "h2", fecha: "2026-12-01", titulo: "Primera carcajada", nota: "Con besitos en el cuello.", registradoPor: "u2")]
+    }
+    func diario(bebeId: String) async throws -> [EntradaDiario] {
+        [EntradaDiario(id: "d1", fecha: "2026-12-19", hora: "15:20", etiquetas: ["sueno"], quePaso: "Despertó somnolienta.",
+                       queFunciono: "Dejarla dormir la segunda siesta", registradoPor: "u1")]
+    }
+    func guardarHito(bebeId: String, id: String?, fecha: String, titulo: String, nota: String) async throws {}
+    func borrarHito(bebeId: String, id: String) async throws {}
+    func guardarDiario(bebeId: String, id: String?, fecha: String, hora: String?, etiquetas: [String], quePaso: String, queFunciono: String) async throws {}
+    func borrarDiario(bebeId: String, id: String) async throws {}
+
     func guardarMeta(bebeId: String, metaMl: Int) async throws {}
 }
 

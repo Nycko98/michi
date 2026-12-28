@@ -2,113 +2,7 @@ import SwiftUI
 
 // Las hojas de Salud: cita, control de crecimiento, vacuna complementaria, examen y etapa del calendario.
 
-/// El marco común: formulario con Cancelar, Guardar, error y Borrar con confirmación.
-private struct HojaEditor<Campos: View>: View {
-    @Environment(\.dismiss) private var cerrar
-    let titulo: String
-    let valido: Bool
-    let guardar: () async throws -> Void
-    var borrar: (() async throws -> Void)?
-    @ViewBuilder var campos: Campos
-
-    @State private var ocupado = false
-    @State private var error: String?
-    @State private var confirmarBorrar = false
-
-    init(titulo: String, valido: Bool, guardar: @escaping () async throws -> Void,
-         borrar: (() async throws -> Void)?, @ViewBuilder campos: () -> Campos) {
-        self.titulo = titulo; self.valido = valido; self.guardar = guardar; self.borrar = borrar; self.campos = campos()
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                campos
-                if let error {
-                    Section { Text(error).font(.footnote).foregroundStyle(.red) }
-                }
-                if borrar != nil {
-                    Section { Button("Borrar", role: .destructive) { confirmarBorrar = true }.disabled(ocupado) }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(FondoMichi())
-            .navigationTitle(titulo)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { hacer(guardar) }.disabled(!valido || ocupado)
-                }
-            }
-            .confirmationDialog("¿Borrar este registro?", isPresented: $confirmarBorrar, titleVisibility: .visible) {
-                Button("Borrar", role: .destructive) { if let borrar { hacer(borrar) } }
-            } message: {
-                Text("Se borra para toda la familia. No se puede deshacer.")
-            }
-        }
-    }
-
-    private func hacer(_ accion: @escaping () async throws -> Void) {
-        ocupado = true
-        error = nil
-        Task {
-            defer { ocupado = false }
-            do {
-                try await accion()
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                cerrar()
-            } catch {
-                self.error = error.localizedDescription
-            }
-        }
-    }
-}
-
-/// Chips para llenar un nombre con un toque.
-private struct Sugerencias: View {
-    let opciones: [String]
-    @Binding var texto: String
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(opciones, id: \.self) { o in
-                    Button { texto = o } label: {
-                        Text(o)
-                            .font(.subheadline.weight(.bold))
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 36)
-                            .foregroundStyle(texto == o ? .white : Color.michiTexto)
-                            .background(texto == o ? Color.michiPrimario : Color.michiPrimario.opacity(0.12), in: .capsule)
-                    }
-                    .buttonStyle(EstiloPresion())
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-}
-
-/// Elige un día y lo guarda como "AAAA-MM-DD". Trabaja en UTC para que el día no se corra por la zona horaria.
-private struct CampoDia: View {
-    let titulo: String
-    @Binding var dia: String
-    var desde: String?
-    var hasta: String?
-
-    var body: some View {
-        let rango = (desde.map(Dia.fecha) ?? .distantPast)...(hasta.map(Dia.fecha) ?? .distantFuture)
-        DatePicker(titulo, selection: Binding(get: { Dia.fecha(dia) }, set: { dia = Dia.clave($0, zona: Dia.zonaUTC) }),
-                   in: rango, displayedComponents: .date)
-            .environment(\.timeZone, Dia.zonaUTC)
-    }
-}
-
 private extension Modelo {
-    /// El día de hoy de la bebé, "AAAA-MM-DD".
-    var hoyClave: String { hoy.isEmpty ? Dia.clave(.now, zona: bebe?.zona ?? Config.zona) : hoy }
-
     /// Hace el cambio de Salud y trae los datos nuevos.
     func cambiarSalud(_ aviso: String, _ accion: (any RepositorioMichi, String) async throws -> Void) async throws {
         guard let id = bebe?.id else { return }
@@ -117,8 +11,6 @@ private extension Modelo {
         await salud.cargar(id)
     }
 }
-
-private func limpio(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
 // MARK: - Cita
 

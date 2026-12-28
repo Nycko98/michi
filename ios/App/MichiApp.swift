@@ -94,10 +94,12 @@ final class Modelo {
 
     private let repo: any RepositorioMichi
     let salud: ModeloSalud
+    let recuerdos: ModeloRecuerdos
     
     init(repo: any RepositorioMichi = Repositorios.actual) {
         self.repo = repo
         salud = ModeloSalud(repo: repo)
+        recuerdos = ModeloRecuerdos(repo: repo)
     }
 
     func iniciar() async {
@@ -130,7 +132,7 @@ final class Modelo {
         await repo.logout()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
         Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
-        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); estado = .sinSesion
+        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); estado = .sinSesion
     }
 
     /// `forzar` usa los datos del servidor aunque haya un cambio en camino (para recuperarse de un error).
