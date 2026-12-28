@@ -10,18 +10,30 @@ struct MichiApp: App {
         WindowGroup {
             Group {
                 switch modelo.estado {
-                case .cargando: ProgressView()
+                case .cargando:
+                    ZStack {
+                        Color.michiPrimario
+                        FondoEntrada()
+                        ProgressView().tint(.white).offset(y: 200)
+                    }
+                    .ignoresSafeArea()
                 case .sinSesion: LoginView()
                 case .listo: RaizView()
                 }
             }
             .environment(modelo)
             .tint(Color.michiPrimario)
-            .task { await modelo.iniciar() }
+            .overlay {
+                if Candado.compartido.tapar { Color.michiPrimario.ignoresSafeArea() }
+            }
+            .task {
+                Candado.compartido.alAbrir()
+                await modelo.iniciar()
+            }
         }
         .onChange(of: fase) { _, nueva in
-            if nueva == .active { modelo.revisarDia(); Task { await modelo.recargar() } }
-            if nueva == .background { modelo.guardarCopia(); WidgetCenter.shared.reloadAllTimelines() }
+            if nueva == .active { Candado.compartido.alVolver(); modelo.revisarDia(); Task { await modelo.recargar() } }
+            if nueva == .background { Candado.compartido.alFondo(); modelo.guardarCopia(); WidgetCenter.shared.reloadAllTimelines() }
         }
     }
 }

@@ -89,6 +89,12 @@ struct AjustesView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                Toggle(isOn: Binding(get: { Candado.compartido.activado },
+                                     set: { nuevo in Task { await Candado.compartido.cambiar(nuevo) } })) {
+                    Label("Pedir \(Candado.nombre) al abrir", systemImage: Candado.icono)
+                        .foregroundStyle(Color.michiTexto)
+                }
+                .tint(.michiPrimario)
                 Button("Cerrar sesión", role: .destructive) { confirmarSalida = true }
                 Text("Michi \(version)").font(.footnote).foregroundStyle(Color.michiTenue)
             }
