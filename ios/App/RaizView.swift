@@ -28,7 +28,7 @@ struct RaizView: View {
 
     var body: some View {
         TabView(selection: $pestana) {
-            HoyView(abrirCuenta: { abrir(.ajustes) })
+            HoyView(abrirCuenta: { abrir(.ajustes) }, abrirJuegos: { abrir(.juegos) })
                 .background(InterceptorMas(alTocar: abrirHoja))
                 .tabItem { Label("Hoy", systemImage: "house") }
                 .tag(Pestana.hoy)
@@ -71,28 +71,6 @@ struct RaizView: View {
         }
         // En Sueño, mientras duerme, todo se pone de noche: también la barra de abajo y la hora del iPhone.
         .preferredColorScheme(pestana == .sueno && modelo.suenoEnCurso != nil ? .dark : Apariencia.compartida.modo.esquema)
-    }
-}
-
-struct PantallaPendiente: View {
-    let titulo: String
-    let icono: String
-    
-    var body: some View {
-        ZStack{
-            FondoMichi()
-            TarjetaVidrio {
-                VStack(spacing: 8) {
-                    Image(systemName: icono)
-                        .font(.largeTitle)
-                        .foregroundStyle(Color.michiPrimario)
-                    Text(titulo).font(.title2.bold())
-                    Text("Próximamente").foregroundStyle(Color.michiTenue)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding()
-        }
     }
 }
 

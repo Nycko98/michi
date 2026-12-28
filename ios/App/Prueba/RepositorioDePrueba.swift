@@ -157,6 +157,18 @@ final class RepositorioDePrueba: RepositorioMichi {
     func guardarDiario(bebeId: String, id: String?, fecha: String, hora: String?, etiquetas: [String], quePaso: String, queFunciono: String) async throws {}
     func borrarDiario(bebeId: String, id: String) async throws {}
 
+    func actividades(bebeId: String) async throws -> [Actividad] {
+        [Actividad(id: "a1", codigo: "tummy", inicio: .now.addingTimeInterval(-3600), fin: .now.addingTimeInterval(-3000), nota: "Levantó la cabeza", registradoPor: "u1")]
+    }
+    func iniciarActividad(bebeId: String, tipo: TipoActividad, en: Date) async throws {}
+    func terminarActividad(bebeId: String, en: Date) async throws {}
+    func guardarActividad(bebeId: String, id: String?, tipo: TipoActividad, inicio: Date, fin: Date?, nota: String) async throws {}
+    func borrarActividad(bebeId: String, id: String) async throws {}
+    func guardarLimitePantalla(bebeId: String, minutos: Int) async throws {}
+    func bolso(bebeId: String) async throws -> [ItemBolso] {
+        [ItemBolso(id: "b1", texto: "Pañales", marcado: true, marcadoPor: "Fernanda"), ItemBolso(id: "b2", texto: "Mamadera", marcado: false, marcadoPor: nil)]
+    }
+    func accionBolso(bebeId: String, _ accion: AccionBolso, id: String?, texto: String?) async throws {}
     func resumen(bebeId: String, dia: String) async throws -> ResumenDia {
         func persona(_ id: String, _ nombre: String, _ tomas: Int, _ panales: Int, _ suenos: Int) -> ResumenDia.Persona {
             .init(id: id, nombre: nombre, tomas: tomas, ml: tomas * 90, panales: panales, cacas: 1, suenos: suenos, suenoMin: 60,

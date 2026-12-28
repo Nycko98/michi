@@ -6,6 +6,7 @@ struct HoyView: View {
     @State private var anotando = false
     @State private var suplementoAbierto: Suplemento?
     var abrirCuenta: () -> Void = {}
+    var abrirJuegos: () -> Void = {}
     
     var body: some View {
         ZStack {
@@ -21,7 +22,7 @@ struct HoyView: View {
                         tarjetaPanal
                         tarjetaSueno
                         tarjetaSuplemento
-                        TarjetaDato(titulo: "Juegos hoy", valor: "—", detalle: "Muy pronto")
+                        tarjetaJuegos
                     }
                     adelantoDia
                 }
@@ -31,6 +32,10 @@ struct HoyView: View {
             .refreshable {
                 await modelo.recargar()
             }
+        }
+        // Cada vez que se vuelve a Hoy: los juegos no vienen en la actualización de cada 15 s.
+        .task(id: modelo.bebe?.id) {
+            if let id = modelo.bebe?.id { await modelo.juegos.cargar(id) }
         }
         .sheet(isPresented: $anotando) {
             EditorToma(toma: nil).presentationDetents([.height(620), .large])
@@ -213,6 +218,19 @@ struct HoyView: View {
         } else {
             TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…")
         }
+    }
+
+    private var tarjetaJuegos: some View {
+        let minutos = modelo.juegos.minutos(dia: modelo.hoyClave, zona: zona, ahora: modelo.ahora)
+            .filter { $0.key != .pantalla }.values.reduce(0, +)
+        return Button(action: abrirJuegos) {
+            if let a = modelo.juegos.enCurso {
+                TarjetaDato(titulo: "Jugando ahora", valor: a.tipo.texto, detalle: "desde las \(Dia.hora(a.inicio, zona: zona))", destacado: true)
+            } else {
+                TarjetaDato(titulo: "Juegos hoy", valor: modelo.juegos.cargado ? Dia.duracion(minutos: minutos) : "–", detalle: "toca para empezar")
+            }
+        }
+        .buttonStyle(EstiloPresion())
     }
 
     private func detalleSuplemento(_ s: Suplemento) -> String {

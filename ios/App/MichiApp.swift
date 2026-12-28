@@ -96,11 +96,15 @@ final class Modelo {
     let repo: any RepositorioMichi
     let salud: ModeloSalud
     let recuerdos: ModeloRecuerdos
+    let juegos: ModeloJuegos
+    let bolso: ModeloBolso
     
     init(repo: any RepositorioMichi = Repositorios.actual) {
         self.repo = repo
         salud = ModeloSalud(repo: repo)
         recuerdos = ModeloRecuerdos(repo: repo)
+        juegos = ModeloJuegos(repo: repo)
+        bolso = ModeloBolso(repo: repo)
     }
 
     func iniciar() async {
@@ -133,7 +137,7 @@ final class Modelo {
         await repo.logout()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
         Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
-        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); estado = .sinSesion
+        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); juegos.vaciar(); bolso.vaciar(); estado = .sinSesion
     }
 
     /// `forzar` usa los datos del servidor aunque haya un cambio en camino (para recuperarse de un error).
@@ -529,6 +533,27 @@ final class Modelo {
     func cargarMiId() async {
         guard miId == nil, Llavero.token != nil, let yo = try? await repo.yo() else { return }
         miId = yo.id
+    }
+
+    /// Límite diario de pantalla, para toda la familia. 0 = sin límite.
+    func cambiarLimitePantalla(_ minutos: Int, silencioso: Bool = false) async throws {
+        guard var b = bebe, minutos != (b.limitePantalla ?? 0) else { return }
+        empezarCambio(); defer { terminarCambio() }
+        let antes = b.limitePantalla ?? 0
+        b.limitePantalla = minutos
+        bebe = b
+        do {
+            try await repo.guardarLimitePantalla(bebeId: b.id, minutos: minutos)
+            if !silencioso {
+                aviso = Aviso(texto: minutos == 0 ? "Sin límite de pantalla" : "Límite de pantalla: \(Dia.duracion(minutos: minutos))") { [weak self] in
+                    try await self?.cambiarLimitePantalla(antes, silencioso: true)
+                }
+            }
+        } catch {
+            b.limitePantalla = antes
+            bebe = b
+            throw error
+        }
     }
 
     func cambiarMeta(_ ml: Int, silencioso: Bool = false) async throws {

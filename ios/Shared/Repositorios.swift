@@ -60,6 +60,7 @@ protocol RepositorioSuplementos {
 }
 
 typealias RepositorioMichi = RepositorioSesion & RepositorioBebe & RepositorioTomas & RepositorioPanales & RepositorioSuenos & RepositorioSuplementos & RepositorioSalud & RepositorioRecuerdos & RepositorioResumen
+    & RepositorioActividades & RepositorioBolso
 
 extension API: RepositorioSesion, RepositorioBebe, RepositorioTomas, RepositorioPanales, RepositorioSuenos, RepositorioSuplementos {}
 

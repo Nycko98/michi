@@ -37,9 +37,6 @@ enum SeccionMas: String, CaseIterable, Identifiable {
         case .ajustes: "gearshape.fill"
         }
     }
-
-    /// true cuando la pantalla ya existe. Las demás salen apagadas.
-    var lista: Bool { [.ajustes, .salud, .hitos, .resumen].contains(self) }
 }
 
 /// La hoja que se levanta al tocar Más.
@@ -61,7 +58,6 @@ struct HojaMas: View {
                             FilaMas(seccion: seccion)
                         }
                         .buttonStyle(EstiloPresion())
-                        .disabled(!seccion.lista)
 
                         if seccion != SeccionMas.allCases.last { Divider() }
                     }
@@ -92,20 +88,17 @@ private struct FilaMas: View {
                 Text(seccion.titulo)
                     .font(.body.weight(.bold))
                     .foregroundStyle(Color.michiTexto)
-                Text(seccion.lista ? seccion.detalle : "Muy pronto")
+                Text(seccion.detalle)
                     .font(.subheadline)
                     .foregroundStyle(Color.michiTenue)
             }
             Spacer()
-            if seccion.lista {
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(Color.michiTenue)
-            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Color.michiTenue)
         }
         .frame(minHeight: 62)
         .contentShape(Rectangle())
-        .opacity(seccion.lista ? 1 : 0.5)
     }
 }
 
@@ -123,8 +116,10 @@ struct ContenidoMas: View {
             RecuerdosView()
         case .resumen:
             ResumenView()
-        default:
-            PantallaPendiente(titulo: seccion.titulo, icono: seccion.icono)
+        case .juegos:
+            JuegosView()
+        case .bolso:
+            BolsoView()
         }
     }
 }
