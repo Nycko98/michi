@@ -23,11 +23,14 @@ struct Bebe: Codable, Hashable {
     var nacimiento: String? = nil
     /// Minutos de pantalla al día; 0 o nil = sin límite.
     var limitePantalla: Int? = nil
+    /// Horas sin tomar para avisar (se configura en la web); 0 o nil = apagado.
+    var avisoTomasHoras: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, nombre, miembros, nacimiento
         case metaMl = "meta_ml"
         case limitePantalla = "limite_pantalla"
+        case avisoTomasHoras = "aviso_tomas_horas"
         case zonaHoraria = "zona_horaria"
     }
 
@@ -45,6 +48,7 @@ struct Bebe: Codable, Hashable {
         miembros = (try? c.decodeIfPresent([Miembro].self, forKey: .miembros)) ?? []
         nacimiento = (try? c.decodeIfPresent(String.self, forKey: .nacimiento)) ?? nil
         limitePantalla = (try? c.decodeIfPresent(Int.self, forKey: .limitePantalla)) ?? nil
+        avisoTomasHoras = (try? c.decodeIfPresent(Double.self, forKey: .avisoTomasHoras)) ?? nil
     }
 
     var zona: TimeZone { TimeZone(identifier: zonaHoraria) ?? Config.zona }

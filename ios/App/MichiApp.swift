@@ -257,6 +257,12 @@ final class Modelo {
     var deHoy: [Toma] { _ = hoy; return bebe.map { Dia.tomasDeHoy(tomas, zona: $0.zona) } ?? [] }
     var totalHoy: Int { Dia.total(deHoy) }
 
+    /// "Próxima: 12:50 a 13:40". nil si no hay con qué calcularla.
+    var textoProximaLeche: String? {
+        guard let b = bebe else { return nil }
+        return ProximaLeche.calcular(tomas: tomas, avisoHoras: b.avisoTomasHoras, zona: b.zona, ahora: ahora)?.texto(zona: b.zona, ahora: ahora)
+    }
+
     func guardar(id: String?, en: Date, ml: Int, aprox: Bool, silencioso: Bool = false) async throws {
         guard let b = bebe else { return }
         empezarCambio(); defer { terminarCambio() }

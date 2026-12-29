@@ -58,6 +58,7 @@ struct TomasView: View {
                                 BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
                             }
                             Resumen(total: Dia.total(delDia), meta: bebe.metaMl, repetir: esHoy ? delDia.first?.ml : nil,
+                                    proxima: esHoy ? modelo.textoProximaLeche : nil,
                                     ocupado: repitiendo, alRepetir: repetir)
                             SelectorDia(etiqueta: etiqueta, esHoy: esHoy) { cambiarDia($0, desde: dia, hoy: hoy) }
                             Picker("Vista", selection: $vista) {
@@ -139,6 +140,8 @@ private struct Resumen: View {
     let meta: Int
     /// Cuántos ml ofrecer en "Repetir"; nil = sin botón (otro día, o todavía no hay tomas).
     let repetir: Int?
+    /// Cuándo le tocaría la próxima; nil = no se muestra.
+    let proxima: String?
     let ocupado: Bool
     let alRepetir: (Int) -> Void
 
@@ -173,6 +176,12 @@ private struct Resumen: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
+
+            if let proxima {
+                Label(proxima, systemImage: "clock.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
 
             if let repetir {
                 Button { alRepetir(repetir) } label: {

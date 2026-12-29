@@ -79,6 +79,16 @@ struct HoyView: View {
                     Text("de \(meta) ml").font(.callout.weight(.bold))
                 }
                 Text(lineaUltima).font(.footnote.weight(.bold))
+                if let proxima = modelo.textoProximaLeche {
+                    Label(proxima, systemImage: "clock.fill")
+                        .font(.footnote.weight(.heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.white.opacity(0.22), in: .capsule)
+                        .padding(.top, 6)
+                }
             }
             Spacer(minLength: 0)
         }

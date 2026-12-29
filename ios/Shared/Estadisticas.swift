@@ -109,6 +109,81 @@ struct Comparacion {
     }
 }
 
+/// Entre qué horas podría querer la próxima leche, según cuánto suele esperar después de una toma a esa misma hora.
+/// Es una orientación: si pide antes, manda ella.
+///
+/// Probado con sus tomas de diciembre: acierta cerca del 60 % de las veces (con 10 min de margen) con rangos de 1 hora.
+/// Cortar el rango en las horas del aviso lo bajaba a 30 %, porque de noche espera 5 o 6 horas: por eso el aviso
+/// solo se usa cuando todavía no hay tomas suficientes con qué comparar.
+struct ProximaLeche: Equatable {
+    let desde: Date
+    let hasta: Date
+
+    static func calcular(tomas: [Toma], avisoHoras: Double?, zona: TimeZone, ahora: Date) -> ProximaLeche? {
+        let corte = ahora.addingTimeInterval(-15 * 86_400)
+        let orden = tomas.filter { $0.tomadaEn > corte && $0.tomadaEn <= ahora }.map(\.tomadaEn).sorted()
+        guard let ultima = orden.last else { return nil }
+
+        // Si volvió a tomar antes de 75 min, es la misma comida en dos partes.
+        var comidas: [(inicio: Date, fin: Date)] = []
+        for t in orden {
+            if let previa = comidas.last, t.timeIntervalSince(previa.fin) < 75 * 60 {
+                comidas[comidas.count - 1].fin = t
+            } else {
+                comidas.append((t, t))
+            }
+        }
+
+        // Cuánto esperó cada vez que terminó de tomar a una hora parecida (hora y media antes o después).
+        let minuto = Dia.minutoDelDia(ultima, zona: zona)
+        let esperas = zip(comidas, comidas.dropFirst()).compactMap { comida, siguiente -> Double? in
+            let d = abs(Dia.minutoDelDia(comida.fin, zona: zona) - minuto)
+            let espera = siguiente.inicio.timeIntervalSince(comida.fin) / 60
+            // Más de 8 horas: lo más probable es que falte anotar una toma.
+            return min(d, 1440 - d) <= 90 && espera <= 480 ? espera : nil
+        }.sorted()
+
+        var a: Double, b: Double
+        if esperas.count >= 4 {
+            // La mitad del medio: deja fuera las esperas más raras, las muy cortas y las muy largas.
+            (a, b) = (cuantil(esperas, 0.25), cuantil(esperas, 0.75))
+            if b - a < 30 {
+                let medio = (a + b) / 2
+                (a, b) = (medio - 15, medio + 15)
+            } else if b - a > 90 {
+                a = max(a, cuantil(esperas, 0.5) - 45)
+                b = a + 90
+            }
+        } else if let h = avisoHoras, h > 0 {
+            (a, b) = (max(30, h * 60 - 45), h * 60)
+        } else {
+            return nil
+        }
+
+        let p = ProximaLeche(desde: redondear(ultima.addingTimeInterval(a * 60)), hasta: redondear(ultima.addingTimeInterval(b * 60)))
+        // Muy pasada la hora, lo más probable es que falte anotar una toma.
+        return ahora.timeIntervalSince(p.hasta) < 3 * 3600 ? p : nil
+    }
+
+    func texto(zona: TimeZone, ahora: Date) -> String {
+        let a = Dia.hora(desde, zona: zona), b = Dia.hora(hasta, zona: zona)
+        if ahora < desde { return "Próxima: \(a) a \(b)" }
+        if ahora <= hasta { return "Le toca ahora, hasta las \(b)" }
+        return "Ya le tocaría (\(a) a \(b))"
+    }
+
+    /// `v` viene ordenado y con al menos un valor.
+    private static func cuantil(_ v: [Double], _ p: Double) -> Double {
+        let i = p * Double(v.count - 1), n = Int(i)
+        return v[n] + (v[min(n + 1, v.count - 1)] - v[n]) * (i - Double(n))
+    }
+
+    /// A los 5 minutos más cercanos: más exacto daría una falsa precisión.
+    private static func redondear(_ d: Date) -> Date {
+        Date(timeIntervalSince1970: (d.timeIntervalSince1970 / 300).rounded() * 300)
+    }
+}
+
 /// Un periodo de días para los reportes: una semana (lunes a domingo) o un mes de vida.
 struct Periodo {
     let dias: [String]
