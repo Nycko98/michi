@@ -6,6 +6,7 @@ import WidgetKit
 struct MichiWidgets: WidgetBundle {
     var body: some Widget {
         TomasWidget()
+        CronometroSuenoWidget()
     }
 }
 

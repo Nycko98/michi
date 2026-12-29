@@ -134,6 +134,7 @@ final class Modelo {
 
     func salir() async {
         sondeo?.cancel()
+        await CronometroSueno.terminar()
         await repo.logout()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
         Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
@@ -170,6 +171,7 @@ final class Modelo {
             guardarCopia()
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; estado = .sinSesion
+            await CronometroSueno.terminar()
         } catch {
             poner(\.error, error.localizedDescription)
             if bebe != nil { poner(\.estado, .listo) } else if estado == .cargando { estado = .sinSesion }

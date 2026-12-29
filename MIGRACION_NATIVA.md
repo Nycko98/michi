@@ -202,7 +202,8 @@ Las reglas siguientes son del 16 dic. Donde el rediseño cambió algo, está mar
 - ✅ (28 dic) Rediseño completo: Más como hoja, mamadera, Tomas, Pañales, Sueño de noche, Ajustes con temas, entrada nueva y Face ID opcional, Salud, Hitos y diario, Resumen del día, Juegos y Bolso.
 - ✅ (28 dic) Fluidez: fondo sin `blur`, menos redibujos, fechas reutilizadas, copia local al abrir.
 - ✅ (28 dic) Siesta sugerida: rango por edad de Cleveland Clinic, ajustado con las siestas de los últimos 7 días. Para otras familias falta considerar la edad corregida de prematuros.
-- Falta: Live Activity del sueño y bandas OMS en Salud.
+- ✅ (28 dic) Live Activity del sueño (`Shared/CronometroSueno.swift`, `Widget/VistaCronometro.swift`) con botón "Despertó". Sin APNs no se entera de lo que anota el otro teléfono hasta que se abre la app, y iOS la corta a las 8 horas.
+- Falta: bandas OMS en Salud.
 - Push nativo (APNs): ruta `/api/push/nativo` y columna `plataforma` en las suscripciones. Es un cambio de esquema: proponer antes.
 - Anotar sin conexión, con una cola local. Hoy sin internet solo se puede mirar.
 - Antes de abrir a otras familias (~1000 usuarios a la vez): que el sondeo traiga solo hoy y ayer (el historial completo, solo en Reportes), pasar a Realtime de Supabase, índices por bebé y fecha, y una prueba de carga.

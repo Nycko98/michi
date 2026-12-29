@@ -25,6 +25,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSFaceIDUsageDescription: Para abrir Michi con Face ID.
+        NSSupportsLiveActivities: true
     entitlements:
       path: App/Michi.entitlements
       properties:

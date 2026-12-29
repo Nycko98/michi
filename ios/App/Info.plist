@@ -24,6 +24,8 @@
 	<string>1</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para abrir Michi con Face ID.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
