@@ -118,6 +118,19 @@ function Contenido({
     if (await intentar(() => auth.cerrarSesion(s.id), "Sesión cerrada")) cargar();
   };
 
+
+  const otros = bebe.miembros.filter((m) => m.id !== yo.id);
+  const [reset, setReset] = useState({ objetivoId: "", nueva: "" });
+  const restablecer = async () => {
+    try {
+      await auth.restablecerPassword(reset.objetivoId, reset.nueva);
+      const quien = otros.find((o) => o.id === reset.objetivoId)?.nombre ?? "El miembro";
+      toast.success(`Contraseña de ${quien} restablecida. Dásela para que entre y la cambie.`);
+      setReset({ objetivoId: "", nueva: "" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo restablecer.");
+    }
+  };
   const cambiarPass = async () => {
     if (pass.nueva.length < 8) return toast.error("La nueva contraseña debe tener al menos 8 caracteres.");
     if (await intentar(() => auth.cambiarPassword(pass.actual, pass.nueva), "Contraseña cambiada. Se cerraron tus otras sesiones.")) {
@@ -294,6 +307,37 @@ function Contenido({
           <KeyRound /> Cambiar contraseña
         </Button>
       </Seccion>
+
+      {otros.length > 0 && (
+        <Seccion titulo="Restablecer la contraseña de la familia">
+          <p className="text-sm text-muted-foreground">
+            Si alguien olvidó su contraseña, fíjale una nueva y pásasela. Después puede cambiarla desde sus ajustes.
+          </p>
+          <select
+            aria-label="Miembro"
+            className="h-10 rounded-md border border-border bg-card px-3 text-sm"
+            value={reset.objetivoId}
+            onChange={(e) => setReset({ ...reset, objetivoId: e.target.value })}
+          >
+            <option value="">¿A quién?</option>
+            {otros.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </select>
+          <Input
+            type="text"
+            autoComplete="off"
+            placeholder="Nueva contraseña (mín. 8 caracteres)"
+            value={reset.nueva}
+            onChange={(e) => setReset({ ...reset, nueva: e.target.value })}
+          />
+          <Button variant="secondary" onClick={restablecer} disabled={!reset.objetivoId || reset.nueva.length < 8}>
+            <KeyRound /> Restablecer contraseña
+          </Button>
+        </Seccion>
+      )}
 
       <Button variant="outline" onClick={onSalir}>
         <LogOut /> Cerrar sesión

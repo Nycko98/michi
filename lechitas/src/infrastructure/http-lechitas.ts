@@ -422,6 +422,9 @@ export const httpAuth: AuthRepositorio = {
   async cambiarPassword(actual, nueva) {
     await api("/api/auth/password", enviar("POST", { actual, nueva }));
   },
+  async restablecerPassword(objetivoId, nueva) {
+    await api("/api/auth/reset", enviar("POST", { objetivoId, nueva }));
+  },
   async altaInfo(token) {
     try {
       return await api(`/api/auth/alta?t=${encodeURIComponent(token)}`);

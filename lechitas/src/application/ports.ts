@@ -139,6 +139,8 @@ export interface AuthRepositorio {
   sesiones(): Promise<SesionActiva[]>;
   cerrarSesion(id: string): Promise<void>;
   cambiarPassword(actual: string, nueva: string): Promise<void>;
+  /** Un miembro le fija una nueva contraseña a otro de su familia (p. ej. si la olvidó). */
+  restablecerPassword(objetivoId: string, nueva: string): Promise<void>;
   altaInfo(token: string): Promise<{ nombre: string; bebe: string } | null>;
   alta(token: string, usuario: string, password: string): Promise<void>;
 }
