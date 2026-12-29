@@ -196,6 +196,8 @@ private struct Resumen: View {
                 Circle().fill(.white.opacity(0.09)).frame(width: 300).offset(x: 130, y: -70)
                 Circle().fill(.white.opacity(0.09)).frame(width: 180).offset(x: 130, y: -70)
             }
+            // Recortar solo afecta lo que se ve: sin esto, los círculos tapaban el botón + de arriba y se comían el toque.
+            .allowsHitTesting(false)
         }
         .clipShape(.rect(cornerRadius: 28))
         .shadow(color: color.opacity(0.3), radius: 14, y: 7)
