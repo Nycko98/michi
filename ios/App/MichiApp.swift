@@ -10,13 +10,8 @@ struct MichiApp: App {
         WindowGroup {
             Group {
                 switch modelo.estado {
-                case .cargando:
-                    ZStack {
-                        Color.michiPrimario
-                        FondoEntrada()
-                        ProgressView().tint(.white).offset(y: 200)
-                    }
-                    .ignoresSafeArea()
+                case .cargando: PantallaCarga()
+                case .sinDatos: PantallaSinDatos()
                 case .sinSesion: LoginView()
                 case .listo: RaizView()
                 }
@@ -24,17 +19,51 @@ struct MichiApp: App {
             .environment(modelo)
             .tint(Color.michiPrimario)
             .scrollIndicators(.hidden)   // se hereda en todas las pantallas y hojas
-            .overlay {
-                if Candado.compartido.tapar { Color.michiPrimario.ignoresSafeArea() }
-            }
-            .task {
-                Candado.compartido.alAbrir()
-                await modelo.iniciar()
-            }
+            .task { await modelo.iniciar() }
         }
         .onChange(of: fase) { _, nueva in
-            if nueva == .active { Candado.compartido.alVolver(); modelo.revisarDia(); Task { await modelo.recargar() } }
-            if nueva == .background { Candado.compartido.alFondo(); modelo.guardarCopia(); WidgetCenter.shared.reloadAllTimelines() }
+            if nueva == .active { modelo.revisarDia(); Task { await modelo.recargar() } }
+            if nueva == .background { modelo.guardarCopia(); WidgetCenter.shared.reloadAllTimelines() }
+        }
+    }
+}
+
+/// Mientras llegan los datos y no hay nada guardado que mostrar. Es el fondo de Hoy, no la pantalla de entrada:
+/// con la sesión iniciada no tiene que parecer que hay que entrar de nuevo.
+private struct PantallaCarga: View {
+    @State private var lenta = false
+
+    var body: some View {
+        ZStack {
+            FondoMichi()
+            // Si carga rápido, ni se alcanza a ver.
+            if lenta { ProgressView().controlSize(.large).tint(.michiPrimario) }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            lenta = true
+        }
+    }
+}
+
+/// Hay sesión, pero no se pudo cargar nada (sin internet, por ejemplo). El sondeo sigue intentando solo.
+private struct PantallaSinDatos: View {
+    @Environment(Modelo.self) private var modelo
+
+    var body: some View {
+        ZStack {
+            FondoMichi()
+            VStack(spacing: 12) {
+                Image(systemName: "wifi.exclamationmark").font(.system(size: 44, weight: .semibold)).foregroundStyle(Color.michiPrimario)
+                Text("No se pudo cargar").font(.title2.weight(.heavy)).foregroundStyle(Color.michiTexto)
+                Text(modelo.error ?? "Revisa tu conexión.").foregroundStyle(Color.michiTenue)
+                Button("Reintentar") { Task { await modelo.reintentar() } }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding(.top, 8)
+            }
+            .multilineTextAlignment(.center)
+            .padding(32)
         }
     }
 }
@@ -42,7 +71,7 @@ struct MichiApp: App {
 /// Estado de la app: sesión, bebé y tomas. Sondea cada 15 s mientras está abierta (igual que la web).
 @Observable @MainActor
 final class Modelo {
-    enum Estado { case cargando, sinSesion, listo }
+    enum Estado { case cargando, sinSesion, sinDatos, listo }
 
     var estado: Estado = .cargando
     var bebe: Bebe?
@@ -169,13 +198,20 @@ final class Modelo {
             if cambioLeche { Instantanea.guardar(bebe: b, tomas: tomasNuevas) }
             if !alDia { alDia = true }
             guardarCopia()
+            // Para "Lo próximo" de Hoy. Va aparte: no tiene que demorar ni botar lo demás.
+            Task { await salud.cargarSiHaceFalta(b.id) }
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; estado = .sinSesion
             await CronometroSueno.terminar()
         } catch {
             poner(\.error, error.localizedDescription)
-            if bebe != nil { poner(\.estado, .listo) } else if estado == .cargando { estado = .sinSesion }
+            if bebe != nil { poner(\.estado, .listo) } else if estado == .cargando { estado = .sinDatos }
         }
+    }
+
+    func reintentar() async {
+        estado = .cargando
+        await recargar()
     }
 
     /// Guarda en el teléfono lo que se ve, para que al abrir la app aparezca al tiro. Solo escribe si cambió algo.

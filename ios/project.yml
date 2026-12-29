@@ -24,7 +24,7 @@ targets:
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSFaceIDUsageDescription: Para abrir Michi con Face ID.
+        NSFaceIDUsageDescription: Para iniciar sesión en Michi con Face ID.
         NSSupportsLiveActivities: true
     entitlements:
       path: App/Michi.entitlements

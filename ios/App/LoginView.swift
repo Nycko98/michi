@@ -1,7 +1,8 @@
 import LocalAuthentication
+import Security
 import SwiftUI
 
-/// Entrada con usuario y contraseña, cuando no hay sesión en este iPhone.
+/// Entrada, solo cuando no hay sesión en este iPhone: con Face ID si quedó activado, o con usuario y contraseña.
 struct LoginView: View {
     private enum Campo { case usuario, password }
 
@@ -11,39 +12,75 @@ struct LoginView: View {
     @State private var password = ""
     @State private var cargando = false
     @State private var error: String?
+    /// Para volver a entrar con la cara la próxima vez.
+    @State private var recordar = true
+    /// Eligió escribir la contraseña aunque tenga Face ID activado.
+    @State private var aMano = false
+    @State private var hayBiometria = AccesoRapido.disponible
+
+    private var acceso: AccesoRapido { .compartido }
+    private var conFaceID: Bool { acceso.guardado && hayBiometria && !aMano }
 
     var body: some View {
         // Con el teclado abierto el formulario sube, así que el dibujo se aclara para no estorbar.
         PantallaEntrada(dibujo: campo == nil ? 1 : 0.12) {
-            VStack(spacing: 8) {
-                TextField("Usuario", text: $usuario)
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($campo, equals: .usuario)
-                    .submitLabel(.next)
-                    .onSubmit { campo = .password }
-                    .modifier(CampoEntrada())
-                SecureField("Contraseña", text: $password)
-                    .textContentType(.password)
-                    .focused($campo, equals: .password)
-                    .submitLabel(.go)
-                    .onSubmit { Task { await entrar() } }
-                    .modifier(CampoEntrada())
-            }
+            if !conFaceID { formulario }
             if let error {
                 Text(error)
                     .font(.subheadline.weight(.bold))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Button { Task { await entrar() } } label: {
-                BotonEntrada {
-                    if cargando { ProgressView().tint(Color(hex: 0x3A2030)) } else { Text("Entrar") }
+            if conFaceID {
+                Button { Task { await entrarConFaceID() } } label: {
+                    BotonEntrada {
+                        if cargando {
+                            ProgressView().tint(Color(hex: 0x3A2030))
+                        } else {
+                            Label("Entrar con \(AccesoRapido.nombre)", systemImage: AccesoRapido.icono)
+                        }
+                    }
                 }
+                .buttonStyle(EstiloPresion())
+                .disabled(cargando)
+                Button("Usar mi contraseña") { aMano = true }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(cargando)
+            } else {
+                Button { Task { await entrar() } } label: {
+                    BotonEntrada {
+                        if cargando { ProgressView().tint(Color(hex: 0x3A2030)) } else { Text("Entrar") }
+                    }
+                }
+                .buttonStyle(EstiloPresion())
+                .disabled(incompleto)
+                .opacity(incompleto && !cargando ? 0.6 : 1)
             }
-            .buttonStyle(EstiloPresion())
-            .disabled(incompleto)
-            .opacity(incompleto && !cargando ? 0.6 : 1)
+        }
+    }
+
+    private var formulario: some View {
+        VStack(spacing: 8) {
+            TextField("Usuario", text: $usuario)
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($campo, equals: .usuario)
+                .submitLabel(.next)
+                .onSubmit { campo = .password }
+                .modifier(CampoEntrada())
+            SecureField("Contraseña", text: $password)
+                .textContentType(.password)
+                .focused($campo, equals: .password)
+                .submitLabel(.go)
+                .onSubmit { Task { await entrar() } }
+                .modifier(CampoEntrada())
+            if hayBiometria {
+                Toggle("Entrar con \(AccesoRapido.nombre) la próxima vez", isOn: $recordar)
+                    .font(.subheadline.weight(.bold))
+                    .tint(.white.opacity(0.45))
+                    .padding(.vertical, 4)
+            }
         }
     }
 
@@ -55,22 +92,28 @@ struct LoginView: View {
         error = nil
         cargando = true
         defer { cargando = false }
+        let quien = usuario.trimmingCharacters(in: .whitespaces)
         do {
-            try await modelo.entrar(usuario: usuario.trimmingCharacters(in: .whitespaces), password: password)
+            try await modelo.entrar(usuario: quien, password: password)
+            if recordar && hayBiometria { acceso.guardar(usuario: quien, password: password) } else { acceso.borrar() }
         } catch {
             self.error = error.localizedDescription
         }
     }
-}
 
-/// Lo que se ve con la sesión abierta pero la app bloqueada.
-private struct PantallaCandado: View {
-    var body: some View {
-        PantallaEntrada {
-            Button { Task { await Candado.compartido.pedir() } } label: {
-                BotonEntrada { Label("Entrar con \(Candado.nombre)", systemImage: Candado.icono) }
-            }
-            .buttonStyle(EstiloPresion())
+    private func entrarConFaceID() async {
+        guard !cargando else { return }
+        error = nil
+        cargando = true
+        defer { cargando = false }
+        do {
+            guard let datos = try await acceso.leer() else { return }   // canceló: no hay nada que avisar
+            usuario = datos.usuario
+            try await modelo.entrar(usuario: datos.usuario, password: datos.password)
+        } catch {
+            self.error = error.localizedDescription
+            // Por ejemplo, si cambió la contraseña: que pueda escribir la nueva.
+            if error is ErrorAPI { aMano = true }
         }
     }
 }
@@ -155,29 +198,28 @@ private struct CampoEntrada: ViewModifier {
     }
 }
 
-// MARK: - Candado
+// MARK: - Entrar con Face ID
 
-/// Pide Face ID (o Touch ID, o el código del iPhone) al abrir la app. Es solo de este iPhone:
-/// no cambia la sesión ni el servidor. Viene apagado y se activa en Ajustes.
+/// Guarda el usuario y la contraseña en el llavero de este iPhone, detrás de Face ID (o Touch ID),
+/// para volver a entrar cuando se cierra la sesión. No se pide al abrir la app: con la sesión iniciada se entra directo.
+/// iOS solo los entrega si reconoce la cara, no salen a iCloud ni a los respaldos, y si cambian las caras registradas se pierden.
 @Observable @MainActor
-final class Candado {
-    static let compartido = Candado()
+final class AccesoRapido {
+    static let compartido = AccesoRapido()
 
-    /// Tiempo fuera de la app que se perdona sin volver a pedirlo.
-    private static let gracia: TimeInterval = 60
+    private struct Datos: Codable { let usuario, password: String }
 
-    private(set) var activado = UserDefaults.standard.bool(forKey: "candado")
-    /// Al abrir la app, tapa el contenido hasta que exista la ventana del candado.
-    var tapar: Bool { corresponde && !preparado }
+    private static let bandera = "accesoRapido"
 
-    private var preparado = false
-    @ObservationIgnored private var ventana: UIWindow?
-    @ObservationIgnored private var salida: Date?
-    @ObservationIgnored private var pidiendo = false
-    /// Cancelar Face ID también cuenta como "volver a la app". Sin esto, se pediría de nuevo sin parar.
-    @ObservationIgnored private var vieneDeFondo = true
+    private(set) var guardado = UserDefaults.standard.bool(forKey: AccesoRapido.bandera)
 
     private init() {}
+
+    // MARK: Qué tiene este iPhone
+
+    static var disponible: Bool {
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+    }
 
     private static let biometria: LABiometryType = {
         let c = LAContext()
@@ -185,104 +227,56 @@ final class Candado {
         return c.biometryType
     }()
 
-    static var nombre: String {
-        switch biometria {
-        case .faceID: "Face ID"
-        case .touchID: "Touch ID"
-        default: "el código"
-        }
+    static var nombre: String { biometria == .touchID ? "Touch ID" : "Face ID" }
+    static var icono: String { biometria == .touchID ? "touchid" : "faceid" }
+
+    // MARK: Llavero
+
+    private static func base() -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: "cl.nycko.michi.acceso",
+         kSecAttrAccount as String: "entrada"]
     }
 
-    static var icono: String {
-        switch biometria {
-        case .faceID: "faceid"
-        case .touchID: "touchid"
-        default: "lock.fill"
-        }
+    func guardar(usuario: String, password: String) {
+        borrar()
+        guard let control = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, nil),
+              let datos = try? JSONEncoder().encode(Datos(usuario: usuario, password: password)) else { return }
+        var q = Self.base()
+        q[kSecValueData as String] = datos
+        q[kSecAttrAccessControl as String] = control
+        marcar(SecItemAdd(q as CFDictionary, nil) == errSecSuccess)
     }
 
-    private var corresponde: Bool { activado && Llavero.token != nil }
-
-    // MARK: Momentos de la app
-
-    func alAbrir() {
-        // Sin sesión o sin candado no hay nada que tapar (tampoco después de entrar con usuario).
-        guard tapar else { preparado = true; return }
-        mostrar()
-        if UIApplication.shared.applicationState == .active { alVolver() }
+    func borrar() {
+        SecItemDelete(Self.base() as CFDictionary)
+        marcar(false)
     }
 
-    /// Se bloquea al salir, así el contenido tampoco se ve en el selector de apps.
-    func alFondo() {
-        vieneDeFondo = true
-        guard corresponde, ventana == nil else { return }
-        salida = .now
-        mostrar()
-    }
-
-    func alVolver() {
-        if tapar { mostrar() }
-        guard ventana != nil, vieneDeFondo else { return }
-        vieneDeFondo = false
-        if let salida, Date.now.timeIntervalSince(salida) < Self.gracia {
-            ocultar()
-        } else {
-            Task { await pedir() }
-        }
-    }
-
-    // MARK: Acciones
-
-    func pedir() async {
-        guard ventana != nil else { return }
-        if await comprobar("Abrir Michi") { ocultar() }
-    }
-
-    /// Prenderlo o apagarlo también pide comprobar quién es.
-    func cambiar(_ nuevo: Bool) async {
-        guard nuevo != activado, await comprobar(nuevo ? "Activar el bloqueo de Michi" : "Quitar el bloqueo de Michi") else { return }
-        preparado = true
-        activado = nuevo
-        UserDefaults.standard.set(nuevo, forKey: "candado")
-    }
-
-    private func comprobar(_ motivo: String) async -> Bool {
-        guard !pidiendo else { return false }
-        pidiendo = true
-        defer { pidiendo = false }
+    /// Pide la cara y entrega los datos. nil = canceló o no la reconoció.
+    func leer() async throws -> (usuario: String, password: String)? {
         let c = LAContext()
-        // Un iPhone sin código no tiene cómo comprobar nada.
-        guard c.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return true }
-        return (try? await c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: motivo)) ?? false
+        c.localizedFallbackTitle = ""   // sin "Ingresar contraseña": para eso está el botón de la pantalla
+        guard (try? await c.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Entrar a Michi")) == true else { return nil }
+        var q = Self.base()
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        q[kSecUseAuthenticationContext as String] = c   // ya reconoció la cara: no la pide otra vez
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data,
+              let datos = try? JSONDecoder().decode(Datos.self, from: data) else {
+            borrar()
+            throw ErrorAPI.servidor("\(Self.nombre) cambió en este iPhone. Entra con tu contraseña para activarlo de nuevo.")
+        }
+        return (datos.usuario, datos.password)
     }
 
-    // MARK: Ventana
-
-    /// Va en una ventana propia porque una capa normal quedaría debajo de las hojas abiertas.
-    private func mostrar() {
-        guard ventana == nil,
-              let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
-        escena.windows.forEach { $0.endEditing(true) }
-        let v = UIWindow(windowScene: escena)
-        v.windowLevel = .alert + 1
-        v.rootViewController = UIHostingController(rootView: PantallaCandado())
-        v.isHidden = false
-        ventana = v
-        preparado = true
-    }
-
-    private func ocultar() {
-        guard let v = ventana else { return }
-        ventana = nil
-        salida = nil
-        UIView.animate(withDuration: 0.25) { v.alpha = 0 } completion: { _ in v.isHidden = true }
+    private func marcar(_ valor: Bool) {
+        guardado = valor
+        UserDefaults.standard.set(valor, forKey: Self.bandera)
     }
 }
 
 #Preview("Entrada") {
     LoginView().environment(Modelo.demo())
-}
-
-#Preview("Candado") {
-    PantallaCandado()
 }

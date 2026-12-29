@@ -28,7 +28,7 @@ struct RaizView: View {
 
     var body: some View {
         TabView(selection: $pestana) {
-            HoyView(abrirCuenta: { abrir(.ajustes) }, abrirJuegos: { abrir(.juegos) })
+            HoyView(abrirCuenta: { abrir(.ajustes) }, abrirJuegos: { abrir(.juegos) }, abrirSalud: { abrir(.salud) })
                 .background(InterceptorMas(alTocar: abrirHoja))
                 .tabItem { Label("Hoy", systemImage: "house") }
                 .tag(Pestana.hoy)

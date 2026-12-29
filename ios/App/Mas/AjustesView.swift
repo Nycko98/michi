@@ -74,7 +74,7 @@ struct AjustesView: View {
 
             seccionApariencia
 
-            Section("Familia y cuenta") {
+            Section {
                 if let bebe = modelo.bebe {
                     ForEach(bebe.miembros, id: \.id) { m in
                         HStack {
@@ -89,14 +89,25 @@ struct AjustesView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                Toggle(isOn: Binding(get: { Candado.compartido.activado },
-                                     set: { nuevo in Task { await Candado.compartido.cambiar(nuevo) } })) {
-                    Label("Pedir \(Candado.nombre) al abrir", systemImage: Candado.icono)
-                        .foregroundStyle(Color.michiTexto)
+                if AccesoRapido.compartido.guardado {
+                    // Aquí solo se puede apagar: para activarlo hace falta la contraseña, así que se hace al entrar.
+                    Toggle(isOn: Binding(get: { AccesoRapido.compartido.guardado },
+                                         set: { if !$0 { AccesoRapido.compartido.borrar() } })) {
+                        Label("Iniciar sesión con \(AccesoRapido.nombre)", systemImage: AccesoRapido.icono)
+                            .foregroundStyle(Color.michiTexto)
+                    }
+                    .tint(.michiPrimario)
                 }
-                .tint(.michiPrimario)
                 Button("Cerrar sesión", role: .destructive) { confirmarSalida = true }
                 Text("Michi \(version)").font(.footnote).foregroundStyle(Color.michiTenue)
+            } header: {
+                Text("Familia y cuenta")
+            } footer: {
+                if AccesoRapido.compartido.guardado {
+                    Text("\(AccesoRapido.nombre) se usa solo si cierras la sesión, no cada vez que abres Michi.")
+                } else if AccesoRapido.disponible {
+                    Text("Para iniciar sesión con \(AccesoRapido.nombre), actívalo la próxima vez que entres con tu contraseña.")
+                }
             }
             .listRowBackground(Rectangle().fill(.ultraThinMaterial))
         }
@@ -118,7 +129,7 @@ struct AjustesView: View {
         .confirmationDialog("¿Cerrar sesión en este iPhone?", isPresented: $confirmarSalida, titleVisibility: .visible) {
             Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
         } message: {
-            Text("Los datos quedan guardados. Para volver, entras con tu usuario y contraseña.")
+            Text("Los datos quedan guardados. Para volver, entras con \(AccesoRapido.compartido.guardado ? AccesoRapido.nombre : "tu usuario y contraseña").")
         }
     }
 

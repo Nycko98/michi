@@ -7,6 +7,7 @@ struct HoyView: View {
     @State private var suplementoAbierto: Suplemento?
     var abrirCuenta: () -> Void = {}
     var abrirJuegos: () -> Void = {}
+    var abrirSalud: () -> Void = {}
     
     var body: some View {
         ZStack {
@@ -24,13 +25,17 @@ struct HoyView: View {
                         tarjetaSuplemento
                         tarjetaJuegos
                     }
+                    // Va debajo de los botones: así, cuando llega del servidor, no los corre justo al tocarlos.
+                    if let p = proximo { tarjetaProximo(p) }
                     adelantoDia
                 }
+                .animation(.spring(duration: 0.3, bounce: 0), value: proximo?.id)
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
             .refreshable {
                 await modelo.recargar()
+                if let id = modelo.bebe?.id { await modelo.salud.cargar(id) }
             }
         }
         // Cada vez que se vuelve a Hoy: los juegos no vienen en la actualización de cada 15 s.
@@ -93,6 +98,41 @@ struct HoyView: View {
         .fondoVidrio(en: Capsule())
     }
     
+    private var proximo: ModeloSalud.Pendiente? {
+        modelo.salud.proximo(hoy: modelo.hoyClave, zona: zona, ahora: modelo.ahora)
+    }
+
+    /// El control, examen o vacuna que viene. Lleva a Salud.
+    private func tarjetaProximo(_ p: ModeloSalud.Pendiente) -> some View {
+        let dias = Dia.diasEntre(modelo.hoyClave, p.dia)
+        let cuando = Dia.enDias(dias)
+        let titulo: String = dias < 0 ? "Pendiente desde \(cuando)" : cuando.prefix(1).uppercased() + String(cuando.dropFirst())
+        return Button(action: abrirSalud) {
+            TarjetaVidrio {
+                HStack(spacing: 14) {
+                    HojitaCalendario(dia: p.dia)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(dias <= 1 ? Color.michiPrimario : Color.michiTenue)
+                        Text(p.titulo).font(.headline).foregroundStyle(Color.michiTexto)
+                        Text(p.detalle)
+                            .font(.subheadline)
+                            .foregroundStyle(Color.michiTenue)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Color.michiTenue)
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .contentShape(.rect(cornerRadius: 24))
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(EstiloPresion())
+        .accessibilityHint("Abre Salud")
+    }
+
     /// "El día de Michi": lo último del día, con tomas, pañales y sueños juntos (más adelante, juegos).
     private var adelantoDia: some View {
         let eventos = eventosDeHoy

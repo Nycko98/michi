@@ -1,7 +1,7 @@
 import Foundation
 
 /// Estado de Salud. Vive dentro de `Modelo` para que los datos sigan ahí al salir y volver a la pantalla.
-/// Se carga al abrirla (no cada 15 s, porque cambia muy de vez en cuando) y después de cada cambio.
+/// Se carga al abrirla, después de cada cambio y cada 5 minutos para "Lo próximo" de Hoy (no cada 15 s: cambia muy de vez en cuando).
 @Observable @MainActor
 final class ModeloSalud {
     private(set) var mediciones: [Medicion] = []     // de la más antigua a la más nueva
@@ -16,7 +16,18 @@ final class ModeloSalud {
 
     init(repo: any RepositorioMichi) { self.repo = repo }
 
+    @ObservationIgnored private var ultimoIntento: Date?
+    /// Cambia al cerrar sesión: lo que venía en camino para la sesión anterior se descarta.
+    @ObservationIgnored private var vuelta = 0
+
+    func cargarSiHaceFalta(_ bebeId: String) async {
+        if let ultimoIntento, Date.now.timeIntervalSince(ultimoIntento) < 5 * 60 { return }
+        await cargar(bebeId)
+    }
+
     func cargar(_ bebeId: String) async {
+        ultimoIntento = .now
+        let alPartir = vuelta
         do {
             async let m = repo.mediciones(bebeId: bebeId)
             async let v = repo.vacunas(bebeId: bebeId)
@@ -24,6 +35,7 @@ final class ModeloSalud {
             async let e = repo.examenes(bebeId: bebeId)
             async let c = repo.citas(bebeId: bebeId)
             let (med, vac, ext, exa, cit) = try await (m, v, x, e, c)
+            guard vuelta == alPartir else { return }
             mediciones = med.sorted { $0.fecha < $1.fecha }
             etapas = EtapaVacunas.agrupar(vac)
             extras = ext
@@ -40,6 +52,7 @@ final class ModeloSalud {
     }
 
     func vaciar() {
+        vuelta += 1; ultimoIntento = nil
         mediciones = []; etapas = []; extras = []; examenes = []; citas = []; cargado = false; error = nil
     }
 
@@ -94,6 +107,18 @@ final class ModeloSalud {
         }
         let todos = deCitas + [delCalendario].compactMap { $0 } + deExtras + deExamenes
         return todos.sorted { ($0.dia, $0.hora) < ($1.dia, $1.hora) }
+    }
+
+    /// Lo que se muestra en Hoy: lo primero que viene. Las vacunas del calendario siempre tienen una siguiente,
+    /// así que recién aparecen 2 semanas antes. Si no viene nada, lo que quedó sin marcar en la última semana.
+    func proximo(hoy: String, zona: TimeZone, ahora: Date) -> Pendiente? {
+        let todos = pendientes(zona: zona, ahora: ahora)
+        let queViene = todos.first { p in
+            let dias = Dia.diasEntre(hoy, p.dia)
+            if case .etapa = p.origen { return (0...14).contains(dias) }
+            return dias >= 0
+        }
+        return queViene ?? todos.last { (-7 ..< 0).contains(Dia.diasEntre(hoy, $0.dia)) }
     }
 }
 

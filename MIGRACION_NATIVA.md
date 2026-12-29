@@ -128,7 +128,7 @@ Generado con **XcodeGen** (`ios/project.yml`). El `.xcodeproj` no se versiona: s
     - Solo asigna lo que cambió (`poner`), para no redibujar. Los textos "hace X" usan `modelo.ahora`, que avanza cada minuto; no usar `.now` en las vistas.
     - Todo guardado llama a `empezarCambio()` y `terminarCambio()`: así una respuesta vieja del sondeo no pisa lo recién anotado.
   - `RaizView.swift`: las 5 pestañas. **Más levanta una hoja** (`HojaMas`) y lo elegido se abre en esa pestaña. `InterceptorMas` toma una foto de la pantalla para dejarla detrás de la hoja.
-  - `LoginView.swift`: entrada, y `Candado` (Face ID opcional, solo local, en su propia ventana para tapar también las hojas).
+  - `LoginView.swift`: entrada, y `AccesoRapido`: usuario y contraseña en el llavero, detrás de Face ID, para volver a entrar si se cerró la sesión. **No se pide Face ID al abrir la app** (decisión de Nico, 29 dic): con la sesión iniciada se entra directo.
   - `Tema.swift`: `Apariencia` con los 6 temas y el modo claro u oscuro, por dispositivo.
   - `Hoy/`, `TomasView.swift` y `Tomas/`, `Panales/`, `Sueno/`, `Suplementos/`.
   - `Mas/`: `Salud/`, `Recuerdos/`, `Resumen/`, `Juegos/`, `Bolso/` y `AjustesView`. Cada sección tiene su propio modelo, que se carga al abrirla y no en el sondeo general.

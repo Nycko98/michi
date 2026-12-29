@@ -207,23 +207,7 @@ private struct TarjetaProximo: View {
         let dias = Dia.diasEntre(hoy, pendiente.dia)
 
         HStack(spacing: 15) {
-            VStack(spacing: 0) {
-                Text(mes)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.vertical, 3)
-                    .frame(maxWidth: .infinity)
-                    .background(Color(hex: 0x3A2030))
-                Text("\(Int(pendiente.dia.suffix(2)) ?? 0)")
-                    .font(.system(size: 30, weight: .black, design: .rounded))
-                    .foregroundStyle(Color(hex: 0x3A2030))
-                    .padding(.vertical, 5)
-            }
-            .frame(width: 70)
-            .background(.white)
-            .clipShape(.rect(cornerRadius: 18))
+            HojitaCalendario(dia: pendiente.dia)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(dias < 0 ? "Pendiente desde \(Dia.enDias(dias))" : "Lo próximo, \(Dia.enDias(dias))")
@@ -241,9 +225,30 @@ private struct TarjetaProximo: View {
         .contentShape(.rect(cornerRadius: 28))
         .accessibilityElement(children: .combine)
     }
+}
 
-    private var mes: String {
-        CacheFechas.compartida.formato("MMMM", zona: Dia.zonaUTC).string(from: Dia.fecha(pendiente.dia))
+/// El día y el mes, como una hoja de calendario. También la usa Hoy.
+struct HojitaCalendario: View {
+    let dia: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(CacheFechas.compartida.formato("MMMM", zona: Dia.zonaUTC).string(from: Dia.fecha(dia)))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.vertical, 3)
+                .frame(maxWidth: .infinity)
+                .background(Color(hex: 0x3A2030))
+            Text("\(Int(dia.suffix(2)) ?? 0)")
+                .font(.system(size: 30, weight: .black, design: .rounded))
+                .foregroundStyle(Color(hex: 0x3A2030))
+                .padding(.vertical, 5)
+        }
+        .frame(width: 70)
+        .background(.white)
+        .clipShape(.rect(cornerRadius: 18))
     }
 }
 
