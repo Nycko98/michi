@@ -102,7 +102,7 @@ struct TomasView: View {
             .sensoryFeedback(.selection, trigger: vista)
             .sensoryFeedback(.success, trigger: repetidas)
             .sheet(item: $editando) { e in
-                EditorToma(toma: e.toma).presentationDetents([.height(620), .large])
+                EditorToma(toma: e.toma)
             }
         }
     }

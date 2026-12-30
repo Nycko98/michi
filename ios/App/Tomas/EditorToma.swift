@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Alto del contenido de la hoja, para que el detente se ajuste (mamadera y calculadora miden distinto).
+private struct AltoToma: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct EditorToma: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.dismiss) private var cerrar
@@ -12,6 +18,7 @@ struct EditorToma: View {
     @State private var guardando = false
     @State private var conTeclado = false
     @State private var error: String?
+    @State private var alto: CGFloat = 540
     
     init(toma: Toma?) {
         self.toma = toma
@@ -50,30 +57,35 @@ struct EditorToma: View {
                     if let error {
                         Text(error).font(.footnote).foregroundStyle(.red)
                     }
-                    
+                }
+                .padding()
+                .background { GeometryReader { geo in Color.clear.preference(key: AltoToma.self, value: geo.size.height) } }
+            }
+            .background(FondoMichi())
+            .navigationTitle(editando ? "Editar toma": "Nueva toma")
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 6) {
                     Button { Task { await guardar() } } label: {
                         Text(editando ? "Guardar cambios" : ml == 0 ? "Anotar toma" : "Anotar \(ml) ml")
                             .font(.title3.weight(.black))
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.roundedRectangle(radius: 18))
-                    .tint(.michiPrimario)
+                    .botonPrincipal()
                     .disabled(ml == 0 || guardando)
-                    
+
                     if let toma {
                         Button("Borrar toma", role: .destructive) {
                             Task { await borrar(toma) }
                         }
                         .font(.headline)
-                        .padding(.top, 4)
+                        .padding(.vertical, 2)
                     }
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.top, 6)
+                .background(FondoMichi().ignoresSafeArea(edges: .bottom))
             }
-            .background(FondoMichi())
-            .navigationTitle(editando ? "Editar toma": "Nueva toma")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") {
@@ -87,6 +99,9 @@ struct EditorToma: View {
                 }
             }
         }
+        .presentationDetents([.height(alto), .large])
+        .presentationDragIndicator(.visible)
+        .onPreferenceChange(AltoToma.self) { alto = min(max($0 + 160, 380), 800) }
     }
     
     // MARK: Acciones

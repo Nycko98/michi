@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Alto del contenido, para que la hoja se ajuste y no deje espacio vacío abajo.
+private struct AltoSueno: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// Anotar un sueño que ya pasó (se olvidaron de tocar el botón) o editar uno terminado.
 struct EditorSueno: View {
     @Environment(Modelo.self) private var modelo
@@ -11,6 +17,7 @@ struct EditorSueno: View {
     @State private var fin: Date
     @State private var guardando = false
     @State private var error: String?
+    @State private var alto: CGFloat = 420
 
     init(sueno: Sueno?) {
         self.sueno = sueno
@@ -25,55 +32,76 @@ struct EditorSueno: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    DatePicker("Se durmió", selection: $inicio, in: ...modelo.ahora)
-                    DatePicker("Despertó", selection: $fin, in: ...modelo.ahora)
-                }
-                .environment(\.timeZone, zona)
-
-                Section {
-                    VStack(spacing: 2) {
-                        Text("Durmió").font(.subheadline.weight(.semibold)).foregroundStyle(Color.michiTenue)
-                        Text(minutos > 0 ? Dia.duracion(minutos: minutos) : "–")
-                            .font(.system(size: 34, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
+            ScrollView {
+                VStack(spacing: 14) {
+                    TarjetaVidrio {
+                        VStack(spacing: 10) {
+                            DatePicker("Se durmió", selection: $inicio, in: ...modelo.ahora)
+                            Divider()
+                            DatePicker("Despertó", selection: $fin, in: ...modelo.ahora)
+                        }
+                        .environment(\.timeZone, zona)
                     }
-                    .frame(maxWidth: .infinity)
-                    .animation(.spring(duration: 0.25, bounce: 0), value: minutos)
-                } footer: {
+
+                    TarjetaVidrio {
+                        VStack(spacing: 2) {
+                            Text("Durmió").font(.subheadline.weight(.semibold)).foregroundStyle(Color.michiTenue)
+                            Text(minutos > 0 ? Dia.duracion(minutos: minutos) : "–")
+                                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .animation(.spring(duration: 0.25, bounce: 0), value: minutos)
+                    }
+
                     if minutos <= 0 {
                         Text("La hora en que despertó debe ser después de la que se durmió.")
+                            .font(.footnote).foregroundStyle(Color.michiTenue)
                     } else if minutos > 18 * 60 {
                         Text("Un sueño no puede durar más de 18 horas.")
+                            .font(.footnote).foregroundStyle(Color.michiTenue)
+                    }
+
+                    if let error {
+                        Text(error).font(.footnote).foregroundStyle(.red)
                     }
                 }
-
-                if let error {
-                    Section { Text(error).font(.footnote).foregroundStyle(.red) }
-                }
-
-                if let sueno {
-                    Section {
-                        Button("Borrar sueño", role: .destructive) { Task { await borrar(sueno) } }
-                    }
-                }
+                .padding()
+                .background { GeometryReader { geo in Color.clear.preference(key: AltoSueno.self, value: geo.size.height) } }
             }
-            .scrollContentBackground(.hidden)
             .background(FondoMichi())
             .navigationTitle(sueno == nil ? "Anotar sueño" : "Editar sueño")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 6) {
+                    Button { Task { await guardar() } } label: {
+                        Text("Guardar")
+                            .font(.title3.weight(.black))
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                    }
+                    .botonPrincipal()
+                    .disabled(!valido || guardando)
+
+                    if let sueno {
+                        Button("Borrar sueño", role: .destructive) { Task { await borrar(sueno) } }
+                            .font(.headline)
+                            .padding(.vertical, 2)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.top, 6)
+                .background(FondoMichi().ignoresSafeArea(edges: .bottom))
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { cerrar() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { Task { await guardar() } }
-                        .disabled(!valido || guardando)
-                }
             }
         }
+        .presentationDetents([.height(alto), .large])
+        .presentationDragIndicator(.visible)
+        .onPreferenceChange(AltoSueno.self) { alto = min(max($0 + 160, 380), 800) }
     }
 
     // MARK: Acciones

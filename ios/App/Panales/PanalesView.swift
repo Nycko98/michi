@@ -84,13 +84,13 @@ struct PanalesView: View {
             .animation(reducirMovimiento ? .easeInOut(duration: 0.2) : .spring(duration: 0.3, bounce: 0), value: diaElegido)
             .sensoryFeedback(.selection, trigger: diaElegido)
             .sheet(item: $editando) { panal in
-                EditorPanal(panal: panal).presentationDetents([.large])
+                EditorPanal(panal: panal)
             }
             .sheet(item: $detallando) { panal in
-                EditorPanal(panal: panal, recienAnotado: true).presentationDetents([.height(600), .large])
+                EditorPanal(panal: panal, recienAnotado: true)
             }
             .sheet(item: $nuevo, onDismiss: { horaManual = nil }) { tipo in
-                EditorPanal(panal: nil, tipo: tipo, hora: horaManual ?? .now).presentationDetents([.large])
+                EditorPanal(panal: nil, tipo: tipo, hora: horaManual ?? .now)
             }
         }
     }

@@ -22,14 +22,21 @@ struct HojaSuplemento: View {
                     if let error {
                         Text(error).font(.footnote).foregroundStyle(.red)
                     }
-                    Spacer(minLength: 0)
-                    boton(s)
                 }
+                Spacer(minLength: 0)
             }
             .padding()
             .background(FondoMichi())
             .navigationTitle("Suplemento")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                if let s = suplemento {
+                    boton(s)
+                        .padding(.horizontal)
+                        .padding(.top, 6)
+                        .background(FondoMichi().ignoresSafeArea(edges: .bottom))
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cerrar") { cerrar() }
@@ -89,9 +96,7 @@ struct HojaSuplemento: View {
                     .font(.title3.weight(.black))
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .tint(.michiPrimario)
+            .botonPrincipal()
             .disabled(ocupado)
         }
     }

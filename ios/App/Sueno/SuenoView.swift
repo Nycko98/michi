@@ -77,10 +77,10 @@ struct SuenoView: View {
             .listSectionSpacing(.compact)
             .margenesComoHoy()
             .sheet(item: $editando) { s in
-                EditorSueno(sueno: s).presentationDetents([.medium, .large])
+                EditorSueno(sueno: s)
             }
             .sheet(isPresented: $anotando) {
-                EditorSueno(sueno: nil).presentationDetents([.medium, .large])
+                EditorSueno(sueno: nil)
             }
             .sensoryFeedback(.success, trigger: exito)
         }

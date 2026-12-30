@@ -35,11 +35,20 @@ struct HojaEditor<Campos: View>: View {
             .background(FondoMichi())
             .navigationTitle(titulo)
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                Button { hacer(guardar) } label: {
+                    Text("Guardar")
+                        .font(.title3.weight(.black))
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                }
+                .botonPrincipal()
+                .disabled(!valido || ocupado)
+                .padding(.horizontal)
+                .padding(.top, 6)
+                .background(FondoMichi().ignoresSafeArea(edges: .bottom))
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Guardar") { hacer(guardar) }.disabled(!valido || ocupado)
-                }
             }
             .confirmationDialog("¿Borrar este registro?", isPresented: $confirmarBorrar, titleVisibility: .visible) {
                 Button("Borrar", role: .destructive) { if let borrar { hacer(borrar) } }

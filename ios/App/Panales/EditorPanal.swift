@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Alto del contenido de la hoja, para que el detente se ajuste (pipí y caca miden distinto).
+private struct AltoPanal: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct EditorPanal: View {
     @Environment(Modelo.self) private var modelo
     @Environment(\.dismiss) private var cerrar
@@ -15,6 +21,7 @@ struct EditorPanal: View {
     @State private var mucosidad: Bool
     @State private var hora: Date
     @State private var guardando = false
+    @State private var alto: CGFloat = 560
     
     /// `hora`: la hora elegida en Pañales antes de tocar Caca o Ambos (por defecto, ahora).
     init(panal: Panal?, tipo: TipoPanal = .caca, hora: Date = .now, recienAnotado: Bool = false) {
@@ -92,29 +99,35 @@ struct EditorPanal: View {
                         .font(.headline)
                     }
                     
+                }
+                .padding()
+                .animation(.spring(duration: 0.3, bounce: 0), value: conCaca)
+                .animation(.spring(duration: 0.3, bounce: 0), value: alerta)
+                .background { GeometryReader { geo in Color.clear.preference(key: AltoPanal.self, value: geo.size.height) } }
+            }
+            .background(FondoMichi())
+            .navigationTitle(titulo)
+            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 6) {
                     Button { Task { await guardar() } } label: {
                         Text(recienAnotado ? "Listo" : editando ? "Guardar cambios" : "Anotar pañal")
                             .font(.title3.weight(.black))
                             .frame(maxWidth: .infinity, minHeight: 52)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.roundedRectangle(radius: 18))
-                    .tint(.michiPrimario)
+                    .botonPrincipal()
                     .disabled(guardando)
-                    
+
                     if let panal, !recienAnotado {
                         Button("Borrar pañal", role: .destructive) { Task { await borrar(panal) } }
                             .font(.headline)
-                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 2)
                     }
                 }
-                .padding()
-                .animation(.spring(duration: 0.3, bounce: 0), value: conCaca)
-                .animation(.spring(duration: 0.3, bounce: 0), value: alerta)
+                .padding(.horizontal)
+                .padding(.top, 6)
+                .background(FondoMichi().ignoresSafeArea(edges: .bottom))
             }
-            .background(FondoMichi())
-            .navigationTitle(titulo)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Recién anotado no hay nada que cancelar: basta con "Listo" o bajar la hoja.
                 if !recienAnotado {
@@ -122,6 +135,9 @@ struct EditorPanal: View {
                 }
             }
         }
+        .presentationDetents([.height(alto), .large])
+        .presentationDragIndicator(.visible)
+        .onPreferenceChange(AltoPanal.self) { alto = min(max($0 + 160, 400), 820) }
     }
     
     private func seccion<Contenido: View>(_ titulo: String, @ViewBuilder contenido: () -> Contenido) -> some View {

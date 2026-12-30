@@ -43,7 +43,7 @@ struct HoyView: View {
             if let id = modelo.bebe?.id { await modelo.juegos.cargar(id) }
         }
         .sheet(isPresented: $anotando) {
-            EditorToma(toma: nil).presentationDetents([.height(620), .large])
+            EditorToma(toma: nil)
         }
         .sheet(item: $suplementoAbierto) { s in
             HojaSuplemento(suplementoId: s.id).presentationDetents([.medium])

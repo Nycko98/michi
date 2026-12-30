@@ -63,8 +63,12 @@ struct RaizView: View {
             HojaMas(elegir: abrir)
         }
         .onChange(of: hojaMas) { _, abierta in
-            // Se cerró sin elegir nada: vuelve a la pestaña de antes.
-            if !abierta, foto != nil, pestana == .mas { pestana = anterior }
+            // Se cerró sin elegir: vuelve de inmediato a la pestaña anterior, sin animación, para que el indicador no se demore.
+            if !abierta, foto != nil, pestana == .mas {
+                var sinAnim = Transaction()
+                sinAnim.disablesAnimations = true
+                withTransaction(sinAnim) { pestana = anterior; foto = nil }
+            }
         }
         .overlay(alignment: .top) {
             AvisoArriba()

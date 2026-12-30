@@ -126,6 +126,16 @@ func elastico(_ exceso: CGFloat, dimension: CGFloat, constante: CGFloat = 0.55) 
 }
 
 extension View {
+    /// Acción principal de una hoja (Anotar/Guardar): Liquid Glass teñido en iOS 26, prominente sólido en iOS 17–18.
+    @ViewBuilder
+    func botonPrincipal() -> some View {
+        if #available(iOS 26, *) {
+            buttonStyle(.glassProminent).tint(.michiPrimario)
+        } else {
+            buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 18)).tint(.michiPrimario)
+        }
+    }
+
     /// Fondo sólido con borde finito, para las tarjetas y filas de contenido.
     func fondoSolido<S: InsettableShape>(en forma: S) -> some View {
         background(Color.michiTarjeta, in: forma)
