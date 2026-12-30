@@ -39,10 +39,17 @@ enum SeccionMas: String, CaseIterable, Identifiable {
     }
 }
 
+/// Alto del contenido, para ajustar la hoja al menú (6 filas) y no dejar espacio vacío.
+private struct AltoMas: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// La hoja que se levanta al tocar Más.
 struct HojaMas: View {
     @Environment(Modelo.self) private var modelo
     let elegir: (SeccionMas) -> Void
+    @State private var alto: CGFloat = 480
 
     var body: some View {
         ScrollView {
@@ -64,13 +71,15 @@ struct HojaMas: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .padding(.bottom, 16)
+            .padding(.top, 24)
+            .padding(.bottom, 8)
+            .background { GeometryReader { geo in Color.clear.preference(key: AltoMas.self, value: geo.size.height) } }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(520), .large])
+        .presentationDetents([.height(alto), .large])
         .presentationDragIndicator(.visible)
         .presentationBackground { FondoMichi() }
+        .onPreferenceChange(AltoMas.self) { alto = min(max($0 + 16, 280), 760) }
     }
 }
 

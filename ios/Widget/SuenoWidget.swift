@@ -53,71 +53,97 @@ private struct VistaSueno: View {
     var body: some View {
         if let nombre = entrada.nombre {
             if let inicio = entrada.estado.inicio {
-                Button(intent: DespertoIntent()) { contenido(nombre, inicio) }.buttonStyle(.plain)
+                // Ya duerme: solo muestra el tiempo. El widget solo sirve para INICIAR el sueño; el despertar se anota en la app.
+                durmiendo(nombre, inicio)
             } else {
-                Button(intent: SeDurmioIntent()) { contenido(nombre, nil) }.buttonStyle(.plain)
+                Button(intent: SeDurmioWidgetIntent()) { iniciar(nombre) }.buttonStyle(.plain)
             }
         } else {
             Text("Abre Michi para entrar").font(.footnote).multilineTextAlignment(.center)
         }
     }
 
-    /// Todo el widget es el botón: en la pantalla bloqueada es chico y de noche se toca medio dormido.
+    /// Despierta: el botón para anotar que se durmió. Todo el widget es el botón.
     @ViewBuilder
-    private func contenido(_ nombre: String, _ inicio: Date?) -> some View {
+    private func iniciar(_ nombre: String) -> some View {
         switch familia {
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 1) {
-                    Image(systemName: inicio == nil ? "moon.fill" : "sun.max.fill").font(.title3)
-                    Text(inicio == nil ? "Dormir" : "Despertó").font(.system(size: 10, weight: .bold)).minimumScaleFactor(0.7)
+                    Image(systemName: "moon.fill").font(.title3)
+                    Text("Dormir").font(.system(size: 10, weight: .bold)).minimumScaleFactor(0.7)
                 }
                 .padding(4)
             }
             .contentShape(.circle)
-            .accessibilityLabel(inicio == nil ? "\(nombre) se durmió" : "\(nombre) despertó")
+            .accessibilityLabel("\(nombre) se durmió")
         case .accessoryRectangular:
-            HStack(spacing: 8) {
-                Image(systemName: inicio == nil ? "moon.fill" : "sun.max.fill").font(.title2)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(inicio == nil ? "Se durmió" : "Despertó").font(.headline)
-                    detalle(inicio).font(.caption)
-                }
-                Spacer(minLength: 0)
+            VStack(spacing: 2) {
+                Label("Se durmió", systemImage: "moon.fill").font(.headline)
+                Text("Toca para iniciar").font(.caption)
             }
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
             .contentShape(.rect)
         default:
-            VStack(alignment: .leading, spacing: 0) {
-                Label(inicio == nil ? "Despierta" : "Duerme", systemImage: inicio == nil ? "sun.max.fill" : "moon.stars.fill")
+            VStack(spacing: 6) {
+                Label("Iniciar sueño", systemImage: "moon.stars.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(ColorSueno.luna)
-                detalle(inicio)
-                    .font(.system(.title2, design: .rounded).weight(.heavy))
+                Text(nombre)
+                    .font(.system(.title3, design: .rounded).weight(.heavy))
                     .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .padding(.top, 2)
                 Spacer(minLength: 0)
-                Text(inicio == nil ? "Se durmió" : "Despertó")
+                Text("Se durmió")
                     .font(.headline)
                     .foregroundStyle(ColorSueno.noche)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .background(ColorSueno.luna, in: .capsule)
             }
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
             .contentShape(.rect)
         }
     }
 
-    /// Dormida: el reloj. Despierta: desde qué hora.
+    /// Ya duerme: solo información, sin acción.
     @ViewBuilder
-    private func detalle(_ inicio: Date?) -> some View {
-        if let inicio {
-            Reloj(inicio: inicio)
-        } else if let desperto = entrada.estado.desperto {
-            Text("desde las \(Dia.hora(desperto, zona: Config.zona))")
-        } else {
-            Text("Toca para anotar")
+    private func durmiendo(_ nombre: String, _ inicio: Date) -> some View {
+        switch familia {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 1) {
+                    Image(systemName: "moon.zzz.fill").font(.caption)
+                    Reloj(inicio: inicio).font(.system(size: 11, weight: .bold)).minimumScaleFactor(0.6)
+                }
+                .padding(3)
+            }
+            .accessibilityLabel("\(nombre) duerme")
+        case .accessoryRectangular:
+            VStack(spacing: 1) {
+                Label("\(nombre) duerme", systemImage: "moon.zzz.fill").font(.headline)
+                Reloj(inicio: inicio).font(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+        default:
+            VStack(spacing: 2) {
+                Label("Duerme", systemImage: "moon.stars.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ColorSueno.luna)
+                Reloj(inicio: inicio)
+                    .font(.system(.title, design: .rounded).weight(.heavy))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("desde las \(Dia.hora(inicio, zona: Config.zona))")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
         }
     }
 }

@@ -39,6 +39,13 @@ struct EditorToma: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    Picker("Cómo anotar", selection: $conTeclado) {
+                        Text("Mamadera").tag(false)
+                        Text("Calculadora").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+
                     if conTeclado {
                         TecladoMl(valor: $valor)
                     } else {
@@ -60,6 +67,7 @@ struct EditorToma: View {
                 }
                 .padding()
                 .background { GeometryReader { geo in Color.clear.preference(key: AltoToma.self, value: geo.size.height) } }
+                .animation(.easeInOut(duration: 0.2), value: conTeclado)
             }
             .background(FondoMichi())
             .navigationTitle(editando ? "Editar toma": "Nueva toma")
@@ -73,14 +81,6 @@ struct EditorToma: View {
                     }
                     .botonPrincipal()
                     .disabled(ml == 0 || guardando)
-
-                    if let toma {
-                        Button("Borrar toma", role: .destructive) {
-                            Task { await borrar(toma) }
-                        }
-                        .font(.headline)
-                        .padding(.vertical, 2)
-                    }
                 }
                 .padding(.horizontal)
                 .padding(.top, 6)
@@ -88,13 +88,14 @@ struct EditorToma: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        cerrar()
-                    }
+                    Button("Cancelar") { cerrar() }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button(conTeclado ? "Mamadera" : "Teclado") {
-                        withAnimation(.easeInOut(duration: 0.2)) { conTeclado.toggle() }
+                if let toma {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(role: .destructive) { Task { await borrar(toma) } } label: {
+                            Image(systemName: "trash")
+                        }
+                        .tint(.red)
                     }
                 }
             }

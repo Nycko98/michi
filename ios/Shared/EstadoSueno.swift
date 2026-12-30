@@ -50,19 +50,28 @@ struct EstadoSueno: Codable, Equatable {
 
     // MARK: Anotar desde fuera de la app
 
+    /// Solo anota (sin tocar el cronómetro): lo usa el widget, porque un widget normal no puede iniciar una
+    /// Live Activity y, si lo intenta, iOS abre la app en vez de ejecutar el botón.
+    static func registrarDurmio() async throws { try await registrar("iniciar") { $0.inicio != nil } }
+
+    /// Anota y además prende o apaga el cronómetro. Lo usan el botón del propio cronómetro y el control (iOS 18),
+    /// que sí pueden iniciar la Live Activity desde la pantalla bloqueada sin abrir la app.
     static func anotarDurmio() async throws {
-        try await anotar("iniciar") { $0.inicio != nil }
+        let e = try await registrar("iniciar") { $0.inicio != nil }
+        await CronometroSueno.sincronizar(inicio: e.inicio, nombre: Instantanea.leer()?.bebe.nombre ?? "")
     }
 
     static func anotarDesperto() async throws {
-        try await anotar("terminar") { $0.inicio == nil }
+        let e = try await registrar("terminar") { $0.inicio == nil }
+        await CronometroSueno.sincronizar(inicio: e.inicio, nombre: Instantanea.leer()?.bebe.nombre ?? "")
     }
 
+    /// Anota en el servidor y guarda el estado (eso recarga el widget y el control). No toca la Live Activity.
     /// Si falla porque el otro teléfono ya lo había anotado, no es un error: se muestra lo que quedó.
-    private static func anotar(_ accion: String, yaEstaba: (EstadoSueno) -> Bool) async throws {
+    @discardableResult
+    private static func registrar(_ accion: String, yaEstaba: (EstadoSueno) -> Bool) async throws -> EstadoSueno {
         guard Llavero.token != nil, let bebe = Instantanea.leer()?.bebe else {
             EstadoSueno().guardar()
-            await CronometroSueno.terminar()
             throw ErrorAPI.servidor("Primero entra a Michi en la app.")
         }
         let estado: EstadoSueno
@@ -74,26 +83,27 @@ struct EstadoSueno: Codable, Equatable {
             guard yaEstaba(estado) else { throw error }
         }
         estado.guardar()
-        await CronometroSueno.sincronizar(inicio: estado.inicio, nombre: bebe.nombre)
+        return estado
     }
 }
 
-// Son `LiveActivityIntent` para que iOS los ejecute en la app: es lo que permite prender el cronómetro sin abrirla.
+// Botones del WIDGET: AppIntent normal que SOLO anota, sin iniciar la Live Activity. Así corre en el proceso
+// del widget y no abre la app (un widget normal no puede iniciar una Live Activity; si lo intenta, iOS abre la app).
 
-/// "Se durmió", desde el widget de sueño.
-struct SeDurmioIntent: LiveActivityIntent {
+struct SeDurmioWidgetIntent: AppIntent {
     static var title: LocalizedStringResource = "Se durmió"
     static var description = IntentDescription("Anota que se durmió ahora.")
+    static var openAppWhenRun = false
 
     init() {}
 
     func perform() async throws -> some IntentResult {
-        try await EstadoSueno.anotarDurmio()
+        try await EstadoSueno.registrarDurmio()
         return .result()
     }
 }
 
-/// "Despertó", desde el cronómetro y el widget de sueño.
+/// "Despertó" desde el propio cronómetro (Live Activity): es `LiveActivityIntent` para poder apagar el cronómetro.
 struct DespertoIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Despertó"
     static var description = IntentDescription("Anota que despertó ahora.")

@@ -82,12 +82,6 @@ struct EditorSueno: View {
                     }
                     .botonPrincipal()
                     .disabled(!valido || guardando)
-
-                    if let sueno {
-                        Button("Borrar sueño", role: .destructive) { Task { await borrar(sueno) } }
-                            .font(.headline)
-                            .padding(.vertical, 2)
-                    }
                 }
                 .padding(.horizontal)
                 .padding(.top, 6)
@@ -96,6 +90,14 @@ struct EditorSueno: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { cerrar() }
+                }
+                if let sueno {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(role: .destructive) { Task { await borrar(sueno) } } label: {
+                            Image(systemName: "trash")
+                        }
+                        .tint(.red)
+                    }
                 }
             }
         }

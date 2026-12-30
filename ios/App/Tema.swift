@@ -136,6 +136,16 @@ extension View {
         }
     }
 
+    /// Acción destructiva secundaria (Borrar): vidrio claro teñido de rojo en iOS 26, bordeado rojo en iOS 17–18.
+    @ViewBuilder
+    func botonBorrar() -> some View {
+        if #available(iOS 26, *) {
+            buttonStyle(.glass).tint(.red)
+        } else {
+            buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 18)).tint(.red)
+        }
+    }
+
     /// Fondo sólido con borde finito, para las tarjetas y filas de contenido.
     func fondoSolido<S: InsettableShape>(en forma: S) -> some View {
         background(Color.michiTarjeta, in: forma)

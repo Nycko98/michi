@@ -117,12 +117,6 @@ struct EditorPanal: View {
                     }
                     .botonPrincipal()
                     .disabled(guardando)
-
-                    if let panal, !recienAnotado {
-                        Button("Borrar pañal", role: .destructive) { Task { await borrar(panal) } }
-                            .font(.headline)
-                            .padding(.vertical, 2)
-                    }
                 }
                 .padding(.horizontal)
                 .padding(.top, 6)
@@ -132,6 +126,14 @@ struct EditorPanal: View {
                 // Recién anotado no hay nada que cancelar: basta con "Listo" o bajar la hoja.
                 if !recienAnotado {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
+                }
+                if let panal, !recienAnotado {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(role: .destructive) { Task { await borrar(panal) } } label: {
+                            Image(systemName: "trash")
+                        }
+                        .tint(.red)
+                    }
                 }
             }
         }
