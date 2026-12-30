@@ -317,3 +317,15 @@ erDiagram
 | `lechitas_usuarios` | Cuentas (usuario, nombre, contraseña cifrada) |
 | `lechitas_vacunas` | Vacunas del calendario puestas (por código) |
 | `lechitas_vacunas_extra` | Vacunas complementarias |
+
+## Migrar a otro Postgres
+
+El esquema completo, tal como está en la base, queda en `lechitas/supabase/esquema_completo.sql`: tablas, claves, índices, RLS, las 97 funciones, el trigger, los permisos y el cron (comentado). No lleva datos ni secretos. Se probó restaurándolo en un Postgres 16 vacío: crea las 26 tablas y las 97 funciones sin errores.
+
+Pasos:
+1. En la base nueva, crear los roles `anon`, `authenticated` y `service_role` (o quitar sus grants del archivo) y correr `esquema_completo.sql`.
+2. Copiar los datos desde Supabase con `pg_dump --data-only --schema=public --schema=private` usando la cadena de conexión del proyecto. **Incluye `private.lechitas_config`**: ahí está lo que valida la clave del servidor; sin eso la API no puede entrar.
+3. Programar el aviso cada 5 minutos: con `pg_cron` y `pg_net` (bloque al final del archivo, poniendo el `CRON_SECRET`), o con el Cron de Vercel u otro programador que haga POST a `/api/cron/avisos`.
+4. Cambiar la conexión en las variables de Vercel. Las apps no cambian: le hablan a la API, no a la base.
+
+Si cambias el esquema en Supabase, vuelve a generar este archivo para que no quede atrás.
