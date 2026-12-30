@@ -69,7 +69,7 @@ struct TomasView: View {
                         }
                         .encabezadoLista()
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
 
                     Section("Historial") {
                         NavigationLink {
@@ -84,7 +84,7 @@ struct TomasView: View {
                         }
                     }
                     .foregroundStyle(Color.michiTexto)
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
                 }
                 if let e = error ?? modelo.error {
                     Text(e).font(.footnote).foregroundStyle(.red)

@@ -38,7 +38,7 @@ struct AjustesView: View {
                 } footer: {
                     Text("La usan Hoy, Tomas y el widget.")
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                .listRowBackground(Color.michiTarjeta)
 
                 Section {
                     if modelo.suplementos.isEmpty {
@@ -69,7 +69,7 @@ struct AjustesView: View {
                 } header: {
                     Text("Suplementos")
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                .listRowBackground(Color.michiTarjeta)
             }
 
             seccionApariencia
@@ -109,7 +109,7 @@ struct AjustesView: View {
                     Text("Para iniciar sesión con \(AccesoRapido.nombre), actívalo la próxima vez que entres con tu contraseña.")
                 }
             }
-            .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+            .listRowBackground(Color.michiTarjeta)
         }
         .scrollContentBackground(.hidden)
         .background(FondoMichi())
@@ -162,7 +162,7 @@ struct AjustesView: View {
         } footer: {
             Text("Solo en este iPhone. Sueño siempre se ve de noche mientras duerme.")
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
         .listRowSeparator(.hidden)
     }
 

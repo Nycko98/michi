@@ -63,7 +63,7 @@ struct TodosLosDiasView: View {
                 } footer: {
                     Text("\(dias.count) \(dias.count == 1 ? "día registrado" : "días registrados"). La línea verde es la meta de \(b.metaMl) ml.")
                 }
-                .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                .listRowBackground(Color.michiTarjeta)
             }
         }
         .scrollContentBackground(.hidden)
@@ -146,7 +146,7 @@ struct ReportesView: View {
                     } footer: {
                         if periodo.dias.contains(hoy) { Text("No incluye hoy, porque el día aún no termina.") }
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
 
                     Section {
                         ShareLink(item: texto(periodo, r, porDia: porDia, hoy: hoy, bebe: b)) {
@@ -154,12 +154,12 @@ struct ReportesView: View {
                                 .foregroundStyle(Color.michiPrimario)
                         }
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
                 } else {
                     Section {
                         Text("Sin tomas anotadas en este periodo.").foregroundStyle(Color.michiTenue)
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
                 }
             }
         }

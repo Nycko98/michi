@@ -3,8 +3,14 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-private let luna = Color(red: 1, green: 0.824, blue: 0.478)
-private let noche = Color(red: 0.09, green: 0.078, blue: 0.227)
+/// Los colores de Sueño: los de la app no llegan al widget.
+enum ColorSueno {
+    static let luna = Color(red: 1, green: 0.824, blue: 0.478)
+    static let noche = Color(red: 0.09, green: 0.078, blue: 0.227)
+}
+
+private let luna = ColorSueno.luna
+private let noche = ColorSueno.noche
 
 /// El cronómetro de sueño: pantalla bloqueada y Dynamic Island.
 struct CronometroSuenoWidget: Widget {
@@ -81,7 +87,7 @@ struct CronometroSuenoWidget: Widget {
 }
 
 /// Avanza solo, sin que la app tenga que actualizarlo.
-private struct Reloj: View {
+struct Reloj: View {
     let inicio: Date
 
     var body: some View {

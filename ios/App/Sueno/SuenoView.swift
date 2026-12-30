@@ -54,7 +54,7 @@ struct SuenoView: View {
                                 }
                         }
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
 
                     Section { GraficoSueno(suenos: modelo.suenos, zona: bebe.zona, ahora: modelo.ahora) }
                         .listRowBackground(Color.clear)

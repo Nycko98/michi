@@ -1,5 +1,4 @@
 import ActivityKit
-import AppIntents
 import Foundation
 
 /// Datos del cronómetro de sueño en la pantalla bloqueada y la Dynamic Island.
@@ -29,37 +28,11 @@ enum CronometroSueno {
             return
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        // Falla si la app no está en pantalla; se intenta de nuevo al volver a abrirla.
+        // Solo se puede con la app en pantalla o desde uno de los botones de `EstadoSueno`; si falla, se intenta al abrirla.
         _ = try? Activity.request(attributes: AtributosSueno(nombre: nombre), content: contenido, pushType: nil)
     }
 
     static func terminar() async {
         for a in Activity<AtributosSueno>.activities { await a.end(nil, dismissalPolicy: .immediate) }
-    }
-}
-
-/// El botón "Despertó" del cronómetro: lo anota sin abrir la app.
-struct DespertoIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "Despertó"
-    static var description = IntentDescription("Anota que despertó ahora.")
-    static var isDiscoverable = false
-
-    init() {}
-
-    func perform() async throws -> some IntentResult {
-        guard Llavero.token != nil, let bebe = Instantanea.leer()?.bebe else {
-            await CronometroSueno.terminar()
-            return .result()
-        }
-        // Si falla (sin internet, por ejemplo) el cronómetro sigue, para que se note que no quedó anotado.
-        // Si ya lo había anotado el otro teléfono no hay sueño en curso, y entonces sí se apaga.
-        do {
-            _ = try await Repositorios.actual.marcarSueno(bebeId: bebe.id, accion: "terminar", en: .now)
-        } catch {
-            let suenos = try await Repositorios.actual.suenos(bebeId: bebe.id)
-            if suenos.contains(where: \.enCurso) { throw error }
-        }
-        await CronometroSueno.terminar()
-        return .result()
     }
 }

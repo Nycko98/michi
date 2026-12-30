@@ -11,6 +11,8 @@ extension Color {
     static var michiBorde: Color { Apariencia.compartida.tema.paleta.borde }
     static var michiSuave: Color { Apariencia.compartida.tema.paleta.suave }
     static let michiOk = Color(hex: 0x3BAA7E)
+    /// Fondo sólido de las tarjetas de contenido (el vidrio queda solo para el chrome: barra, hojas, controles).
+    static var michiTarjeta: Color { Color(claro: 0xFFFFFF, oscuro: 0x201A20) }
 
     init(hex: UInt32) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
@@ -82,7 +84,7 @@ enum TemaMichi: String, CaseIterable, Identifiable {
     private static let paletas: [TemaMichi: Paleta] = [
         .rosado: Paleta(primario: Color(hex: 0xE5577E), fondo: Color(claro: 0xFFF7F9, oscuro: 0x1C1218),
                         texto: Color(claro: 0x3A2030, oscuro: 0xFBEFF3), tenue: Color(claro: 0x86647A, oscuro: 0xC4A9B6),
-                        borde: Color(claro: 0xF3D3DE, oscuro: 0x46303B), suave: Color(claro: 0xFCE7EE, oscuro: 0x33202B),
+                        borde: Color(claro: 0xEADFE3, oscuro: 0x3C3138), suave: Color(claro: 0xFCE7EE, oscuro: 0x33202B),
                         mancha2: Color(hex: 0xFFD9C7), mancha3: Color(hex: 0xE8D2FF)),
         .lavanda: Paleta(primario: Color(hex: 0x8B6FD6), fondo: Color(claro: 0xF8F6FF, oscuro: 0x17141F),
                          texto: Color(claro: 0x2A2140, oscuro: 0xF1EDFB), tenue: Color(claro: 0x73669A, oscuro: 0xB9AED6),
@@ -121,6 +123,12 @@ func elastico(_ exceso: CGFloat, dimension: CGFloat, constante: CGFloat = 0.55) 
 }
 
 extension View {
+    /// Fondo sólido con borde finito, para las tarjetas y filas de contenido.
+    func fondoSolido<S: InsettableShape>(en forma: S) -> some View {
+        background(Color.michiTarjeta, in: forma)
+            .overlay { forma.strokeBorder(Color.michiBorde, lineWidth: 1) }
+    }
+
     /// Fondo de vidrio: Liquid Glass en iOS 26 o más nuevo, material en iOS 17–18,
     /// y sólido si el iPhone tiene "Reducir transparencia" (§14 Accesibilidad).
     func fondoVidrio<S: Shape>(_ material: Material = .ultraThinMaterial, en forma: S) -> some View {

@@ -25,9 +25,9 @@ struct TarjetaDato: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if oscura {
-                RoundedRectangle(cornerRadius: 22).fill(Color(hex: 0x2B2340))
+                RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x2B2340))
             } else {
-                Color.clear.fondoVidrio(en: .rect(cornerRadius: 22))
+                Color.clear.fondoSolido(en: .rect(cornerRadius: 16))
             }
         }
     }

@@ -60,7 +60,7 @@ struct SaludView: View {
                                 }
                             }
                         }
-                        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                        .listRowBackground(Color.michiTarjeta)
                     }
 
                     seccionCrecimiento(bebe)
@@ -105,7 +105,7 @@ struct SaludView: View {
         } header: {
             TituloConBoton(titulo: "Crecimiento", boton: "Anotar") { hoja = .medicion(nil) }
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
     }
 
     private func seccionCalendario(hoy: String) -> some View {
@@ -124,7 +124,7 @@ struct SaludView: View {
         } footer: {
             Text("Calendario oficial de Chile 2026. Confirma las fechas en su vacunatorio.")
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
     }
 
     private func seccionExtras(hoy: String) -> some View {
@@ -139,7 +139,7 @@ struct SaludView: View {
         } header: {
             TituloConBoton(titulo: "Vacunas complementarias", boton: "Agregar") { hoja = .extra(nil) }
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
     }
 
     private func seccionExamenes(hoy: String) -> some View {
@@ -155,7 +155,7 @@ struct SaludView: View {
         } header: {
             TituloConBoton(titulo: "Exámenes", boton: "Agregar") { hoja = .examen(nil) }
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
     }
 
     private func seccionCitas(_ bebe: Bebe) -> some View {
@@ -171,7 +171,7 @@ struct SaludView: View {
         } header: {
             TituloConBoton(titulo: "Controles y citas", boton: "Agendar") { hoja = .cita(nil) }
         }
-        .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+        .listRowBackground(Color.michiTarjeta)
     }
 
     // MARK: Ayudas

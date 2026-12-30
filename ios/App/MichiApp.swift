@@ -165,6 +165,7 @@ final class Modelo {
         sondeo?.cancel()
         await CronometroSueno.terminar()
         await repo.logout()
+        EstadoSueno().guardar()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
         Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
         bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); juegos.vaciar(); bolso.vaciar(); estado = .sinSesion
@@ -202,6 +203,7 @@ final class Modelo {
             Task { await salud.cargarSiHaceFalta(b.id) }
         } catch ErrorAPI.sesionExpirada {
             Llavero.borrar(); Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; estado = .sinSesion
+            EstadoSueno().guardar()
             await CronometroSueno.terminar()
         } catch {
             poner(\.error, error.localizedDescription)

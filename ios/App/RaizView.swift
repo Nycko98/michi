@@ -70,9 +70,10 @@ struct RaizView: View {
             AvisoArriba()
         }
         // El cronómetro de la pantalla bloqueada sigue al sueño en curso, lo haya anotado quien lo haya anotado.
-        .task(id: CambioSueno(alDia: modelo.alDia, inicio: modelo.suenoEnCurso?.inicio)) {
+        .task(id: CambioSueno(alDia: modelo.alDia, estado: EstadoSueno(modelo.suenos))) {
             // Lo guardado en el teléfono puede ser viejo: se espera la respuesta del servidor.
             guard modelo.alDia, let bebe = modelo.bebe else { return }
+            EstadoSueno(modelo.suenos).guardar()   // para el widget y el control de sueño
             await CronometroSueno.sincronizar(inicio: modelo.suenoEnCurso?.inicio, nombre: bebe.nombre)
         }
         // En Sueño, mientras duerme, todo se pone de noche: también la barra de abajo y la hora del iPhone.
@@ -82,7 +83,7 @@ struct RaizView: View {
 
 private struct CambioSueno: Equatable {
     let alDia: Bool
-    let inicio: Date?
+    let estado: EstadoSueno
 }
 
 /// Muestra la foto que tomó `InterceptorMas`.

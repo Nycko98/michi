@@ -105,7 +105,7 @@ struct HoyView: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
         .foregroundStyle(Color.michiPrimario)
-        .fondoVidrio(en: Capsule())
+        .fondoSolido(en: Capsule())
     }
     
     private var proximo: ModeloSalud.Pendiente? {

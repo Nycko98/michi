@@ -9,7 +9,7 @@ struct TarjetaVidrio<Contenido: View>: View {
         contenido
             .padding(relleno)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .fondoVidrio(en: .rect(cornerRadius: 24))
+            .fondoSolido(en: .rect(cornerRadius: 20))
     }
 }
 

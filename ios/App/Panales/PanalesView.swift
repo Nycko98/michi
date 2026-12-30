@@ -66,7 +66,7 @@ struct PanalesView: View {
                                 }
                         }
                     }
-                    .listRowBackground(Rectangle().fill(.ultraThinMaterial))
+                    .listRowBackground(Color.michiTarjeta)
 
                     Section {
                         GraficoPanales(porDia: porDia, hoy: hoy, elegido: dia) { diaElegido = $0 == hoy ? nil : $0 }

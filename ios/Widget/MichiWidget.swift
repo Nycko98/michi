@@ -4,8 +4,28 @@ import WidgetKit
 
 @main
 struct MichiWidgets: WidgetBundle {
+    // Con `return` y no con un `if` suelto: así, en iOS 17 no desaparecen los demás widgets (error conocido de Apple).
     var body: some Widget {
+        if #available(iOS 18.0, *) {
+            return conControles
+        } else {
+            return sinControles
+        }
+    }
+
+    @available(iOS 18.0, *)
+    @WidgetBundleBuilder
+    private var conControles: some Widget {
         TomasWidget()
+        SuenoWidget()
+        CronometroSuenoWidget()
+        ControlSueno()
+    }
+
+    @WidgetBundleBuilder
+    private var sinControles: some Widget {
+        TomasWidget()
+        SuenoWidget()
         CronometroSuenoWidget()
     }
 }

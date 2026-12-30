@@ -5,22 +5,9 @@ import SwiftUI
 /// sobre todo porque el vidrio va encima y vuelve a desenfocar.
 struct FondoMichi: View {
     var body: some View {
-        let paleta = Apariencia.compartida.tema.paleta
-        let suave = paleta.primario.opacity(0.4)
-
-        paleta.fondo
-            .overlay {
-                ZStack {
-                    Mancha(color: paleta.primario, fuerza: 0.28, radio: 385)
-                        .offset(x: -120, y: -300)
-                    Mancha(color: paleta.mancha2 ?? suave, fuerza: 0.42, radio: 365)
-                        .offset(x: 150, y: -120)
-                    Mancha(color: paleta.mancha3 ?? suave, fuerza: 0.42, radio: 420)
-                        .offset(x: 80, y: 320)
-                }
-            }
-            .clipped()
-            .ignoresSafeArea()
+        // Plano: el contenido ahora va en tarjetas sólidas, así que el fondo no necesita las manchas
+        // que antes daban algo que mirar a través del vidrio.
+        Apariencia.compartida.tema.paleta.fondo.ignoresSafeArea()
     }
 }
 
