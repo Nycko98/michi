@@ -36,10 +36,13 @@ final class Apariencia {
 
     var tema: TemaMichi { didSet { UserDefaults.standard.set(tema.rawValue, forKey: "tema") } }
     var modo: ModoMichi { didSet { UserDefaults.standard.set(modo.rawValue, forKey: "modo") } }
+    /// Con qué se abre el editor de tomas: true = calculadora, false = mamadera.
+    var anotarConTeclado: Bool { didSet { UserDefaults.standard.set(anotarConTeclado, forKey: "anotarConTeclado") } }
 
     private init() {
         tema = UserDefaults.standard.string(forKey: "tema").flatMap(TemaMichi.init(rawValue:)) ?? .rosado
         modo = UserDefaults.standard.string(forKey: "modo").flatMap(ModoMichi.init(rawValue:)) ?? .automatico
+        anotarConTeclado = UserDefaults.standard.bool(forKey: "anotarConTeclado")
     }
 }
 

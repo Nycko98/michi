@@ -18,6 +18,7 @@ struct EditorToma: View {
         _valor = State(initialValue: toma.map { String($0.ml) } ?? "90")
         _hora = State(initialValue: toma?.tomadaEn ?? .now)
         _aprox = State(initialValue: toma?.aprox ?? false)
+        _conTeclado = State(initialValue: Apariencia.compartida.anotarConTeclado)
     }
     
     private var ml: Int { Int(valor) ?? 0 }

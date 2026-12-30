@@ -72,6 +72,22 @@ struct AjustesView: View {
                 .listRowBackground(Color.michiTarjeta)
             }
 
+            Section {
+                Picker(selection: Binding(get: { apariencia.anotarConTeclado },
+                                          set: { apariencia.anotarConTeclado = $0 })) {
+                    Text("Mamadera").tag(false)
+                    Text("Calculadora").tag(true)
+                } label: {
+                    Label("Abrir con", systemImage: "square.and.pencil")
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Al anotar una toma")
+            } footer: {
+                Text("Con cuál se abre primero. En el momento igual puedes cambiar con el botón de arriba.")
+            }
+            .listRowBackground(Color.michiTarjeta)
+
             seccionApariencia
 
             Section {
