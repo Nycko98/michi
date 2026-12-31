@@ -198,12 +198,23 @@ final class Modelo {
         await cambiarBebe(b)
     }
 
+    /// La lista de bebés. Si la web aún no tiene /api/datos/bebes, usa el endpoint antiguo de un bebé.
+    private func cargarBebes() async throws -> [Bebe] {
+        do {
+            return try await repo.bebes()
+        } catch ErrorAPI.sesionExpirada {
+            throw ErrorAPI.sesionExpirada
+        } catch {
+            return try await repo.bebe().map { [$0] } ?? []
+        }
+    }
+
     /// `forzar` usa los datos del servidor aunque haya un cambio en camino (para recuperarse de un error).
     func recargar(forzar: Bool = false) async {
         guard Llavero.token != nil else { estado = .sinSesion; return }
         let cambiosAlPartir = cambios
         do {
-            let lista = try await repo.bebes()
+            let lista = try await cargarBebes()
             guard let b = lista.first(where: { $0.id == bebePorDefecto }) ?? lista.first else {
                 error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
             }
