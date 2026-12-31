@@ -5,6 +5,7 @@ struct HoyView: View {
     @Environment(Modelo.self) private var modelo
     @State private var anotando = false
     @State private var suplementoAbierto: Suplemento?
+    @State private var nuevoBebe = false
     var abrirCuenta: () -> Void = {}
     var abrirJuegos: () -> Void = {}
     var abrirSalud: () -> Void = {}
@@ -15,6 +16,7 @@ struct HoyView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     encabezado
+                    selectorBebes
                     if let bebe = modelo.bebe {
                         tarjetaLeche(bebe)
                     }
@@ -48,6 +50,7 @@ struct HoyView: View {
         .sheet(item: $suplementoAbierto) { s in
             HojaSuplemento(suplementoId: s.id).presentationDetents([.medium])
         }
+        .sheet(isPresented: $nuevoBebe) { HojaNuevoBebe() }
     }
     
     // MARK: Partes de la pantalla
@@ -61,6 +64,49 @@ struct HoyView: View {
         }
     }
     
+    /// Selector de bebés estilo historias: aparece cuando hay más de uno.
+    @ViewBuilder private var selectorBebes: some View {
+        if modelo.bebes.count > 1 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(modelo.bebes) { b in
+                        let activo = b.id == modelo.bebe?.id
+                        Button { Task { await modelo.cambiarBebe(b) } } label: {
+                            VStack(spacing: 4) {
+                                ZStack {
+                                    Circle().fill(Color.michiSuave)
+                                    Text(inicial(b.nombre)).font(.title3.weight(.semibold)).foregroundStyle(Color.michiPrimario)
+                                }
+                                .frame(width: 54, height: 54)
+                                .overlay { Circle().strokeBorder(activo ? Color.michiPrimario : .clear, lineWidth: 2.5) }
+                                Text(b.nombre).font(.caption2).lineLimit(1)
+                                    .foregroundStyle(activo ? Color.michiTexto : Color.michiTenue)
+                                    .frame(maxWidth: 62)
+                            }
+                        }
+                        .buttonStyle(EstiloPresion())
+                    }
+                    Button { nuevoBebe = true } label: {
+                        VStack(spacing: 4) {
+                            ZStack {
+                                Circle().strokeBorder(Color.michiBorde, style: StrokeStyle(lineWidth: 2, dash: [4]))
+                                Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(Color.michiTenue)
+                            }
+                            .frame(width: 54, height: 54)
+                            Text("Agregar").font(.caption2).foregroundStyle(Color.michiTenue)
+                        }
+                    }
+                    .buttonStyle(EstiloPresion())
+                }
+                .padding(.horizontal, 2)
+            }
+        }
+    }
+
+    private func inicial(_ nombre: String) -> String {
+        String(nombre.trimmingCharacters(in: .whitespaces).first.map(String.init)?.uppercased() ?? "·")
+    }
+
     private func tarjetaLeche(_ bebe: Bebe) -> some View {
         let meta = bebe.metaMl
         let total = modelo.totalHoy

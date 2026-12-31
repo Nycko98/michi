@@ -69,9 +69,9 @@ enum ModoMichi: String, CaseIterable, Identifiable {
     }
 }
 
-/// Los mismos seis temas de la web (globals.css), cada uno con su versión oscura.
+/// Los temas de la web (globals.css) más "Rosa bebé" (solo app por ahora), cada uno con su versión oscura.
 enum TemaMichi: String, CaseIterable, Identifiable {
-    case rosado, lavanda, menta, cielo, durazno, grafito
+    case rosado, rosabebe, lavanda, menta, cielo, durazno, grafito
 
     struct Paleta {
         let primario, fondo, texto, tenue, borde, suave: Color
@@ -81,7 +81,12 @@ enum TemaMichi: String, CaseIterable, Identifiable {
     }
 
     var id: String { rawValue }
-    var nombre: String { rawValue.capitalized }
+    var nombre: String {
+        switch self {
+        case .rosabebe: "Rosa bebé"
+        default: rawValue.capitalized
+        }
+    }
     var paleta: Paleta { Self.paletas[self]! }
 
     private static let paletas: [TemaMichi: Paleta] = [
@@ -89,6 +94,10 @@ enum TemaMichi: String, CaseIterable, Identifiable {
                         texto: Color(claro: 0x3A2030, oscuro: 0xFBEFF3), tenue: Color(claro: 0x86647A, oscuro: 0xC4A9B6),
                         borde: Color(claro: 0xEADFE3, oscuro: 0x3C3138), suave: Color(claro: 0xFCE7EE, oscuro: 0x33202B),
                         mancha2: Color(hex: 0xFFD9C7), mancha3: Color(hex: 0xE8D2FF)),
+        // Rosa bebé: el #FFC5D3 que pidió Nico vive en `suave`; el acento va un poco más firme para que el texto blanco se lea.
+        .rosabebe: Paleta(primario: Color(claro: 0xE87BA8, oscuro: 0xEC94B6), fondo: Color(claro: 0xFFF6F9, oscuro: 0x1C1318),
+                          texto: Color(claro: 0x42232F, oscuro: 0xFBEFF4), tenue: Color(claro: 0x926979, oscuro: 0xCBAABA),
+                          borde: Color(claro: 0xF7D4DF, oscuro: 0x3E2F39), suave: Color(claro: 0xFFC5D3, oscuro: 0x3A2430)),
         .lavanda: Paleta(primario: Color(hex: 0x8B6FD6), fondo: Color(claro: 0xF8F6FF, oscuro: 0x17141F),
                          texto: Color(claro: 0x2A2140, oscuro: 0xF1EDFB), tenue: Color(claro: 0x73669A, oscuro: 0xB9AED6),
                          borde: Color(claro: 0xDDD5F5, oscuro: 0x3C3352), suave: Color(claro: 0xECE7FB, oscuro: 0x2C2440)),

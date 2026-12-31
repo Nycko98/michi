@@ -8,9 +8,11 @@ struct AjustesView: View {
     @State private var confirmarSalida = false
     @State private var editandoSuplemento: Suplemento?
     @State private var nuevoSuplemento = false
+    @State private var nuevoBebe = false
 
     var body: some View {
         List {
+            seccionBebes
             if let bebe = modelo.bebe {
                 Section {
                     Stepper(value: $meta, in: 100...3000, step: 10) {
@@ -142,11 +144,37 @@ struct AjustesView: View {
         .sheet(isPresented: $nuevoSuplemento) {
             EditorSuplemento(suplemento: nil)
         }
+        .sheet(isPresented: $nuevoBebe) { HojaNuevoBebe() }
         .confirmationDialog("¿Cerrar sesión en este iPhone?", isPresented: $confirmarSalida, titleVisibility: .visible) {
             Button("Cerrar sesión", role: .destructive) { Task { await modelo.salir() } }
         } message: {
             Text("Los datos quedan guardados. Para volver, entras con \(AccesoRapido.compartido.guardado ? AccesoRapido.nombre : "tu usuario y contraseña").")
         }
+    }
+
+    @ViewBuilder private var seccionBebes: some View {
+        Section {
+            ForEach(modelo.bebes) { b in
+                Button { Task { await modelo.cambiarBebe(b) } } label: {
+                    HStack {
+                        Text(b.nombre).foregroundStyle(Color.michiTexto)
+                        Spacer()
+                        if b.id == modelo.bebe?.id {
+                            Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Color.michiPrimario)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+            }
+            Button { nuevoBebe = true } label: {
+                Label("Agregar bebé", systemImage: "plus.circle.fill").foregroundStyle(Color.michiPrimario)
+            }
+        } header: {
+            Text("Bebés")
+        } footer: {
+            Text("El bebé marcado es con el que abre la app en este iPhone.")
+        }
+        .listRowBackground(Color.michiTarjeta)
     }
 
     private var seccionApariencia: some View {
@@ -199,4 +227,67 @@ struct AjustesView: View {
 
 #Preview {
     NavigationStack { AjustesView() }.environment(Modelo.demo())
+}
+
+/// Crear un bebé nuevo. La acción principal va fija abajo (regla de diseño).
+struct HojaNuevoBebe: View {
+    @Environment(Modelo.self) private var modelo
+    @Environment(\.dismiss) private var cerrar
+    @State private var nombre = ""
+    @State private var conFecha = false
+    @State private var fecha = Date()
+    @State private var guardando = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    TextField("Nombre del bebé", text: $nombre)
+                        .textInputAutocapitalization(.words)
+                        .padding()
+                        .fondoSolido(en: .rect(cornerRadius: 14))
+                    Toggle("Fecha de nacimiento", isOn: $conFecha.animation())
+                    if conFecha {
+                        DatePicker("Nacimiento", selection: $fecha, in: ...Date(), displayedComponents: .date)
+                            .datePickerStyle(.graphical)
+                    }
+                    if let error { Text(error).font(.footnote).foregroundStyle(.red) }
+                }
+                .padding()
+            }
+            .navigationTitle("Nuevo bebé")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { cerrar() } }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    Task { await crear() }
+                } label: {
+                    Text(guardando ? "Creando\u{2026}" : "Crear bebé").frame(maxWidth: .infinity)
+                }
+                .botonPrincipal()
+                .disabled(nombre.trimmingCharacters(in: .whitespaces).isEmpty || guardando)
+                .padding()
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func crear() async {
+        guardando = true; error = nil
+        do {
+            let iso = conFecha ? Self.fmt.string(from: fecha) : nil
+            try await modelo.crearBebe(nombre: nombre, nacimiento: iso)
+            cerrar()
+        } catch {
+            self.error = "No se pudo crear. Intenta de nuevo."
+        }
+        guardando = false
+    }
+
+    static let fmt: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f
+    }()
 }

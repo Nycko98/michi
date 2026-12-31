@@ -94,6 +94,18 @@ struct API {
         return try decoder.decode(Bebe.self, from: data)
     }
 
+    func bebes() async throws -> [Bebe] {
+        try decoder.decode([Bebe].self, from: try await pedir("/api/datos/bebes"))
+    }
+
+    @discardableResult
+    func crearBebe(nombre: String, nacimiento: String?, zona: String?) async throws -> Bebe {
+        let data = try await pedir("/api/datos/bebes", metodo: "POST", cuerpo: [
+            "nombre": nombre, "nacimiento": nacimiento, "zona": zona,
+        ])
+        return try decoder.decode(Bebe.self, from: data)
+    }
+
     func tomas(bebeId: String) async throws -> [Toma] {
         try decoder.decode([Toma].self, from: try await pedir("/api/datos/tomas?bebe=\(bebeId)"))
     }

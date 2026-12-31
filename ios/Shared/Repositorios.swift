@@ -23,6 +23,10 @@ protocol RepositorioSesion {
 /// La bebé de las familia: nombre, meta, zona horaria y miembros.
 protocol RepositorioBebe {
     func bebe() async throws -> Bebe?
+    /// Todos los bebés de los que el usuario es cuidador.
+    func bebes() async throws -> [Bebe]
+    /// Crea un bebé y vincula al usuario actual.
+    func crearBebe(nombre: String, nacimiento: String?, zona: String?) async throws -> Bebe
     func guardarMeta(bebeId: String, metaMl: Int) async throws
 }
 

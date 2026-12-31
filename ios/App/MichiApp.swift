@@ -74,7 +74,12 @@ final class Modelo {
     enum Estado { case cargando, sinSesion, sinDatos, listo }
 
     var estado: Estado = .cargando
+    /// El bebé activo (lo que ve y edita toda la app). Es uno de `bebes`.
     var bebe: Bebe?
+    /// Todos los bebés del usuario, para el selector. El activo es `bebe`.
+    var bebes: [Bebe] = []
+    /// Id del bebé por defecto, guardado solo en este iPhone (como el tema).
+    var bebePorDefecto: String? { didSet { UserDefaults.standard.set(bebePorDefecto, forKey: "bebePorDefecto") } }
     var tomas: [Toma] = []
     var panales: [Panal] = []
     var suenos: [Sueno] = []
@@ -130,6 +135,7 @@ final class Modelo {
     
     init(repo: any RepositorioMichi = Repositorios.actual) {
         self.repo = repo
+        bebePorDefecto = UserDefaults.standard.string(forKey: "bebePorDefecto")
         salud = ModeloSalud(repo: repo)
         recuerdos = ModeloRecuerdos(repo: repo)
         juegos = ModeloJuegos(repo: repo)
@@ -138,7 +144,7 @@ final class Modelo {
 
     func iniciar() async {
         if let i = Instantanea.leer(), Llavero.token != nil {
-            bebe = i.bebe; tomas = i.tomas
+            bebe = i.bebe; bebes = [i.bebe]; tomas = i.tomas
             if let c = CopiaLocal.leer(), c.bebeId == i.bebe.id {
                 // Los últimos 2 días salen de la instantánea, que el widget pudo actualizar después.
                 let corte = i.actualizada.addingTimeInterval(-2 * 86_400)
@@ -168,7 +174,28 @@ final class Modelo {
         EstadoSueno().guardar()
         cambios += 1   // si venía una respuesta en camino, se descarta: ya no hay sesión
         Instantanea.borrar(); CopiaLocal.borrar(); ultimaCopia = nil; alDia = false; miId = nil
-        bebe = nil; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); juegos.vaciar(); bolso.vaciar(); estado = .sinSesion
+        bebe = nil; bebes = []; tomas = []; panales = []; suenos = []; suplementos = []; salud.vaciar(); recuerdos.vaciar(); juegos.vaciar(); bolso.vaciar(); estado = .sinSesion
+    }
+
+    /// Cambia el bebé activo, lo recuerda como predeterminado y recarga sus datos.
+    func cambiarBebe(_ nuevo: Bebe) async {
+        guard nuevo.id != bebe?.id else { return }
+        bebePorDefecto = nuevo.id
+        cambios += 1   // descarta respuestas en camino del bebé anterior
+        poner(\.bebe, nuevo)
+        tomas = []; panales = []; suenos = []; suplementos = []
+        salud.vaciar(); recuerdos.vaciar(); juegos.vaciar(); bolso.vaciar()
+        cacheTomas = nil; cachePanales = nil; ultimaCopia = nil
+        Instantanea.borrar(); CopiaLocal.borrar()
+        estado = .cargando
+        await recargar(forzar: true)
+    }
+
+    /// Crea un bebé nuevo, lo agrega a la lista y lo deja activo.
+    func crearBebe(nombre: String, nacimiento: String?) async throws {
+        let b = try await repo.crearBebe(nombre: nombre, nacimiento: nacimiento, zona: TimeZone.current.identifier)
+        poner(\.bebes, bebes + [b])
+        await cambiarBebe(b)
     }
 
     /// `forzar` usa los datos del servidor aunque haya un cambio en camino (para recuperarse de un error).
@@ -176,7 +203,8 @@ final class Modelo {
         guard Llavero.token != nil else { estado = .sinSesion; return }
         let cambiosAlPartir = cambios
         do {
-            guard let b = try await repo.bebe() else {
+            let lista = try await repo.bebes()
+            guard let b = lista.first(where: { $0.id == bebePorDefecto }) ?? lista.first else {
                 error = "Tu usuario no tiene una bebé asociada."; estado = .listo; return
             }
             async let t = repo.tomas(bebeId: b.id)
@@ -188,6 +216,7 @@ final class Modelo {
             // Anotaron algo mientras llegaba esto: ya está viejo, la próxima vuelta trae lo nuevo.
             guard forzar || (enCamino == 0 && cambios == cambiosAlPartir) else { return }
             let cambioLeche = bebe != b || tomas != tomasNuevas
+            poner(\.bebes, lista)
             poner(\.bebe, b)
             poner(\.tomas, tomasNuevas)
             poner(\.panales, panalesNuevos)

@@ -13,7 +13,7 @@ struct Miembro: Codable, Hashable {
     let nombre: String
 }
 
-struct Bebe: Codable, Hashable {
+struct Bebe: Codable, Hashable, Identifiable {
     let id: String
     let nombre: String
     var metaMl: Int
