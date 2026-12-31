@@ -297,6 +297,32 @@ function Registro({
         </div>
       </header>
 
+      {l.bebes.length > 1 && (
+        <div className="mb-3 flex gap-3 overflow-x-auto pb-1">
+          {l.bebes.map((b) => {
+            const activo = b.id === bebe.id;
+            return (
+              <button
+                key={b.id}
+                onClick={() => l.cambiarBebe(b)}
+                className="flex shrink-0 cursor-pointer flex-col items-center gap-1"
+                aria-label={`Cambiar a ${b.nombre}`}
+                aria-current={activo ? "true" : undefined}
+              >
+                <span
+                  className={`flex size-12 items-center justify-center rounded-full bg-secondary text-lg font-black text-primary ${activo ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+                >
+                  {b.nombre.trim().charAt(0).toUpperCase() || "\u00b7"}
+                </span>
+                <span className={`max-w-16 truncate text-xs ${activo ? "font-semibold" : "text-muted-foreground"}`}>
+                  {b.nombre}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {!yo.tienePasskey && <ActivarFaceId onListo={onCambios} />}
       <ActivarAvisos />
       {tab === "tomas" && esHoy && (
@@ -490,6 +516,9 @@ function Registro({
         abierto={ajustes}
         onCerrar={() => setAjustes(false)}
         bebe={bebe}
+        bebes={l.bebes}
+        onCambiarBebe={l.cambiarBebe}
+        onCrearBebe={l.crearBebe}
         yo={yo}
         onMeta={l.cambiarMeta}
         onAvisoHoras={l.cambiarAvisoHoras}

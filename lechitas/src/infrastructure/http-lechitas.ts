@@ -86,23 +86,29 @@ type FilaSuplemento = {
   historial: string[];
 };
 
+const aBebe = (b: FilaBebe): BebeFamilia => ({
+  id: b.id,
+  nombre: b.nombre,
+  nacimiento: b.nacimiento,
+  metaMl: b.meta_ml,
+  zonaHoraria: b.zona_horaria,
+  avisoTomasHoras: Number(b.aviso_tomas_horas),
+  avisoTurno: Number(b.aviso_turno ?? 3),
+  limitePantalla: Number(b.limite_pantalla ?? 0),
+  resumenHora: b.resumen_hora === undefined ? 22 : b.resumen_hora,
+  miembros: b.miembros ?? [],
+});
+
 export const httpLechitas: LechitasRepositorio = {
   async bebe() {
     const b = await api<FilaBebe | null>("/api/datos/bebe");
-    if (!b) return null;
-    const out: BebeFamilia = {
-      id: b.id,
-      nombre: b.nombre,
-      nacimiento: b.nacimiento,
-      metaMl: b.meta_ml,
-      zonaHoraria: b.zona_horaria,
-      avisoTomasHoras: Number(b.aviso_tomas_horas),
-      avisoTurno: Number(b.aviso_turno ?? 3),
-      limitePantalla: Number(b.limite_pantalla ?? 0),
-      resumenHora: b.resumen_hora === undefined ? 22 : b.resumen_hora,
-      miembros: b.miembros ?? [],
-    };
-    return out;
+    return b ? aBebe(b) : null;
+  },
+  async bebes() {
+    return (await api<FilaBebe[]>("/api/datos/bebes")).map(aBebe);
+  },
+  async crearBebe(nombre, nacimiento, zona) {
+    return aBebe(await api<FilaBebe>("/api/datos/bebes", enviar("POST", { nombre, nacimiento, zona })));
   },
   async tomas(bebeId) {
     const filas = await api<FilaToma[]>(`/api/datos/tomas?bebe=${bebeId}`);

@@ -63,6 +63,8 @@ export type DatosSuplemento = { id?: string; nombre: string; dosis: string; hora
 /** Puerto de datos de Lechitas. */
 export interface LechitasRepositorio {
   bebe(): Promise<BebeFamilia | null>;
+  bebes(): Promise<BebeFamilia[]>;
+  crearBebe(nombre: string, nacimiento: string | null, zona: string | null): Promise<BebeFamilia>;
   tomas(bebeId: string): Promise<Toma[]>;
   guardar(bebeId: string, t: DatosToma, nueva?: boolean): Promise<Toma>;
   borrar(bebeId: string, id: string): Promise<void>;

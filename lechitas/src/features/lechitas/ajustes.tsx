@@ -16,6 +16,9 @@ type Props = {
   abierto: boolean;
   onCerrar: () => void;
   bebe: BebeFamilia;
+  bebes: BebeFamilia[];
+  onCambiarBebe: (b: BebeFamilia) => void;
+  onCrearBebe: (nombre: string, nacimiento: string | null) => Promise<BebeFamilia>;
   yo: Yo;
   onMeta: (ml: number) => Promise<void>;
   onAvisoHoras: (h: number) => Promise<void>;
@@ -47,6 +50,9 @@ const fecha = (iso: string) =>
 
 function Contenido({
   bebe,
+  bebes,
+  onCambiarBebe,
+  onCrearBebe,
   yo,
   onMeta,
   onAvisoHoras,
@@ -147,6 +153,38 @@ function Contenido({
           Usuario: <b>{yo.usuario}</b>
         </DialogDescription>
       </DialogHeader>
+
+      <Seccion titulo="Bebés">
+        <div className="grid gap-1.5">
+          {bebes.map((b) => {
+            const activo = b.id === bebe.id;
+            return (
+              <button
+                key={b.id}
+                onClick={() => onCambiarBebe(b)}
+                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left ${activo ? "border-primary" : "border-border"}`}
+              >
+                <span className="font-semibold">{b.nombre}</span>
+                {activo && <span className="text-xs font-bold text-primary">Activo</span>}
+              </button>
+            );
+          })}
+          <Button
+            variant="secondary"
+            className="justify-start gap-2"
+            onClick={() => {
+              const nombre = window.prompt("Nombre del bebé")?.trim();
+              if (!nombre) return;
+              void onCrearBebe(nombre, null).then(
+                () => toast.success(`${nombre} agregado`),
+                () => toast.error("No se pudo crear el bebé."),
+              );
+            }}
+          >
+            <Plus className="size-4" /> Agregar bebé
+          </Button>
+        </div>
+      </Seccion>
 
       <Seccion titulo="Meta diaria">
         <div className="flex gap-2">

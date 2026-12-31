@@ -69,6 +69,7 @@ const CADA_MS = 15_000;
 
 export function useLechitas(onExpirada: () => void) {
   const [bebe, setBebe] = useState<BebeFamilia | null | undefined>(undefined);
+  const [bebes, setBebes] = useState<BebeFamilia[]>([]);
   const [tomas, setTomas] = useState<Toma[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sincronizado, setSincronizado] = useState(false);
@@ -95,8 +96,13 @@ export function useLechitas(onExpirada: () => void) {
   useEffect(() => {
     let vivo = true;
     repo
-      .bebe()
-      .then((b) => vivo && setBebe(b))
+      .bebes()
+      .then((bs) => {
+        if (!vivo) return;
+        setBebes(bs);
+        const guardado = typeof localStorage !== "undefined" ? localStorage.getItem("bebePorDefecto") : null;
+        setBebe(bs.find((b) => b.id === guardado) ?? bs[0] ?? null);
+      })
       .catch((e) => vivo && fallo(e));
     return () => {
       vivo = false;
@@ -150,6 +156,25 @@ export function useLechitas(onExpirada: () => void) {
       document.removeEventListener("visibilitychange", cargar);
     };
   }, [bebeId, fallo]);
+
+  const cambiarBebe = useCallback((b: BebeFamilia) => {
+    setBebe(b);
+    setTomas([]); setSuplementos([]); setPanales([]); setHitos([]); setMediciones([]);
+    setVacunas([]); setCitas([]); setSuenos([]); setActividades([]); setVacunasExtra([]); setExamenes([]);
+    setSincronizado(false);
+    if (typeof localStorage !== "undefined") localStorage.setItem("bebePorDefecto", b.id);
+  }, []);
+
+  const crearBebe = useCallback(
+    async (nombre: string, nacimiento: string | null) => {
+      const zona = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Santiago";
+      const b = await repo.crearBebe(nombre, nacimiento, zona);
+      setBebes((xs) => [...xs, b]);
+      cambiarBebe(b);
+      return b;
+    },
+    [cambiarBebe],
+  );
 
   const tz = bebe?.zonaHoraria ?? "America/Santiago";
   const porDia = useMemo(() => agruparPorDia(tomas, tz), [tomas, tz]);
@@ -463,6 +488,9 @@ export function useLechitas(onExpirada: () => void) {
 
   return {
     bebe,
+    bebes,
+    cambiarBebe,
+    crearBebe,
     tomas,
     porDia,
     error,
