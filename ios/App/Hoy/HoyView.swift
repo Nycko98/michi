@@ -124,6 +124,9 @@ struct HoyView: View {
                         .monospacedDigit()
                     Text("de \(meta) ml").font(.callout.weight(.bold))
                 }
+                Text(cumplida ? (total > meta ? "Meta cumplida · +\(total - meta) ml" : "Meta cumplida")
+                              : "Faltan \(meta - total) ml")
+                    .font(.footnote.weight(.heavy)).opacity(0.95)
                 Text(lineaUltima).font(.footnote.weight(.bold))
                 if let proxima = modelo.textoProximaLeche {
                     Label(proxima, systemImage: "clock.fill")

@@ -71,6 +71,15 @@ struct TomasView: View {
                     }
                     .listRowBackground(Color.michiTarjeta)
 
+                    if vista == .tomas {
+                        Section {
+                            GraficoTomas(porDia: porDia, zona: bebe.zona, ahora: modelo.ahora, meta: bebe.metaMl) { d in
+                                diaElegido = d == hoy ? nil : d
+                            }
+                        }
+                        .listRowBackground(Color.michiTarjeta)
+                    }
+
                     Section("Historial") {
                         NavigationLink {
                             TodosLosDiasView { diaElegido = $0 == hoy ? nil : $0 }
@@ -286,4 +295,69 @@ private struct Fila: View {
 
 #Preview {
     TomasView().environment(Modelo.demo())
+}
+
+/// Mililitros de leche en los últimos 7 días. Tocar un día lo abre en la lista.
+private struct GraficoTomas: View {
+    let porDia: [String: [Toma]]
+    let zona: TimeZone
+    let ahora: Date
+    let meta: Int
+    var alTocar: (String) -> Void
+
+    private struct Barra: Identifiable {
+        let id: Int
+        let clave: String
+        let nombre: String
+        let ml: Int
+    }
+
+    private static let nombres = ["Lu", "Ma", "Mi", "Ju", "Vi", "S\u{e1}", "Do"]
+
+    private var barras: [Barra] {
+        let cal = Dia.calendario(zona)
+        let hoy = cal.startOfDay(for: ahora)
+        return (0..<7).reversed().map { i in
+            let dia = cal.date(byAdding: .day, value: -i, to: hoy) ?? hoy
+            let clave = Dia.clave(dia, zona: zona)
+            let ml = Dia.total(porDia[clave] ?? [])
+            return Barra(id: i, clave: clave, nombre: i == 0 ? "Hoy" : Self.nombres[Dia.diaSemana(clave)], ml: ml)
+        }
+    }
+
+    var body: some View {
+        let dias = barras
+        let tope = max(meta, dias.map { $0.ml }.max() ?? meta, 1)
+        let alto = 96 / CGFloat(tope)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("\u{da}ltimos 7 d\u{ed}as").font(.headline)
+            HStack(alignment: .bottom, spacing: 7) {
+                ForEach(dias) { b in
+                    Button { alTocar(b.clave) } label: { columna(b, alto: alto) }
+                        .buttonStyle(.plain)
+                }
+            }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3).fill(Color.michiPrimario).frame(width: 11, height: 11)
+                Text("ml por d\u{ed}a \u{b7} meta \(meta) ml").font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+            }
+        }
+        .foregroundStyle(Color.michiTexto)
+    }
+
+    private func columna(_ b: Barra, alto: CGFloat) -> some View {
+        VStack(spacing: 4) {
+            Text("\(b.ml)").font(.footnote.weight(.bold)).monospacedDigit()
+                .opacity(b.ml == 0 ? 0.4 : 1)
+            RoundedRectangle(cornerRadius: 6)
+                .fill(b.ml >= meta ? Color.michiOk : Color.michiPrimario)
+                .frame(height: CGFloat(b.ml) * alto)
+                .opacity(b.ml == 0 ? 0 : 1)
+            Text(b.nombre).font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+        }
+        .frame(maxWidth: .infinity, minHeight: 136, alignment: .bottom)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(b.nombre): \(b.ml) mililitros")
+    }
 }
