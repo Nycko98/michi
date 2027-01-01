@@ -88,6 +88,12 @@ struct SuenoView: View {
 
     // MARK: Partes
 
+    /// Ahora mismo es de noche (igual criterio que el resto de la app: 19:00 a 5:59).
+    private func esNoche(_ zona: TimeZone) -> Bool {
+        let h = Dia.calendario(zona).component(.hour, from: modelo.ahora)
+        return h >= 19 || h < 6
+    }
+
     private func principal(_ bebe: Bebe) -> some View {
         let enCurso = modelo.suenoEnCurso
         let desde = enCurso?.inicio ?? modelo.ultimoSueno?.fin
@@ -95,7 +101,11 @@ struct SuenoView: View {
         return VStack(spacing: 14) {
             VStack(spacing: 2) {
                 ZStack {
-                    if dormida { DibujoLuna().transition(.opacity) } else { DibujoSol().transition(.opacity) }
+                    if esNoche(bebe.zona) {
+                        DibujoLuna(durmiendo: dormida).transition(.opacity)
+                    } else {
+                        DibujoSol(durmiendo: dormida).transition(.opacity)
+                    }
                 }
                 .frame(width: 200, height: 158)
                 .accessibilityHidden(true)
@@ -374,17 +384,32 @@ private struct GraficoSueno: View {
 
 /// Luna durmiendo, en un lienzo de 200 × 158.
 private struct DibujoLuna: View {
+    var durmiendo = true
     var body: some View {
         Canvas { c, _ in
             c.fill(circulo(100, 80, 76), with: .color(.white.opacity(0.05)))
             c.fill(circulo(100, 80, 56), with: .color(.white.opacity(0.07)))
             c.fill(circulo(92.3, 83, 44).subtracting(circulo(111.5, 70.5, 37.6)), with: .color(.michiLuna))
-            var cara = Path()
-            cara.move(to: CGPoint(x: 76, y: 77))
-            cara.addCurve(to: CGPoint(x: 86, y: 77), control1: CGPoint(x: 79, y: 81), control2: CGPoint(x: 84, y: 81))
-            cara.move(to: CGPoint(x: 82, y: 92))
-            cara.addCurve(to: CGPoint(x: 91, y: 91), control1: CGPoint(x: 86, y: 94), control2: CGPoint(x: 89, y: 93))
-            c.stroke(cara, with: .color(Color(hex: 0x7A5510)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            let tinta = Color(hex: 0x7A5510)
+            if durmiendo {
+                var cara = Path()
+                cara.move(to: CGPoint(x: 76, y: 77))
+                cara.addCurve(to: CGPoint(x: 86, y: 77), control1: CGPoint(x: 79, y: 81), control2: CGPoint(x: 84, y: 81))
+                cara.move(to: CGPoint(x: 82, y: 92))
+                cara.addCurve(to: CGPoint(x: 91, y: 91), control1: CGPoint(x: 86, y: 94), control2: CGPoint(x: 89, y: 93))
+                c.stroke(cara, with: .color(tinta), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                var z = c.resolve(Text("zzz").font(.system(size: 17, weight: .heavy)))
+                z.shading = .color(Color(hex: 0xF4F0FF))
+                c.draw(z, at: CGPoint(x: 140, y: 42))
+            } else {
+                // despierta: ojos abiertos y una sonrisa
+                c.fill(circulo(79, 78, 2.4), with: .color(tinta))
+                c.fill(circulo(88, 76, 2.4), with: .color(tinta))
+                var boca = Path()
+                boca.move(to: CGPoint(x: 79, y: 88))
+                boca.addCurve(to: CGPoint(x: 90, y: 86), control1: CGPoint(x: 83, y: 92), control2: CGPoint(x: 87, y: 90))
+                c.stroke(boca, with: .color(tinta), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
             let estrellas: [(CGFloat, CGFloat, CGFloat)] = [(140, 44, 3), (156, 70, 2.2), (38, 48, 2.2), (24, 94, 2.8), (172, 108, 2.8)]
             for (x, y, r) in estrellas {
                 c.fill(circulo(x, y, r), with: .color(Color(hex: 0xF4F0FF)))
@@ -395,6 +420,7 @@ private struct DibujoLuna: View {
 
 /// Sol despierto, en un lienzo de 200 × 158.
 private struct DibujoSol: View {
+    var durmiendo = false
     var body: some View {
         Canvas { c, _ in
             c.fill(circulo(100, 80, 76), with: .color(Color(hex: 0xFFE9B8)))
@@ -406,12 +432,25 @@ private struct DibujoSol: View {
             }
             c.stroke(rayos, with: .color(Color(hex: 0xF0AF28)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             c.fill(circulo(100, 80, 39), with: .color(Color(hex: 0xFFCB4D)))
+            let tinta = Color(hex: 0x7A5510)
             var cara = Path()
-            cara.move(to: CGPoint(x: 88, y: 74)); cara.addLine(to: CGPoint(x: 88, y: 78))
-            cara.move(to: CGPoint(x: 112, y: 74)); cara.addLine(to: CGPoint(x: 112, y: 78))
-            cara.move(to: CGPoint(x: 89, y: 88))
-            cara.addCurve(to: CGPoint(x: 111, y: 88), control1: CGPoint(x: 95, y: 95), control2: CGPoint(x: 105, y: 95))
-            c.stroke(cara, with: .color(Color(hex: 0x7A5510)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            if durmiendo {
+                // ojos dormidos y boquita
+                cara.move(to: CGPoint(x: 84, y: 76)); cara.addCurve(to: CGPoint(x: 94, y: 76), control1: CGPoint(x: 87, y: 80), control2: CGPoint(x: 91, y: 80))
+                cara.move(to: CGPoint(x: 106, y: 76)); cara.addCurve(to: CGPoint(x: 116, y: 76), control1: CGPoint(x: 109, y: 80), control2: CGPoint(x: 113, y: 80))
+                cara.move(to: CGPoint(x: 96, y: 90)); cara.addCurve(to: CGPoint(x: 104, y: 90), control1: CGPoint(x: 99, y: 93), control2: CGPoint(x: 101, y: 93))
+            } else {
+                cara.move(to: CGPoint(x: 88, y: 74)); cara.addLine(to: CGPoint(x: 88, y: 78))
+                cara.move(to: CGPoint(x: 112, y: 74)); cara.addLine(to: CGPoint(x: 112, y: 78))
+                cara.move(to: CGPoint(x: 89, y: 88))
+                cara.addCurve(to: CGPoint(x: 111, y: 88), control1: CGPoint(x: 95, y: 95), control2: CGPoint(x: 105, y: 95))
+            }
+            c.stroke(cara, with: .color(tinta), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            if durmiendo {
+                var z = c.resolve(Text("zzz").font(.system(size: 16, weight: .heavy)))
+                z.shading = .color(tinta)
+                c.draw(z, at: CGPoint(x: 150, y: 44))
+            }
         }
     }
 }
