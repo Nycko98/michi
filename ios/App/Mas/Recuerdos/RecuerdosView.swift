@@ -28,7 +28,7 @@ struct RecuerdosView: View {
             FondoMichi()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Encabezado(titulo: "Hitos y diario", subtitulo: "Todo lo que quieren recordar") { EmptyView() }
+                    Encabezado(titulo: "Hitos y diario", subtitulo: "Todo lo que quieren recordar", dibujo: .libroEstrella, mancha: .lila) { EmptyView() }
 
                     Picker("Vista", selection: $vista) {
                         Text("Hitos").tag(Vista.hitos)

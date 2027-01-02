@@ -101,13 +101,15 @@ struct SuenoView: View {
         return VStack(spacing: 14) {
             VStack(spacing: 2) {
                 ZStack {
-                    if esNoche(bebe.zona) {
+                    if Apariencia.compartida.esAcuarela {
+                        EscenaSuenoAcuarela(noche: esNoche(bebe.zona), durmiendo: dormida).transition(.opacity)
+                    } else if esNoche(bebe.zona) {
                         DibujoLuna(durmiendo: dormida).transition(.opacity)
                     } else {
                         DibujoSol(durmiendo: dormida).transition(.opacity)
                     }
                 }
-                .frame(width: 200, height: 158)
+                .frame(width: Apariencia.compartida.esAcuarela ? 260 : 200, height: Apariencia.compartida.esAcuarela ? 200 : 158)
                 .accessibilityHidden(true)
 
                 Text(frase(bebe, desde: desde))
@@ -117,7 +119,7 @@ struct SuenoView: View {
                 // Se redibuja cada segundo; el resto de la pantalla no.
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Text(Self.cronometro(desde: desde, ahora: ctx.date))
-                        .font(.system(size: 58, weight: .black, design: .rounded))
+                        .font(.michiRedonda(58))
                         .monospacedDigit()
                         .foregroundStyle(Color.michiTexto)
                         .contentTransition(.numericText())
@@ -126,16 +128,26 @@ struct SuenoView: View {
                 }
             }
 
-            Button { Task { await alternar() } } label: {
-                Text(dormida ? "Despertó" : "Se durmió")
-                    .font(.title3.weight(.black))
-                    .foregroundStyle(dormida ? Color.michiNoche : .white)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(dormida ? Color.michiLuna : Color.michiPrimario, in: .capsule)
-                    .contentShape(.capsule)
+            if Apariencia.compartida.esAcuarela {
+                Button { Task { await alternar() } } label: {
+                    Text(dormida ? "Despertó" : "Se durmió")
+                        .font(.title3.weight(.black))
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .buttonStyle(EstiloPincelada(pastel: dormida ? .amarillo : .lila))
+                .disabled(ocupado)
+            } else {
+                Button { Task { await alternar() } } label: {
+                    Text(dormida ? "Despertó" : "Se durmió")
+                        .font(.title3.weight(.black))
+                        .foregroundStyle(dormida ? Color.michiNoche : .white)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(dormida ? Color.michiLuna : Color.michiPrimario, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(EstiloPresion())
+                .disabled(ocupado)
             }
-            .buttonStyle(EstiloPresion())
-            .disabled(ocupado)
 
             horaDelCambio(zona: bebe.zona)
             if let siesta = modelo.siesta {
@@ -383,6 +395,41 @@ private struct GraficoSueno: View {
 }
 
 /// Luna durmiendo, en un lienzo de 200 × 158.
+/// Versión cute: Michi en acuarela con la luna o el sol. Dormida va en su nube; despierta, con los ojos abiertos.
+/// El sol y la luna siguen la regla de la app: hora del día (sol/luna) + estado (dormida/despierta).
+private struct EscenaSuenoAcuarela: View {
+    let noche: Bool
+    let durmiendo: Bool
+
+    var body: some View {
+        ZStack {
+            ManchaAcuarela(pastel: noche ? .lila : .amarillo, tamano: 220)
+                .opacity(noche ? 0.45 : 0.8)
+            Image(astro).resizable().scaledToFit()
+                .frame(width: 96, height: 96)
+                .offset(x: 80, y: -56)
+            if durmiendo {
+                Image(Dibujo.nubeBebe.imagen).resizable().scaledToFit()
+                    .frame(width: 210, height: 210)
+                    .offset(y: 14)
+            } else {
+                Image(Dibujo.bebe.imagen).resizable().scaledToFit()
+                    .frame(width: 140, height: 140)
+                    .offset(y: 18)
+            }
+        }
+    }
+
+    private var astro: String {
+        switch (noche, durmiendo) {
+        case (true, true): Dibujo.luna.imagen
+        case (true, false): Dibujo.lunaDespierta.imagen
+        case (false, true): Dibujo.solDormido.imagen
+        case (false, false): Dibujo.sol.imagen
+        }
+    }
+}
+
 private struct DibujoLuna: View {
     var durmiendo = true
     var body: some View {

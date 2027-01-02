@@ -22,8 +22,9 @@ struct Chip: View {
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 40)
-            .foregroundStyle(elegido ? .white : Color.michiTexto)
-            .background(elegido ? AnyShapeStyle(Color.michiPrimario) : AnyShapeStyle(.ultraThinMaterial), in: .capsule)
+            .foregroundStyle(elegido ? (Apariencia.compartida.esAcuarela ? Color.michiTinta : .white) : Color.michiTexto)
+            .background(elegido ? AnyShapeStyle(Apariencia.compartida.esAcuarela ? Color(hex: 0xF6C2CF) : Color.michiPrimario)
+                                : AnyShapeStyle(.ultraThinMaterial), in: .capsule)
         }
         .buttonStyle(EstiloPresion())
         .accessibilityAddTraits(elegido ? .isSelected : [])

@@ -50,7 +50,7 @@ struct JuegosView: View {
         let jugado = minutos.filter { $0.key != .pantalla }.values.reduce(0, +)
         let limite = bebe.limitePantalla ?? 0
 
-        Encabezado(titulo: "Juegos", subtitulo: jugado == 0 ? "Hoy: todavía nada" : "Hoy: \(Dia.duracion(minutos: jugado))") {
+        Encabezado(titulo: "Juegos", subtitulo: jugado == 0 ? "Hoy: todavía nada" : "Hoy: \(Dia.duracion(minutos: jugado))", dibujo: .sonajero, mancha: .lila) {
             BotonVidrio(icono: "plus", etiqueta: "Agregar un juego que se les pasó") { hoja = Hoja(actividad: nil) }
         }
         if let error = juegos.error { Text(error).font(.footnote).foregroundStyle(.red) }
@@ -120,7 +120,11 @@ struct JuegosView: View {
                 ForEach(todos ? TipoActividad.allCases : Array(TipoActividad.allCases.prefix(6))) { t in
                     Button { elegido = t } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: t.icono).font(.title2).foregroundStyle(t.color).frame(height: 30)
+                            if Apariencia.compartida.esAcuarela {
+                                DibujoAcuarela(t.dibujo, tamano: 46, mancha: t.pastel)
+                            } else {
+                                Image(systemName: t.icono).font(.title2).foregroundStyle(t.color).frame(height: 30)
+                            }
                             Text(t.texto)
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(Color.michiTexto)

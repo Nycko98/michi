@@ -26,6 +26,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSFaceIDUsageDescription: Para iniciar sesión en Michi con Face ID.
         NSSupportsLiveActivities: true
+        UIAppFonts: [Fredoka-SemiBold.ttf]
     entitlements:
       path: App/Michi.entitlements
       properties:

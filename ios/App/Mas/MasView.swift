@@ -54,10 +54,15 @@ struct HojaMas: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(modelo.bebe?.nombre ?? "Más")
-                    .font(.system(.title, design: .rounded).weight(.heavy))
-                    .foregroundStyle(Color.michiTexto)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 14) {
+                    if Apariencia.compartida.esAcuarela {
+                        DibujoAcuarela(.bebe, tamano: 64, mancha: .rosa)
+                    }
+                    Text(modelo.bebe?.nombre ?? "Más")
+                        .font(.michiRedonda(30))
+                        .foregroundStyle(Color.michiTexto)
+                        .accessibilityAddTraits(.isHeader)
+                }
 
                 VStack(spacing: 0) {
                     ForEach(SeccionMas.allCases) { seccion in
@@ -88,11 +93,15 @@ private struct FilaMas: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: seccion.icono)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Color.michiPrimario)
-                .frame(width: 40, height: 40)
-                .background(Color.michiPrimario.opacity(0.12), in: .rect(cornerRadius: 12))
+            if Apariencia.compartida.esAcuarela {
+                DibujoAcuarela(seccion.dibujo, tamano: 48, mancha: seccion.pastel)
+            } else {
+                Image(systemName: seccion.icono)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.michiPrimario)
+                    .frame(width: 40, height: 40)
+                    .background(Color.michiPrimario.opacity(0.12), in: .rect(cornerRadius: 12))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(seccion.titulo)
                     .font(.body.weight(.bold))

@@ -5,6 +5,9 @@ import SwiftUI
 struct Encabezado<Accion: View>: View {
     let titulo: String
     var subtitulo: String?
+    /// Dibujo de la versión cute, a la derecha del título (solo con el tema Acuarela).
+    var dibujo: Dibujo?
+    var mancha: Pastel = .rosa
     @ViewBuilder var accion: Accion
 
     var body: some View {
@@ -16,11 +19,15 @@ struct Encabezado<Accion: View>: View {
                         .foregroundStyle(Color.michiTenue)
                 }
                 Text(titulo)
-                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .font(.michiRedonda(32))
                     .foregroundStyle(Color.michiTexto)
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer()
+            if let dibujo, Apariencia.compartida.esAcuarela {
+                DibujoAcuarela(dibujo, tamano: 64, mancha: mancha)
+                    .padding(.bottom, -4)
+            }
             accion
         }
         .padding(.top, 8)

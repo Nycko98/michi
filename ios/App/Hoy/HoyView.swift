@@ -56,7 +56,7 @@ struct HoyView: View {
     // MARK: Partes de la pantalla
     
     private var encabezado: some View {
-        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy) {
+        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy, dibujo: .bebe, mancha: .rosa) {
             
             BotonVidrio(icono: "person.crop.circle", etiqueta: "Cuenta y ajustes", color: .michiTexto) {
                 abrirCuenta()
@@ -107,7 +107,67 @@ struct HoyView: View {
         String(nombre.trimmingCharacters(in: .whitespaces).first.map(String.init)?.uppercased() ?? "·")
     }
 
+    @ViewBuilder
     private func tarjetaLeche(_ bebe: Bebe) -> some View {
+        if Apariencia.compartida.esAcuarela {
+            tarjetaLecheAcuarela(bebe)
+        } else {
+            tarjetaLecheClasica(bebe)
+        }
+    }
+
+    /// Versión cute: fondo rosado claro con una mancha de acuarela, anillo pastel y texto en tinta.
+    private func tarjetaLecheAcuarela(_ bebe: Bebe) -> some View {
+        let meta = bebe.metaMl
+        let total = modelo.totalHoy
+        let cumplida = total >= meta
+        let pastel: Pastel = cumplida ? .menta : .rosa
+        let acento = Color(hex: cumplida ? 0x3F7D5C : 0x8A4A63)
+
+        return HStack(spacing: 16) {
+            AnilloPorcentaje(progreso: Double(total) / Double(max(meta, 1)),
+                             color: Color(hex: cumplida ? 0x6FBF93 : 0xE27C9A), grosor: 11,
+                             pista: Color.white.opacity(0.9), colorTexto: Color.michiTinta)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Leche de hoy")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(acento)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(total)")
+                        .font(.michiRedonda(38))
+                        .monospacedDigit()
+                    Text("de \(meta) ml").font(.callout.weight(.bold)).foregroundStyle(acento)
+                }
+                Text(cumplida ? (total > meta ? "Meta cumplida · +\(total - meta) ml" : "Meta cumplida")
+                              : "Faltan \(meta - total) ml")
+                    .font(.footnote.weight(.heavy))
+                    .foregroundStyle(acento)
+                Text(lineaUltima).font(.footnote.weight(.bold)).foregroundStyle(acento)
+                if let proxima = modelo.textoProximaLeche {
+                    Label(proxima, systemImage: "clock.fill")
+                        .font(.footnote.weight(.heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.white.opacity(0.7), in: .capsule)
+                        .padding(.top, 6)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Color.michiTinta)
+        .padding(18)
+        .background {
+            pastel.fondo
+                .overlay(alignment: .topTrailing) {
+                    ManchaAcuarela(pastel: pastel, tamano: 260).offset(x: 60, y: -60)
+                }
+                .clipShape(.rect(cornerRadius: 28))
+        }
+    }
+
+    private func tarjetaLecheClasica(_ bebe: Bebe) -> some View {
         let meta = bebe.metaMl
         let total = modelo.totalHoy
         let cumplida = total >= meta
@@ -147,14 +207,24 @@ struct HoyView: View {
         .shadow(color: Color.michiPrimario.opacity(0.3), radius: 16, y: 8)
     }
     
+    @ViewBuilder
     private var botonAnotar: some View {
-        Button { anotando = true } label: {
-            Label("Anotar toma", systemImage: "plus.circle.fill")
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
+        if Apariencia.compartida.esAcuarela {
+            Button { anotando = true } label: {
+                Label("Anotar toma", systemImage: "plus")
+                    .font(.headline.weight(.heavy))
+                    .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .buttonStyle(EstiloPincelada(pastel: .rosa, suave: true))
+        } else {
+            Button { anotando = true } label: {
+                Label("Anotar toma", systemImage: "plus.circle.fill")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .foregroundStyle(Color.michiPrimario)
+            .fondoSolido(en: Capsule())
         }
-        .foregroundStyle(Color.michiPrimario)
-        .fondoSolido(en: Capsule())
     }
     
     private var proximo: ModeloSalud.Pendiente? {
@@ -277,13 +347,13 @@ struct HoyView: View {
         TimelineView(.everyMinute) { ctx in
             if let s = modelo.suenoEnCurso {
                 TarjetaDato(titulo: "Duerme hace", valor: Dia.hace(s.inicio, ahora: ctx.date),
-                            detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true)
+                            detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true, dibujo: .luna)
             } else if let fin = modelo.ultimoSueno?.fin {
                 TarjetaDato(titulo: "Despierta hace", valor: Dia.hace(fin, ahora: ctx.date),
                             detalle: modelo.siesta.map { "\($0.deNoche ? "Sueño" : "Siesta") \($0.horas(zona: zona))" }
-                                ?? "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true)
+                                ?? "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true, dibujo: .sol)
             } else {
-                TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true)
+                TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true, dibujo: .nube)
             }
         }
     }
@@ -296,10 +366,11 @@ struct HoyView: View {
                 valor: "hace \(Dia.hace(panal.cambiadoEn, ahora: modelo.ahora))",
                 detalle: [panal.tipo.texto, modelo.bebe?.nombreDe(panal.registradoPor)]
                     .compactMap { $0 }
-                    .joined(separator: " · ")
+                    .joined(separator: " · "),
+                dibujo: .panal
             )
         } else {
-            TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros")
+            TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros", dibujo: .panal)
         }
     }
     
@@ -311,12 +382,13 @@ struct HoyView: View {
                     titulo: s.nombre,
                     valor: s.dado ? "Dado" : "Pendiente",
                     detalle: detalleSuplemento(s),
-                    destacado: !s.dado
+                    destacado: !s.dado,
+                    dibujo: .gota
                 )
             }
             .buttonStyle(EstiloPresion())
         } else {
-            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…")
+            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…", dibujo: .gota)
         }
     }
 
@@ -325,9 +397,9 @@ struct HoyView: View {
             .filter { $0.key != .pantalla }.values.reduce(0, +)
         return Button(action: abrirJuegos) {
             if let a = modelo.juegos.enCurso {
-                TarjetaDato(titulo: "Jugando ahora", valor: a.tipo.texto, detalle: "desde las \(Dia.hora(a.inicio, zona: zona))", destacado: true)
+                TarjetaDato(titulo: "Jugando ahora", valor: a.tipo.texto, detalle: "desde las \(Dia.hora(a.inicio, zona: zona))", destacado: true, dibujo: a.tipo.dibujo)
             } else {
-                TarjetaDato(titulo: "Juegos hoy", valor: modelo.juegos.cargado ? Dia.duracion(minutos: minutos) : "–", detalle: "toca para empezar")
+                TarjetaDato(titulo: "Juegos hoy", valor: modelo.juegos.cargado ? Dia.duracion(minutos: minutos) : "–", detalle: "toca para empezar", dibujo: .tortuga)
             }
         }
         .buttonStyle(EstiloPresion())

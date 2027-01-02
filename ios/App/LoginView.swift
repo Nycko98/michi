@@ -78,7 +78,7 @@ struct LoginView: View {
             if hayBiometria {
                 Toggle("Entrar con \(AccesoRapido.nombre) la próxima vez", isOn: $recordar)
                     .font(.subheadline.weight(.bold))
-                    .tint(.white.opacity(0.45))
+                    .tint(Apariencia.compartida.esAcuarela ? Color.michiPrimario : .white.opacity(0.45))
                     .padding(.vertical, 4)
             }
         }
@@ -126,6 +126,37 @@ private struct PantallaEntrada<Contenido: View>: View {
     @ViewBuilder var contenido: Contenido
 
     var body: some View {
+        if Apariencia.compartida.esAcuarela { acuarela } else { clasica }
+    }
+
+    /// Versión cute: fondo crema, Michi dormida en su nube bajo la luna, y el nombre centrado.
+    private var acuarela: some View {
+        VStack(spacing: 10) {
+            Spacer(minLength: 0)
+            Text("Michi")
+                .font(.michiRedonda(52))
+                .accessibilityAddTraits(.isHeader)
+            Text("Todo sobre Michi, en familia.")
+                .font(.headline)
+                .foregroundStyle(Color.michiTenue)
+                .padding(.bottom, 14)
+            contenido
+        }
+        .foregroundStyle(Color.michiTexto)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                Color.michiFondo
+                FondoEntradaAcuarela().opacity(dibujo).padding(.top, 40)
+            }
+            .ignoresSafeArea()
+        }
+        .animation(.easeInOut(duration: 0.25), value: dibujo)
+    }
+
+    private var clasica: some View {
         VStack(alignment: .leading, spacing: 10) {
             Spacer(minLength: 0)
             Text("Michi")
@@ -142,6 +173,23 @@ private struct PantallaEntrada<Contenido: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { FondoEntrada().opacity(dibujo).background(Color.michiPrimario).ignoresSafeArea() }
         .animation(.easeInOut(duration: 0.25), value: dibujo)
+    }
+}
+
+/// Dibujo de entrada de la versión cute: mancha rosada, luna y Michi dormida en su nube.
+private struct FondoEntradaAcuarela: View {
+    var body: some View {
+        ZStack {
+            ManchaAcuarela(pastel: .rosa, tamano: 330).opacity(0.7)
+            Image(Dibujo.luna.imagen).resizable().scaledToFit()
+                .frame(width: 110, height: 110)
+                .offset(x: 105, y: -95)
+            Image(Dibujo.nubeBebe.imagen).resizable().scaledToFit()
+                .frame(width: 290, height: 290)
+                .offset(y: 20)
+        }
+        .frame(height: 380)
+        .accessibilityHidden(true)
     }
 }
 
@@ -181,7 +229,13 @@ private struct BotonEntrada<Contenido: View>: View {
             .font(.title3.weight(.heavy))
             .foregroundStyle(Color(hex: 0x3A2030))
             .frame(maxWidth: .infinity, minHeight: 60)
-            .background(.white, in: .rect(cornerRadius: 22))
+            .background {
+                if Apariencia.compartida.esAcuarela {
+                    Image(Pastel.rosa.pincel).resizable()
+                } else {
+                    RoundedRectangle(cornerRadius: 22).fill(.white)
+                }
+            }
             .contentShape(.rect(cornerRadius: 22))
     }
 }
@@ -194,6 +248,11 @@ private struct CampoEntrada: ViewModifier {
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
             .background(.white.opacity(0.94), in: .rect(cornerRadius: 16))
+            .overlay {
+                if Apariencia.compartida.esAcuarela {
+                    RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0x4A3540).opacity(0.12), lineWidth: 1.5)
+                }
+            }
             .environment(\.colorScheme, .light)   // el fondo es siempre claro
     }
 }

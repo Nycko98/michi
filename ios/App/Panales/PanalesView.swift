@@ -33,7 +33,7 @@ struct PanalesView: View {
                             resumen(delDia)
                         }
                     } header: {
-                        Encabezado(titulo: "Pañales", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "cambio" : "cambios")") {
+                        Encabezado(titulo: "Pañales", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "cambio" : "cambios")", dibujo: .panal, mancha: .amarillo) {
                             BotonVidrio(icono: "plus", etiqueta: "Anotar con detalle") { nuevo = .caca }
                         }
                         .encabezadoLista()
@@ -216,6 +216,34 @@ private struct BotonPanal: View {
     }
 
     var body: some View {
+        if Apariencia.compartida.esAcuarela { acuarela } else { clasico }
+    }
+
+    /// Versión cute: tarjeta blanca con una mancha de color y la gotita o la caquita con carita.
+    private var acuarela: some View {
+        let par: (dibujo: Dibujo, pastel: Pastel) = switch tipo {
+        case .pipi: (.gota, .cielo)
+        case .caca: (.caca, .durazno)
+        case .ambos: (.gotaAmarilla, .amarillo)
+        }
+        let dibujo = par.dibujo, pastel = par.pastel
+        return VStack(spacing: 2) {
+            DibujoAcuarela(dibujo, tamano: 58)
+            Text(tipo.texto).font(.headline).foregroundStyle(Color.michiTexto)
+        }
+        .frame(maxWidth: .infinity, minHeight: 110)
+        .background {
+            Color.michiTarjeta
+                .overlay(alignment: .topLeading) {
+                    ManchaAcuarela(pastel: pastel, tamano: 150).offset(x: -24, y: -22).opacity(0.8)
+                }
+                .clipShape(.rect(cornerRadius: 22))
+                .shadow(color: Color(hex: 0x96646E).opacity(0.10), radius: 10, y: 5)
+        }
+        .contentShape(.rect(cornerRadius: 22))
+    }
+
+    private var clasico: some View {
         VStack(spacing: 6) {
             HStack(spacing: 2) {
                 if tipo != .caca {

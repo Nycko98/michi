@@ -33,7 +33,7 @@ struct AjustesView: View {
                     }
                 } header: {
                     VStack(alignment: .leading, spacing: 14) {
-                        Encabezado(titulo: "Ajustes", subtitulo: "Meta y suplementos cambian para toda la familia") { EmptyView() }
+                        Encabezado(titulo: "Ajustes", subtitulo: "Meta y suplementos cambian para toda la familia", dibujo: .movil, mancha: .cielo) { EmptyView() }
                         Text(bebe.nombre)
                     }
                     .encabezadoLista()
@@ -183,7 +183,12 @@ struct AjustesView: View {
                 ForEach(TemaMichi.allCases) { t in
                     Button { apariencia.tema = t } label: {
                         ZStack {
-                            Circle().fill(t.paleta.primario).frame(width: 38, height: 38)
+                            if t == .acuarela {
+                                Circle().fill(Pastel.rosa.fondo).frame(width: 38, height: 38)
+                                DibujoAcuarela(.bebe, tamano: 34)
+                            } else {
+                                Circle().fill(t.paleta.primario).frame(width: 38, height: 38)
+                            }
                             if apariencia.tema == t {
                                 Circle().strokeBorder(Color.michiTexto, lineWidth: 2).frame(width: 46, height: 46)
                                 Image(systemName: "checkmark").font(.subheadline.weight(.black)).foregroundStyle(.white)
