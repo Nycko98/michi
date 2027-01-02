@@ -61,7 +61,7 @@ struct GraficoComparacion: View {
             Text("\(texto) \(valor) ml").foregroundStyle(Color.michiTexto)
             Text(d == 0 ? "igual" : (d > 0 ? "+\(d) ml" : "\(d) ml"))
                 .fontWeight(.heavy)
-                .foregroundStyle(d == 0 ? Color.michiTenue : (d > 0 ? Color.michiOk : Color.michiPrimario))
+                .foregroundStyle(d == 0 ? Color.michiTenue : (d > 0 ? Pastel.menta.tinta : Color.michiPrimario))
         }
         .font(.subheadline)
         .monospacedDigit()
@@ -76,10 +76,10 @@ struct GraficoComparacion: View {
                                            lineCap: .round, dash: p.serie == "Ayer" ? [4, 3] : []))
             }
             RuleMark(y: .value("Meta", meta))
-                .foregroundStyle(Color.michiOk)
-                .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .foregroundStyle(Pastel.menta.fuerte)
+                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .annotation(position: .top, alignment: .leading) {
-                    Text("Meta \(meta) ml").font(.caption2.weight(.semibold)).foregroundStyle(Color.michiOk)
+                    Text("Meta \(meta) ml").font(.caption2.weight(.semibold)).foregroundStyle(Pastel.menta.tinta)
                 }
             if esHoy {
                 RuleMark(x: .value("Ahora", Double(c.corte) / 60))

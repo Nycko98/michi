@@ -180,7 +180,7 @@ private struct PantallaEntrada<Contenido: View>: View {
 private struct FondoEntradaAcuarela: View {
     var body: some View {
         ZStack {
-            ManchaAcuarela(pastel: .rosa, tamano: 330).opacity(0.7)
+            ManchaAcuarela(pastel: .tema, tamano: 330).opacity(0.7)
             Image(Dibujo.luna.imagen).resizable().scaledToFit()
                 .frame(width: 110, height: 110)
                 .offset(x: 105, y: -95)
@@ -231,7 +231,7 @@ private struct BotonEntrada<Contenido: View>: View {
             .frame(maxWidth: .infinity, minHeight: 60)
             .background {
                 if Apariencia.compartida.esAcuarela {
-                    Image(Pastel.rosa.pincel).resizable()
+                    Image(Pastel.tema.pincel).resizable()
                 } else {
                     RoundedRectangle(cornerRadius: 22).fill(.white)
                 }

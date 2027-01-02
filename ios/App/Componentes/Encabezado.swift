@@ -7,7 +7,7 @@ struct Encabezado<Accion: View>: View {
     var subtitulo: String?
     /// Dibujo de la versión cute, a la derecha del título (solo con el tema Acuarela).
     var dibujo: Dibujo?
-    var mancha: Pastel = .rosa
+    var mancha: Pastel = .tema
     @ViewBuilder var accion: Accion
 
     var body: some View {

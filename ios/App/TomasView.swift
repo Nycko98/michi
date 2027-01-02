@@ -54,7 +54,7 @@ struct TomasView: View {
                         // Todo lo de arriba va en el encabezado y no en filas: la lista recorta las esquinas de sus filas,
                         // y se comía los bordes del selector Tomas | Comparar.
                         VStack(spacing: 12) {
-                            Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")", dibujo: .mamadera, mancha: .rosa) {
+                            Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")", dibujo: .mamadera, mancha: .tema) {
                                 BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
                             }
                             Resumen(total: Dia.total(delDia), meta: bebe.metaMl, repetir: esHoy ? delDia.first?.ml : nil,
@@ -143,7 +143,7 @@ struct TomasView: View {
     }
 }
 
-/// La tarjeta del día, del color del tema: la mamadera se llena con lo que va tomando. Verde al cumplir la meta.
+/// La tarjeta del día, en el pastel del tema: la mamadera se llena con lo que va tomando. Menta al cumplir la meta.
 private struct Resumen: View {
     let total: Int
     let meta: Int
@@ -155,7 +155,8 @@ private struct Resumen: View {
     let alRepetir: (Int) -> Void
 
     private var cumplida: Bool { total >= meta }
-    private var color: Color { cumplida ? .michiOk : .michiPrimario }
+    /// Pastel del tema, o menta al cumplir la meta.
+    private var pastel: Pastel { cumplida ? .menta : .tema }
     private var progreso: Double { Double(total) / Double(max(meta, 1)) }
 
     var body: some View {
@@ -165,21 +166,22 @@ private struct Resumen: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text("\(total)")
-                            .font(.system(size: 54, weight: .black, design: .rounded))
+                            .font(.michiRedonda(54))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                        Text("ml").font(.title3.weight(.heavy)).opacity(0.85)
+                        Text("ml").font(.title3.weight(.heavy)).foregroundStyle(pastel.tinta)
                     }
                     Text(verbatim: "\(Int((progreso * 100).rounded())) % de \(meta) ml")
                         .font(.subheadline.weight(.bold))
-                        .opacity(0.9)
+                        .foregroundStyle(pastel.tinta)
                     Text(estado)
                         .font(.subheadline.weight(.heavy))
+                        .foregroundStyle(pastel.tinta)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(.white.opacity(0.22), in: .capsule)
+                        .background(.white.opacity(0.7), in: .capsule)
                         .padding(.top, 4)
                 }
                 Spacer(minLength: 0)
@@ -189,36 +191,31 @@ private struct Resumen: View {
             if let proxima {
                 Label(proxima, systemImage: "clock.fill")
                     .font(.headline)
+                    .foregroundStyle(pastel.tinta)
                     .frame(maxWidth: .infinity)
             }
 
             if let repetir {
                 Button { alRepetir(repetir) } label: {
                     Label("Repetir \(repetir) ml ahora", systemImage: "arrow.counterclockwise")
-                        .font(.headline)
-                        .foregroundStyle(color)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .background(.white, in: .capsule)
-                        .contentShape(.capsule)
+                        .font(.headline.weight(.heavy))
+                        .frame(maxWidth: .infinity, minHeight: 52)
                 }
-                .buttonStyle(EstiloPresion())
+                .buttonStyle(EstiloPincelada(pastel: pastel))
                 .disabled(ocupado)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.michiTexto)
         .padding(18)
         .background {
-            ZStack {
-                color
-                // Los mismos círculos suaves de la pantalla de entrada.
-                Circle().fill(.white.opacity(0.09)).frame(width: 300).offset(x: 130, y: -70)
-                Circle().fill(.white.opacity(0.09)).frame(width: 180).offset(x: 130, y: -70)
-            }
-            // Recortar solo afecta lo que se ve: sin esto, los círculos tapaban el botón + de arriba y se comían el toque.
-            .allowsHitTesting(false)
+            pastel.fondo
+                .overlay(alignment: .topTrailing) {
+                    ManchaAcuarela(pastel: pastel, tamano: 280).offset(x: 70, y: -70)
+                }
+                // Sin esto, la mancha tapaba el botón + de arriba y se comía el toque.
+                .allowsHitTesting(false)
         }
         .clipShape(.rect(cornerRadius: 28))
-        .shadow(color: color.opacity(0.3), radius: 14, y: 7)
         .animation(.spring(duration: 0.45, bounce: 0.1), value: total)
     }
 
@@ -330,7 +327,7 @@ private struct GraficoTomas: View {
         let tope = max(meta, dias.map { $0.ml }.max() ?? meta, 1)
         let alto = 96 / CGFloat(tope)
         VStack(alignment: .leading, spacing: 12) {
-            Text("\u{da}ltimos 7 d\u{ed}as").font(.headline)
+            Text("\u{da}ltimos 7 d\u{ed}as").font(.michiRedonda(19, relativa: .headline))
             HStack(alignment: .bottom, spacing: 7) {
                 ForEach(dias) { b in
                     Button { alTocar(b.clave) } label: { columna(b, alto: alto) }
@@ -338,8 +335,10 @@ private struct GraficoTomas: View {
                 }
             }
             HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 3).fill(Color.michiPrimario).frame(width: 11, height: 11)
-                Text("ml por d\u{ed}a \u{b7} meta \(meta) ml").font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+                RoundedRectangle(cornerRadius: 3).fill(Pastel.tema.fuerte).frame(width: 11, height: 11)
+                Text("ml por d\u{ed}a").font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
+                RoundedRectangle(cornerRadius: 3).fill(Pastel.menta.fuerte).frame(width: 11, height: 11).padding(.leading, 6)
+                Text("meta \(meta) ml").font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
             }
         }
         .foregroundStyle(Color.michiTexto)
@@ -349,9 +348,11 @@ private struct GraficoTomas: View {
         VStack(spacing: 4) {
             Text("\(b.ml)").font(.footnote.weight(.bold)).monospacedDigit()
                 .opacity(b.ml == 0 ? 0.4 : 1)
-            RoundedRectangle(cornerRadius: 6)
-                .fill(b.ml >= meta ? Color.michiOk : Color.michiPrimario)
+            // Barra pintada como pincelada: pastel del tema, menta si cumplió la meta.
+            Image((b.ml >= meta ? Pastel.menta : Pastel.tema).pincel)
+                .resizable()
                 .frame(height: CGFloat(b.ml) * alto)
+                .clipShape(.rect(cornerRadius: 8))
                 .opacity(b.ml == 0 ? 0 : 1)
             Text(b.nombre).font(.footnote.weight(.semibold)).foregroundStyle(Color.michiTenue)
         }

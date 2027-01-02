@@ -23,7 +23,7 @@ struct Chip: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 40)
             .foregroundStyle(elegido ? (Apariencia.compartida.esAcuarela ? Color.michiTinta : .white) : Color.michiTexto)
-            .background(elegido ? AnyShapeStyle(Apariencia.compartida.esAcuarela ? Color(hex: 0xF6C2CF) : Color.michiPrimario)
+            .background(elegido ? AnyShapeStyle(Apariencia.compartida.esAcuarela ? Pastel.tema.claro : Color.michiPrimario)
                                 : AnyShapeStyle(.ultraThinMaterial), in: .capsule)
         }
         .buttonStyle(EstiloPresion())

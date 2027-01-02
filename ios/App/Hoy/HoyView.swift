@@ -56,7 +56,7 @@ struct HoyView: View {
     // MARK: Partes de la pantalla
     
     private var encabezado: some View {
-        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy, dibujo: .bebe, mancha: .rosa) {
+        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy, dibujo: .bebe, mancha: .tema) {
             
             BotonVidrio(icono: "person.crop.circle", etiqueta: "Cuenta y ajustes", color: .michiTexto) {
                 abrirCuenta()
@@ -121,13 +121,13 @@ struct HoyView: View {
         let meta = bebe.metaMl
         let total = modelo.totalHoy
         let cumplida = total >= meta
-        let pastel: Pastel = cumplida ? .menta : .rosa
-        let acento = Color(hex: cumplida ? 0x3F7D5C : 0x8A4A63)
+        let pastel: Pastel = cumplida ? .menta : .tema
+        let acento = pastel.tinta
 
         return HStack(spacing: 16) {
             AnilloPorcentaje(progreso: Double(total) / Double(max(meta, 1)),
-                             color: Color(hex: cumplida ? 0x6FBF93 : 0xE27C9A), grosor: 11,
-                             pista: Color.white.opacity(0.9), colorTexto: Color.michiTinta)
+                             color: pastel.fuerte, grosor: 11,
+                             pista: Color.white.opacity(0.9), colorTexto: Color.michiTexto)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Leche de hoy")
                     .font(.subheadline.weight(.bold))
@@ -156,7 +156,7 @@ struct HoyView: View {
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(Color.michiTinta)
+        .foregroundStyle(Color.michiTexto)
         .padding(18)
         .background {
             pastel.fondo
@@ -215,7 +215,7 @@ struct HoyView: View {
                     .font(.headline.weight(.heavy))
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
-            .buttonStyle(EstiloPincelada(pastel: .rosa, suave: true))
+            .buttonStyle(EstiloPincelada(pastel: .tema, suave: true))
         } else {
             Button { anotando = true } label: {
                 Label("Anotar toma", systemImage: "plus.circle.fill")
@@ -237,23 +237,30 @@ struct HoyView: View {
         let cuando = Dia.enDias(dias)
         let titulo: String = dias < 0 ? "Pendiente desde \(cuando)" : cuando.prefix(1).uppercased() + String(cuando.dropFirst())
         return Button(action: abrirSalud) {
-            TarjetaVidrio {
-                HStack(spacing: 14) {
-                    HojitaCalendario(dia: p.dia)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(titulo)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(dias <= 1 ? Color.michiPrimario : Color.michiTenue)
-                        Text(p.titulo).font(.headline).foregroundStyle(Color.michiTexto)
-                        Text(p.detalle)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.michiTenue)
-                            .lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Color.michiTenue)
+            HStack(spacing: 14) {
+                HojitaCalendario(dia: p.dia)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Pastel.menta.tinta)
+                    Text(p.titulo).font(.michiRedonda(20, relativa: .headline)).foregroundStyle(Color.michiTexto)
+                    Text(p.detalle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Pastel.menta.tinta)
+                        .lineLimit(2)
                 }
-                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                DibujoAcuarela(.osito, tamano: 48)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                Pastel.menta.fondo
+                    .overlay(alignment: .topTrailing) {
+                        ManchaAcuarela(pastel: .menta, tamano: 240).offset(x: 70, y: -70)
+                    }
+                    .clipShape(.rect(cornerRadius: 24))
             }
             .contentShape(.rect(cornerRadius: 24))
             .accessibilityElement(children: .combine)

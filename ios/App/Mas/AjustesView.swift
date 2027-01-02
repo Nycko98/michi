@@ -183,12 +183,7 @@ struct AjustesView: View {
                 ForEach(TemaMichi.allCases) { t in
                     Button { apariencia.tema = t } label: {
                         ZStack {
-                            if t == .acuarela {
-                                Circle().fill(Pastel.rosa.fondo).frame(width: 38, height: 38)
-                                DibujoAcuarela(.bebe, tamano: 34)
-                            } else {
-                                Circle().fill(t.paleta.primario).frame(width: 38, height: 38)
-                            }
+                            Circle().fill(t.paleta.primario).frame(width: 38, height: 38)
                             if apariencia.tema == t {
                                 Circle().strokeBorder(Color.michiTexto, lineWidth: 2).frame(width: 46, height: 46)
                                 Image(systemName: "checkmark").font(.subheadline.weight(.black)).foregroundStyle(.white)

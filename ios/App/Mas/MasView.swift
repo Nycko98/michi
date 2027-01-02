@@ -56,7 +56,7 @@ struct HojaMas: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 14) {
                     if Apariencia.compartida.esAcuarela {
-                        DibujoAcuarela(.bebe, tamano: 64, mancha: .rosa)
+                        DibujoAcuarela(.bebe, tamano: 64, mancha: .tema)
                     }
                     Text(modelo.bebe?.nombre ?? "Más")
                         .font(.michiRedonda(30))

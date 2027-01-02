@@ -233,22 +233,23 @@ struct HojitaCalendario: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(CacheFechas.compartida.formato("MMMM", zona: Dia.zonaUTC).string(from: Dia.fecha(dia)))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.white)
+            Text(CacheFechas.compartida.formato("MMMM", zona: Dia.zonaUTC).string(from: Dia.fecha(dia)).uppercased())
+                .font(.caption2.weight(.heavy))
+                .foregroundStyle(Color.michiTinta)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .padding(.vertical, 3)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity)
-                .background(Color(hex: 0x3A2030))
+                .background(Pastel.menta.color)
             Text("\(Int(dia.suffix(2)) ?? 0)")
-                .font(.system(size: 30, weight: .black, design: .rounded))
-                .foregroundStyle(Color(hex: 0x3A2030))
-                .padding(.vertical, 5)
+                .font(.michiRedonda(30))
+                .foregroundStyle(Color.michiTinta)
+                .padding(.vertical, 4)
         }
         .frame(width: 70)
         .background(.white)
         .clipShape(.rect(cornerRadius: 18))
+        .shadow(color: Color(hex: 0x96646E).opacity(0.10), radius: 6, y: 3)
     }
 }
 

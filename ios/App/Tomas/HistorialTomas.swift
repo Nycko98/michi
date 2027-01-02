@@ -24,9 +24,9 @@ struct FilaDia: View {
                 let marca = min(1, Double(meta) / Double(max(1, escala)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.michiBorde.opacity(0.7))
-                    Capsule().fill(ml >= meta ? Color.michiOk : Color.michiPrimario)
+                    Capsule().fill(ml >= meta ? Pastel.menta.fuerte : Pastel.tema.fuerte)
                         .frame(width: max(8, ancho * fraccion))
-                    Rectangle().fill(Color.michiOk).frame(width: 2).offset(x: ancho * marca - 1)
+                    Rectangle().fill(Pastel.menta.tinta).frame(width: 2).offset(x: ancho * marca - 1)
                 }
             }
             .frame(height: 10)

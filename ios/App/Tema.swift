@@ -12,9 +12,7 @@ extension Color {
     static var michiSuave: Color { Apariencia.compartida.tema.paleta.suave }
     static let michiOk = Color(hex: 0x3BAA7E)
     /// Fondo sólido de las tarjetas de contenido (el vidrio queda solo para el chrome: barra, hojas, controles).
-    static var michiTarjeta: Color {
-        Apariencia.compartida.esAcuarela ? Color(claro: 0xFFFFFF, oscuro: 0x2A2538) : Color(claro: 0xFFFFFF, oscuro: 0x201A20)
-    }
+    static var michiTarjeta: Color { Color(claro: 0xFFFFFF, oscuro: 0x201A20) }
 
     init(hex: UInt32) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
@@ -42,12 +40,7 @@ final class Apariencia {
     var anotarConTeclado: Bool { didSet { UserDefaults.standard.set(anotarConTeclado, forKey: "anotarConTeclado") } }
 
     private init() {
-        // La versión cute (Acuarela) queda puesta una vez para todos; después se puede cambiar en Ajustes.
-        if !UserDefaults.standard.bool(forKey: "acuarelaPuesta") {
-            UserDefaults.standard.set(true, forKey: "acuarelaPuesta")
-            UserDefaults.standard.set(TemaMichi.acuarela.rawValue, forKey: "tema")
-        }
-        tema = UserDefaults.standard.string(forKey: "tema").flatMap(TemaMichi.init(rawValue:)) ?? .acuarela
+        tema = UserDefaults.standard.string(forKey: "tema").flatMap(TemaMichi.init(rawValue:)) ?? .rosado
         modo = UserDefaults.standard.string(forKey: "modo").flatMap(ModoMichi.init(rawValue:)) ?? .automatico
         anotarConTeclado = UserDefaults.standard.bool(forKey: "anotarConTeclado")
     }
@@ -78,7 +71,7 @@ enum ModoMichi: String, CaseIterable, Identifiable {
 
 /// Los temas de la web (globals.css) más "Rosa bebé" (solo app por ahora), cada uno con su versión oscura.
 enum TemaMichi: String, CaseIterable, Identifiable {
-    case acuarela, rosado, rosabebe, lavanda, menta, cielo, durazno, grafito
+    case rosado, rosabebe, lavanda, menta, cielo, durazno, grafito
 
     struct Paleta {
         let primario, fondo, texto, tenue, borde, suave: Color
@@ -91,18 +84,12 @@ enum TemaMichi: String, CaseIterable, Identifiable {
     var nombre: String {
         switch self {
         case .rosabebe: "Rosa bebé"
-        case .acuarela: "Acuarela"
         default: rawValue.capitalized
         }
     }
     var paleta: Paleta { Self.paletas[self]! }
 
     private static let paletas: [TemaMichi: Paleta] = [
-        // Versión cute: fondo crema, tinta café oscura y pasteles. El primario es un rosado más firme
-        // para que el texto blanco siga leyéndose donde se usa; los botones grandes van como pinceladas.
-        .acuarela: Paleta(primario: Color(claro: 0xC2577D, oscuro: 0xE58FA8), fondo: Color(claro: 0xFFF8F1, oscuro: 0x1F1B2B),
-                          texto: Color(claro: 0x4A3540, oscuro: 0xFBF3EA), tenue: Color(claro: 0x80697A, oscuro: 0xCFC2D0),
-                          borde: Color(claro: 0xF1E4DE, oscuro: 0x3A3246), suave: Color(claro: 0xFDEBEF, oscuro: 0x3A2A36)),
         .rosado: Paleta(primario: Color(hex: 0xE5577E), fondo: Color(claro: 0xFFF7F9, oscuro: 0x1C1218),
                         texto: Color(claro: 0x3A2030, oscuro: 0xFBEFF3), tenue: Color(claro: 0x86647A, oscuro: 0xC4A9B6),
                         borde: Color(claro: 0xEADFE3, oscuro: 0x3C3138), suave: Color(claro: 0xFCE7EE, oscuro: 0x33202B),
@@ -152,7 +139,7 @@ extension View {
     @ViewBuilder
     func botonPrincipal() -> some View {
         if Apariencia.compartida.esAcuarela {
-            buttonStyle(EstiloPincelada(pastel: .rosa))
+            buttonStyle(EstiloPincelada(pastel: .tema))
         } else {
             if #available(iOS 26, *) {
                 buttonStyle(.glassProminent).tint(.michiPrimario)
