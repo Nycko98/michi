@@ -78,7 +78,7 @@ struct BolsoView: View {
             FondoMichi()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Encabezado(titulo: "Bolso", subtitulo: subtitulo, dibujo: .bolso, mancha: .tema) { EmptyView() }
+                    Encabezado(titulo: "Bolso", subtitulo: subtitulo, dibujo: Dibujo.bolso, mancha: Pastel.tema) { EmptyView() }
                     if let error = bolso.error { Text(error).font(.footnote).foregroundStyle(.red) }
                     if bolso.cargado {
                         resumen

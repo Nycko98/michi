@@ -33,7 +33,7 @@ struct PanalesView: View {
                             resumen(delDia)
                         }
                     } header: {
-                        Encabezado(titulo: "Pañales", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "cambio" : "cambios")", dibujo: .panal, mancha: .amarillo) {
+                        Encabezado(titulo: "Pañales", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "cambio" : "cambios")", dibujo: Dibujo.panal, mancha: Pastel.amarillo) {
                             BotonVidrio(icono: "plus", etiqueta: "Anotar con detalle") { nuevo = .caca }
                         }
                         .encabezadoLista()

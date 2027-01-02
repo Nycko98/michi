@@ -33,7 +33,7 @@ struct AjustesView: View {
                     }
                 } header: {
                     VStack(alignment: .leading, spacing: 14) {
-                        Encabezado(titulo: "Ajustes", subtitulo: "Meta y suplementos cambian para toda la familia", dibujo: .movil, mancha: .cielo) { EmptyView() }
+                        Encabezado(titulo: "Ajustes", subtitulo: "Meta y suplementos cambian para toda la familia", dibujo: Dibujo.movil, mancha: Pastel.cielo) { EmptyView() }
                         Text(bebe.nombre)
                     }
                     .encabezadoLista()

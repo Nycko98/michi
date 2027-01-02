@@ -50,7 +50,7 @@ struct JuegosView: View {
         let jugado = minutos.filter { $0.key != .pantalla }.values.reduce(0, +)
         let limite = bebe.limitePantalla ?? 0
 
-        Encabezado(titulo: "Juegos", subtitulo: jugado == 0 ? "Hoy: todavía nada" : "Hoy: \(Dia.duracion(minutos: jugado))", dibujo: .sonajero, mancha: .lila) {
+        Encabezado(titulo: "Juegos", subtitulo: jugado == 0 ? "Hoy: todavía nada" : "Hoy: \(Dia.duracion(minutos: jugado))", dibujo: Dibujo.sonajero, mancha: Pastel.lila) {
             BotonVidrio(icono: "plus", etiqueta: "Agregar un juego que se les pasó") { hoja = Hoja(actividad: nil) }
         }
         if let error = juegos.error { Text(error).font(.footnote).foregroundStyle(.red) }

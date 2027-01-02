@@ -19,7 +19,7 @@ struct ResumenView: View {
             FondoMichi()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Encabezado(titulo: "Resumen del día", subtitulo: Dia.etiquetaLarga(dia), dibujo: .sol, mancha: .amarillo) { EmptyView() }
+                    Encabezado(titulo: "Resumen del día", subtitulo: Dia.etiquetaLarga(dia), dibujo: Dibujo.sol, mancha: Pastel.amarillo) { EmptyView() }
                     SelectorDia(etiqueta: Dia.etiquetaDia(dia, hoy: hoy), esHoy: esHoy) { n in
                         let d = Dia.sumar(dia, dias: n)
                         diaElegido = d >= hoy ? nil : d

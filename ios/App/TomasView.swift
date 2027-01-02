@@ -54,7 +54,7 @@ struct TomasView: View {
                         // Todo lo de arriba va en el encabezado y no en filas: la lista recorta las esquinas de sus filas,
                         // y se comía los bordes del selector Tomas | Comparar.
                         VStack(spacing: 12) {
-                            Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")", dibujo: .mamadera, mancha: .tema) {
+                            Encabezado(titulo: "Tomas", subtitulo: "\(etiqueta) · \(delDia.count) \(delDia.count == 1 ? "toma" : "tomas")", dibujo: Dibujo.mamadera, mancha: Pastel.tema) {
                                 BotonVidrio(icono: "plus", etiqueta: "Anotar toma") { editando = Edicion(toma: nil) }
                             }
                             Resumen(total: Dia.total(delDia), meta: bebe.metaMl, repetir: esHoy ? delDia.first?.ml : nil,

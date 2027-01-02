@@ -38,7 +38,7 @@ struct SaludView: View {
                         }
                     }
                 } header: {
-                    Encabezado(titulo: "Salud", subtitulo: bebe.nacimiento.map { Dia.edad(nacimiento: $0, en: hoy) }, dibujo: .osito, mancha: .menta) {
+                    Encabezado(titulo: "Salud", subtitulo: bebe.nacimiento.map { Dia.edad(nacimiento: $0, en: hoy) }, dibujo: Dibujo.osito, mancha: Pastel.menta) {
                         BotonVidrio(icono: "plus", etiqueta: "Agendar control o cita") { hoja = .cita(nil) }
                     }
                     .encabezadoLista()

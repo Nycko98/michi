@@ -238,7 +238,7 @@ extension SeccionMas {
 
 #Preview {
     VStack(spacing: 16) {
-        HStack { DibujoAcuarela(.bebe, tamano: 80, mancha: .rosa); DibujoAcuarela(.osito, tamano: 60) }
+        HStack { DibujoAcuarela(.bebe, tamano: 80, mancha: Pastel.rosa); DibujoAcuarela(.osito, tamano: 60) }
         Button {} label: { Text("Anotar 90 ml").font(.title3.weight(.black)).frame(maxWidth: .infinity, minHeight: 52) }
             .buttonStyle(EstiloPincelada())
     }

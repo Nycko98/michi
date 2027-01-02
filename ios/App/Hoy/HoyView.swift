@@ -56,7 +56,7 @@ struct HoyView: View {
     // MARK: Partes de la pantalla
     
     private var encabezado: some View {
-        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy, dibujo: .bebe, mancha: .tema) {
+        Encabezado(titulo: nombre.map { "Hoy con \($0)" } ?? "Hoy", subtitulo: fechaHoy, dibujo: Dibujo.bebe, mancha: Pastel.tema) {
             
             BotonVidrio(icono: "person.crop.circle", etiqueta: "Cuenta y ajustes", color: .michiTexto) {
                 abrirCuenta()
@@ -354,13 +354,13 @@ struct HoyView: View {
         TimelineView(.everyMinute) { ctx in
             if let s = modelo.suenoEnCurso {
                 TarjetaDato(titulo: "Duerme hace", valor: Dia.hace(s.inicio, ahora: ctx.date),
-                            detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true, dibujo: .luna)
+                            detalle: "desde las \(Dia.hora(s.inicio, zona: zona))", oscura: true, dibujo: Dibujo.luna)
             } else if let fin = modelo.ultimoSueno?.fin {
                 TarjetaDato(titulo: "Despierta hace", valor: Dia.hace(fin, ahora: ctx.date),
                             detalle: modelo.siesta.map { "\($0.deNoche ? "Sueño" : "Siesta") \($0.horas(zona: zona))" }
-                                ?? "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true, dibujo: .sol)
+                                ?? "Hoy durmió \(Dia.duracion(minutos: modelo.suenoHoy.total))", oscura: true, dibujo: Dibujo.sol)
             } else {
-                TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true, dibujo: .nube)
+                TarjetaDato(titulo: "Sueño", valor: "–", detalle: "Sin registros", oscura: true, dibujo: Dibujo.nube)
             }
         }
     }
@@ -374,10 +374,10 @@ struct HoyView: View {
                 detalle: [panal.tipo.texto, modelo.bebe?.nombreDe(panal.registradoPor)]
                     .compactMap { $0 }
                     .joined(separator: " · "),
-                dibujo: .panal
+                dibujo: Dibujo.panal
             )
         } else {
-            TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros", dibujo: .panal)
+            TarjetaDato(titulo: "Último pañal", valor: "-", detalle: "Sin registros", dibujo: Dibujo.panal)
         }
     }
     
@@ -390,12 +390,12 @@ struct HoyView: View {
                     valor: s.dado ? "Dado" : "Pendiente",
                     detalle: detalleSuplemento(s),
                     destacado: !s.dado,
-                    dibujo: .gota
+                    dibujo: Dibujo.gota
                 )
             }
             .buttonStyle(EstiloPresion())
         } else {
-            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…", dibujo: .gota)
+            TarjetaDato(titulo: "Suplemento", valor: "–", detalle: modelo.alDia ? "Sin suplementos" : "Actualizando…", dibujo: Dibujo.gota)
         }
     }
 
@@ -406,7 +406,7 @@ struct HoyView: View {
             if let a = modelo.juegos.enCurso {
                 TarjetaDato(titulo: "Jugando ahora", valor: a.tipo.texto, detalle: "desde las \(Dia.hora(a.inicio, zona: zona))", destacado: true, dibujo: a.tipo.dibujo)
             } else {
-                TarjetaDato(titulo: "Juegos hoy", valor: modelo.juegos.cargado ? Dia.duracion(minutos: minutos) : "–", detalle: "toca para empezar", dibujo: .tortuga)
+                TarjetaDato(titulo: "Juegos hoy", valor: modelo.juegos.cargado ? Dia.duracion(minutos: minutos) : "–", detalle: "toca para empezar", dibujo: Dibujo.tortuga)
             }
         }
         .buttonStyle(EstiloPresion())

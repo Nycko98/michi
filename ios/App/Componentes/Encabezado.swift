@@ -7,8 +7,18 @@ struct Encabezado<Accion: View>: View {
     var subtitulo: String?
     /// Dibujo de la versión cute, a la derecha del título (solo con el tema Acuarela).
     var dibujo: Dibujo?
-    var mancha: Pastel = .tema
-    @ViewBuilder var accion: Accion
+    var mancha: Pastel
+    var accion: Accion
+
+    // Inicializador explícito: con el sintetizado, Xcode no siempre encontraba la versión con dibujo.
+    init(titulo: String, subtitulo: String? = nil, dibujo: Dibujo? = nil, mancha: Pastel? = nil,
+         @ViewBuilder accion: () -> Accion) {
+        self.titulo = titulo
+        self.subtitulo = subtitulo
+        self.dibujo = dibujo
+        self.mancha = mancha ?? Pastel.tema
+        self.accion = accion()
+    }
 
     var body: some View {
         HStack(alignment: .bottom) {
